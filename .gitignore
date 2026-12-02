@@ -21,6 +21,7 @@ backend/documents
 .agents/
 .claude/
 .windsurf/
+.vscode/settings.json
 
 # Node
 node_modules/
@@ -34,17 +35,27 @@ desktop.ini
 
 # Env
 .env
+.env.*
+!.env.example
 backend/.env
+backend/.env.*
+!backend/.env.example
 frontend/.env
+frontend/.env.*
+!frontend/.env.example
 
 
 backend/venv
-<<<<<<< Updated upstream
 chatbot_architecture.md 
 image.png
-=======
 chatbot_architecture.md
 image.png
 
 /generated/prisma
->>>>>>> Stashed changes
+
+sia_coupon_export.sql
+*.pem
+*.p12
+*.pfx
+credentials*.json
+service-account*.json

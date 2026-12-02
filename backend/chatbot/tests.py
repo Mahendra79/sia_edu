@@ -1,3 +1,4 @@
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from django.test import override_settings, SimpleTestCase
@@ -44,6 +45,44 @@ class EmbeddingDeviceTests(SimpleTestCase):
             self.assertEqual(chatbot_services._embeddings_device, "cpu")
 
 
+class UnscopedVectorAccessTests(SimpleTestCase):
+    @patch("chatbot.services._embed_query")
+    @patch(
+        "chatbot.services._load_retrieval_corpus",
+        return_value={"chunks": [], "doc_count": 0, "doc_freq": {}, "avg_len": 1.0},
+    )
+    @patch("chatbot.models.DocumentEmbedding.objects.using")
+    def test_unscoped_vectors_are_skipped_for_non_staff_users(
+        self,
+        mock_using,
+        mock_load_corpus,
+        mock_embed_query,
+    ):
+        mock_using.return_value.exists.return_value = True
+        users = (
+            None,
+            SimpleNamespace(
+                is_authenticated=True,
+                is_deleted=False,
+                is_staff=False,
+                is_superuser=False,
+            ),
+        )
+
+        for user in users:
+            hits, access_map = chatbot_services._retrieve_grounded_chunks(
+                message="course lesson",
+                user=user,
+                focused_course_id=None,
+                history_course_ids=[],
+            )
+            self.assertEqual(hits, [])
+            self.assertEqual(access_map, {})
+
+        mock_embed_query.assert_not_called()
+        mock_load_corpus.assert_called()
+
+
 class ChatbotApiTests(APITestCase):
     def setUp(self):
         self.url = reverse("chatbot-message")
@@ -66,6 +105,7 @@ class ChatbotApiTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["provider"], "policy")
         self.assertEqual(response.data["scope"], "education_only")
+        self.assertNotIn("latency_ms", response.data)
         mock_post.assert_not_called()
 
     @patch("chatbot.services.requests.post")
@@ -74,6 +114,7 @@ class ChatbotApiTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["provider"], "policy")
         self.assertEqual(response.data["model"], "greeting")
+        self.assertNotIn("latency_ms", response.data)
         self.assertIn("education", response.data["reply"])
         mock_post.assert_not_called()
 
@@ -88,6 +129,7 @@ class ChatbotApiTests(APITestCase):
         self.client.force_authenticate(learner)
         learner_response = self.client.post(self.url, {"message": "hello"}, format="json")
         self.assertEqual(learner_response.status_code, status.HTTP_200_OK)
+        self.assertNotIn("latency_ms", learner_response.data)
         self.assertNotIn("diagnostics", learner_response.data)
 
         admin = User.objects.create_user(
@@ -101,6 +143,7 @@ class ChatbotApiTests(APITestCase):
         self.client.force_authenticate(admin)
         admin_response = self.client.post(self.url, {"message": "hello"}, format="json")
         self.assertEqual(admin_response.status_code, status.HTTP_200_OK)
+        self.assertNotIn("latency_ms", admin_response.data)
         self.assertIn("diagnostics", admin_response.data)
         self.assertIn("total_inference_ms", admin_response.data["diagnostics"]["latency_ms"])
         self.assertEqual(admin_response.data["diagnostics"]["llm"]["api_calls"], 0)
@@ -351,7 +394,7 @@ class ChatbotApiTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertIn("retrieval_mode", response.data)
         self.assertIn("retrieval_hits", response.data)
-        self.assertIn("latency_ms", response.data)
+        self.assertNotIn("latency_ms", response.data)
         self.assertEqual(response.data["retrieval_mode"], "lexical_bm25_rag")
         self.assertGreaterEqual(response.data["retrieval_hits"], 1)
 
@@ -523,7 +566,7 @@ class GeminiKeyRotationTests(SimpleTestCase):
     @override_settings(
         CHATBOT_LLM_PROVIDER="gemini",
         GEMINI_API_KEYS=["key_1", "key_2"],
-        GEMINI_MODEL_NAME="gemini-3.5-flash",
+        GEMINI_MODEL_NAME="gemini-3.5-flash-lite",
     )
     def test_generate_reply_rotates_on_rate_limit(self, mock_chat_openai):
         from unittest.mock import MagicMock
@@ -557,4 +600,44 @@ class GeminiKeyRotationTests(SimpleTestCase):
         # Check that ChatGoogleGenerativeAI was instantiated twice (once for key_1, once for key_2)
         self.assertEqual(mock_chat_openai.call_count, 2)
         self.assertTrue(all(call.kwargs["retries"] == 0 for call in mock_chat_openai.call_args_list))
+        self.assertTrue(all(call.kwargs["timeout"] > 0 for call in mock_chat_openai.call_args_list))
+        self.assertTrue(all(call.kwargs["thinking_level"] == "minimal" for call in mock_chat_openai.call_args_list))
+        self.assertTrue(all(call.kwargs["temperature"] is None for call in mock_chat_openai.call_args_list))
+        self.assertTrue(all("thinking_budget" not in call.kwargs for call in mock_chat_openai.call_args_list))
+
+    @patch("langchain_google_genai.ChatGoogleGenerativeAI")
+    @override_settings(
+        CHATBOT_LLM_PROVIDER="gemini",
+        GEMINI_API_KEYS=["timeout_key_1", "timeout_key_2"],
+        GEMINI_MODEL_NAME="gemini-2.5-flash-lite",
+        CHATBOT_LLM_TIMEOUT_SECONDS=30,
+    )
+    def test_generate_reply_rotates_after_timeout(self, mock_chat_openai):
+        from unittest.mock import MagicMock
+        from langchain_core.messages import AIMessage
+        from chatbot.services import generate_reply, ChatContext
+
+        mock_instance = MagicMock()
+        mock_chat_openai.return_value = mock_instance
+        mock_instance.invoke.side_effect = [
+            TimeoutError("Gemini request timed out"),
+            AIMessage(content="Success reply"),
+        ]
+        context = ChatContext(
+            course_access="none",
+            focused_course_id=None,
+            retrieval_mode="none",
+            retrieval_hits=0,
+            context_text="No context",
+            sources=[],
+        )
+
+        reply = generate_reply("hello", [], context)
+
+        self.assertEqual(reply, "Success reply")
+        self.assertEqual(mock_chat_openai.call_count, 2)
+        self.assertTrue(
+            all(call.kwargs["timeout"] <= 30 for call in mock_chat_openai.call_args_list)
+        )
+        self.assertTrue(all(call.kwargs["thinking_budget"] == 0 for call in mock_chat_openai.call_args_list))
 

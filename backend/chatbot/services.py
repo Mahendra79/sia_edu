@@ -382,7 +382,7 @@ def _mark_retrieved_chunks_passed_to_llm(diagnostics: dict[str, Any] | None) -> 
 
 def chatbot_model_name(provider: str) -> str:
     if provider == "gemini":
-        return str(getattr(settings, "GEMINI_MODEL_NAME", "gemini-3.5-flash")).strip()
+        return str(getattr(settings, "GEMINI_MODEL_NAME", "gemini-3.5-flash-lite")).strip()
     if provider == "groq":
         return str(getattr(settings, "GROQ_CHAT_MODEL", "llama-3.1-8b-instant")).strip()
     return "unknown"
@@ -862,6 +862,15 @@ def _build_access_map(user, course_ids: list[int]) -> dict[int, str]:
     return access_map
 
 
+def _can_access_unscoped_document_embeddings(user) -> bool:
+    return bool(
+        user
+        and getattr(user, "is_authenticated", False)
+        and not getattr(user, "is_deleted", False)
+        and (getattr(user, "is_staff", False) or getattr(user, "is_superuser", False))
+    )
+
+
 def _score_chunk(
     *,
     chunk: dict,
@@ -929,7 +938,8 @@ def _retrieve_grounded_chunks(
                 accumulate=True,
             )
 
-        if has_embeddings:
+        can_access_unscoped_embeddings = _can_access_unscoped_document_embeddings(user)
+        if has_embeddings and can_access_unscoped_embeddings:
             try:
                 query_vector = _embed_query(message, diagnostics)
             except Exception:
@@ -979,6 +989,8 @@ def _retrieve_grounded_chunks(
                 if diagnostics is not None:
                     diagnostics["retrieval"]["backend"] = "pgvector_cosine"
                 return selected, {}
+        elif has_embeddings and diagnostics is not None:
+            diagnostics["retrieval"]["fallback_reason"] = "unscoped_embeddings_not_authorized"
     except Exception as exc:
         if diagnostics is not None:
             diagnostics["retrieval"]["fallback_reason"] = type(exc).__name__
@@ -1149,9 +1161,6 @@ def build_chat_context(
         context_rows.append("No active courses were available in the catalog context.")
 
     context_text = "Internal SIA EDU course context:\n" + "\n\n".join(context_rows)
-<<<<<<< Updated upstream
-    return ChatContext(
-=======
     if diagnostics is not None:
         diagnostics["retrieval"]["chunks"] = [
             {
@@ -1168,29 +1177,7 @@ def build_chat_context(
             for hit in hits
         ]
 
-    material_sources = []
-    for hit in hits:
-        title = hit.get("course_title")
-        if title:
-            if title.lower().endswith(".pdf"):
-                title = title[:-4]
-            title = re.sub(r"\(\d+\)", "", title)
-            title = title.replace("_", " ").replace("-", " ").strip()
-            title = title.title()
-            if title not in material_sources:
-                material_sources.append(title)
-
-    if focused_course:
-        fc_title = focused_course.title.strip()
-        if fc_title.lower().endswith(".pdf"):
-            fc_title = fc_title[:-4]
-        fc_title = re.sub(r"\(\d+\)", "", fc_title)
-        fc_title = fc_title.replace("_", " ").replace("-", " ").strip().title()
-        if fc_title not in material_sources:
-            material_sources.insert(0, fc_title)
-
     context = ChatContext(
->>>>>>> Stashed changes
         context_text=context_text,
         sources=sources[:8],
         course_access=course_access,
@@ -1293,35 +1280,20 @@ def generate_reply(
         if not keys:
             raise ChatbotConfigError("No Gemini API keys configured.")
 
-<<<<<<< Updated upstream
-        model_name = str(getattr(settings, "GEMINI_MODEL_NAME", "gemini-3.5-flash")).strip()
-        max_tokens = int(getattr(settings, "CHATBOT_MAX_TOKENS", 420))
-
-        system_prompt = _build_system_prompt(context)
-        context_prompt = f"Internal SIA EDU course context:\n{context.context_text}"
-
-        messages = [
-            SystemMessage(content=system_prompt),
-            SystemMessage(content=context_prompt),
-        ]
-
-        for item in _normalize_history(history):
-            if item["role"] == "user":
-                messages.append(HumanMessage(content=item["content"]))
-            else:
-                messages.append(AIMessage(content=item["content"]))
-
-        messages.append(HumanMessage(content=message))
-=======
         model_name = chatbot_model_name(provider)
         max_tokens = int(getattr(settings, "CHATBOT_MAX_TOKENS", 900))
+        timeout_seconds = max(float(getattr(settings, "CHATBOT_LLM_TIMEOUT_SECONDS", 30)), 1.0)
+        deadline = time.monotonic() + timeout_seconds
         messages = _build_llm_messages(message, history, context)
->>>>>>> Stashed changes
 
         num_keys = len(keys)
         last_exception = None
 
         for attempt in range(num_keys):
+            remaining_timeout = deadline - time.monotonic()
+            if remaining_timeout <= 0:
+                break
+
             try:
                 api_key, active_idx = GeminiKeyRotationManager.get_next_available_key()
             except ValueError as exc:
@@ -1329,12 +1301,25 @@ def generate_reply(
 
             logger.info(f"Invoking Gemini LLM using key index {active_idx} (attempt {attempt + 1}/{num_keys})")
 
+            model_version = re.match(r"^(?:models/)?gemini-(\d+)(?:\.|$)", model_name.lower())
+            if model_version and int(model_version.group(1)) >= 3:
+                model_options = {
+                    "temperature": None,
+                    "thinking_level": "minimal",
+                }
+            else:
+                model_options = {
+                    "temperature": 0.2,
+                    "thinking_budget": 0,
+                }
+
             llm = ChatGoogleGenerativeAI(
                 model=model_name,
                 api_key=api_key,
-                temperature=0.2,
                 max_tokens=max_tokens,
+                timeout=remaining_timeout,
                 retries=0,
+                **model_options,
             )
 
             call_started = time.perf_counter()
@@ -1353,11 +1338,36 @@ def generate_reply(
                 err_msg = str(exc).lower()
                 err_type = type(exc).__name__
 
-                # Check if it's a rate limit, credential, server, or connection error
                 is_rotatable = False
-                if err_type in ("RateLimitError", "AuthenticationError", "APIConnectionError", "InternalServerError", "ResourceExhausted", "APIError"):
+                if (
+                    err_type in (
+                        "RateLimitError",
+                        "AuthenticationError",
+                        "APIConnectionError",
+                        "InternalServerError",
+                        "ResourceExhausted",
+                        "APIError",
+                    )
+                    or "timeout" in err_type.lower()
+                ):
                     is_rotatable = True
-                elif any(marker in err_msg for marker in ("429", "rate limit", "quota", "exhausted", "401", "invalid api key", "unauthorized", "503", "500", "bad gateway")):
+                elif any(
+                    marker in err_msg
+                    for marker in (
+                        "429",
+                        "rate limit",
+                        "quota",
+                        "exhausted",
+                        "401",
+                        "invalid api key",
+                        "unauthorized",
+                        "503",
+                        "500",
+                        "bad gateway",
+                        "timed out",
+                        "timeout",
+                    )
+                ):
                     is_rotatable = True
 
                 if is_rotatable:
@@ -1382,6 +1392,12 @@ def generate_reply(
             if diagnostics is not None:
                 diagnostics["llm"]["status"] = "error"
             raise ChatbotServiceError("Empty response from LLM.")
+
+        if time.monotonic() >= deadline:
+            logger.error("Gemini request timed out after %.1f seconds.", timeout_seconds)
+            raise ChatbotServiceError(
+                f"Gemini request timed out after {timeout_seconds:g} seconds."
+            ) from last_exception
 
         logger.error("All Gemini API keys have been exhausted and failed.")
         raise ChatbotServiceError("Failed to generate response from Gemini LLM. All keys exhausted.") from last_exception
@@ -1500,16 +1516,12 @@ def _answer_for_message(
         finalize_llm_metrics(diagnostics)
 
     post_processing_started = time.perf_counter()
-    formatted_reply = format_chat_reply(reply, context)
+    formatted_reply = format_chat_reply(reply)
     record_inference_duration(diagnostics, "post_processing_ms", post_processing_started)
     record_inference_duration(diagnostics, "total_inference_ms", started)
     record_inference_duration(diagnostics, "total_request_ms", started)
     elapsed_ms = max(int((time.perf_counter() - started) * 1000), 0)
-<<<<<<< Updated upstream
-    return format_chat_reply(reply), provider, model, degraded, context, elapsed_ms
-=======
     return formatted_reply, provider, chatbot_model_name(provider), False, context, elapsed_ms
->>>>>>> Stashed changes
 
 
 def _evaluate_case_quality(reply: str, context: ChatContext, case: ChatEvaluationCase) -> tuple[int, dict]:

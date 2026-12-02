@@ -81,7 +81,6 @@ class ChatbotMessageView(APIView):
                 "sources": [],
                 "retrieval_mode": "none",
                 "retrieval_hits": 0,
-                "latency_ms": max(int((time.perf_counter() - started) * 1000), 0),
             }
             record_inference_duration(diagnostics, "post_processing_ms", post_started)
             return Response(
@@ -101,7 +100,6 @@ class ChatbotMessageView(APIView):
                 "sources": [],
                 "retrieval_mode": "none",
                 "retrieval_hits": 0,
-                "latency_ms": max(int((time.perf_counter() - started) * 1000), 0),
             }
             record_inference_duration(diagnostics, "post_processing_ms", post_started)
             return Response(
@@ -158,23 +156,8 @@ class ChatbotMessageView(APIView):
             if diagnostics is not None:
                 diagnostics["llm"].update(status="error", fallback_used=True)
 
-<<<<<<< Updated upstream
-        return Response(
-            {
-                "reply": format_chat_reply(reply),
-                "scope": "education_only",
-                "provider": provider,
-                "model": model,
-                "course_access": context.course_access,
-                "sources": context.sources,
-                "retrieval_mode": context.retrieval_mode,
-                "retrieval_hits": context.retrieval_hits,
-                "latency_ms": max(int((time.perf_counter() - started) * 1000), 0),
-                "degraded": degraded,
-            },
-=======
         post_started = time.perf_counter()
-        formatted_reply = format_chat_reply(reply, context)
+        formatted_reply = format_chat_reply(reply)
         is_refusal = (
             reply == EDUCATION_ONLY_REPLY
             or "I can help only with SIA education" in reply
@@ -192,13 +175,11 @@ class ChatbotMessageView(APIView):
             "sources": [] if is_refusal else context.sources,
             "retrieval_mode": context.retrieval_mode,
             "retrieval_hits": context.retrieval_hits,
-            "latency_ms": max(int((time.perf_counter() - started) * 1000), 0),
             "degraded": degraded,
         }
         record_inference_duration(diagnostics, "post_processing_ms", post_started)
         return Response(
             _include_inference_diagnostics(payload, diagnostics, started),
->>>>>>> Stashed changes
             status=status.HTTP_200_OK,
         )
 
