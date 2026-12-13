@@ -1,0 +1,147 @@
+/* SIA Education: styles for the prerendered lesson pages and the /quantum/ hub (SIA-owned). */
+
+/* Lesson pages: "SIA Education" link in the guide header. */
+.sia-home-link {
+  font: 600 0.85rem/1 "Plus Jakarta Sans", "Segoe UI", sans-serif;
+  color: inherit;
+  text-decoration: none;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  white-space: nowrap;
+}
+.sia-home-link:hover { background: rgba(15, 23, 42, 0.05); }
+.theme-dark .sia-home-link { border-color: rgba(255, 255, 255, 0.16); }
+.theme-dark .sia-home-link:hover { background: rgba(255, 255, 255, 0.06); }
+@media (max-width: 640px) { .sia-home-link { display: none; } }
+
+/* Lesson pages: chapter links under each lesson. */
+.sia-seo-links {
+  max-width: 860px;
+  margin: 0 auto 3rem;
+  padding: 1.5rem clamp(1rem, 4vw, 3rem) 0;
+  font-family: "Plus Jakarta Sans", "Segoe UI", sans-serif;
+  border-top: 1px solid rgba(15, 23, 42, 0.1);
+}
+.theme-dark .sia-seo-links { border-top-color: rgba(255, 255, 255, 0.1); }
+.sia-seo-links h2 { font-size: 1rem; margin: 1.5rem 0 0.75rem; }
+.sia-seo-links ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.25rem 1.5rem; }
+.sia-seo-links li { font-size: 0.9rem; padding: 0.25rem 0; }
+.sia-seo-links li[aria-current] { font-weight: 700; }
+.sia-seo-links a { color: #2563eb; text-decoration: none; }
+.sia-seo-links a:hover { text-decoration: underline; }
+.theme-dark .sia-seo-links a { color: #60a5fa; }
+.sia-seo-links > p { font-size: 0.9rem; margin-top: 1.5rem; }
+.sia-seo-pager { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.sia-seo-pager a { display: block; padding: 0.75rem 1rem; border: 1px solid rgba(15, 23, 42, 0.12); border-radius: 10px; font-weight: 600; }
+.sia-seo-pager a[rel="next"] { text-align: right; }
+.sia-seo-pager small { display: block; font-weight: 400; opacity: 0.7; font-size: 0.75rem; margin-bottom: 0.2rem; color: initial; }
+.theme-dark .sia-seo-pager a { border-color: rgba(255, 255, 255, 0.14); }
+.theme-dark .sia-seo-pager small { color: #cbd5e1; }
+@media (max-width: 640px) { .sia-seo-pager { grid-template-columns: 1fr; } .sia-seo-pager a[rel="next"] { text-align: left; } }
+
+/* Hub page /quantum/ */
+body.hub {
+  margin: 0;
+  font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+  color: #0f172a;
+  background: #fff;
+  line-height: 1.6;
+}
+.theme-dark body.hub { color: #e2e8f0; background: #04060a; }
+.hub a { color: #2563eb; }
+.theme-dark .hub a { color: #60a5fa; }
+.hub-top {
+  display: flex; justify-content: space-between; align-items: center;
+  max-width: 1080px; margin: 0 auto; padding: 1rem clamp(1rem, 4vw, 2rem);
+}
+.hub-brand { font-weight: 800; text-decoration: none; color: inherit !important; }
+.hub-top nav a { font-weight: 600; text-decoration: none; }
+.hub-main { max-width: 1080px; margin: 0 auto; padding: 0 clamp(1rem, 4vw, 2rem) 3rem; }
+.hub-hero { padding: 3rem 0 2rem; max-width: 720px; }
+.hub-hero h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.1; margin: 0.25rem 0 1rem; letter-spacing: -0.02em; }
+.hub-hero p { font-size: 1.1rem; color: #475569; }
+.theme-dark .hub-hero p { color: #94a3b8; }
+.hub-start {
+  display: inline-block; margin-top: 0.5rem; padding: 0.8rem 1.2rem; border-radius: 10px;
+  background: #2563eb; color: #fff !important; font-weight: 700; text-decoration: none;
+}
+.hub-number { text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.75rem; font-weight: 700; color: #64748b; margin: 0; }
+.hub-chapter { padding: 2rem 0; border-top: 1px solid rgba(15, 23, 42, 0.1); }
+.theme-dark .hub-chapter { border-top-color: rgba(255, 255, 255, 0.1); }
+.hub-chapter h2 { margin: 0.25rem 0 0.25rem; font-size: 1.5rem; }
+.hub-summary { margin: 0 0 1rem; color: #475569; }
+.theme-dark .hub-summary { color: #94a3b8; }
+.hub-chapter ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0.35rem 2rem; }
+.hub-chapter a { text-decoration: none; }
+.hub-chapter a:hover { text-decoration: underline; }
+.hub-footer { max-width: 1080px; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 2rem); font-size: 0.85rem; color: #64748b; }
+
+/* Course box under lessons and on the hdqs_engine page. */
+.sia-course-cta {
+  max-width: 860px;
+  margin: 2rem auto 0;
+  padding: 1.25rem 1.5rem;
+  border-radius: 14px;
+  border: 1px solid rgba(37, 99, 235, 0.25);
+  background: rgba(37, 99, 235, 0.05);
+  font-family: "Plus Jakarta Sans", "Segoe UI", sans-serif;
+  box-sizing: border-box;
+}
+main.main-content > .sia-course-cta { margin: 2rem clamp(1rem, 4vw, 3rem) 0; }
+@media (min-width: 960px) { main.main-content > .sia-course-cta { margin-left: auto; margin-right: auto; } }
+.theme-dark .sia-course-cta { border-color: rgba(96, 165, 250, 0.3); background: rgba(96, 165, 250, 0.07); }
+.sia-course-cta p { margin: 0 0 0.5rem; font-size: 0.95rem; }
+.sia-course-kicker { text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.72rem !important; font-weight: 700; color: #2563eb; }
+.theme-dark .sia-course-kicker { color: #60a5fa; }
+.sia-course-title { font-size: 1.15rem !important; font-weight: 700; }
+.sia-course-title a { color: inherit; text-decoration: none; }
+.sia-course-button {
+  display: inline-block; margin-top: 0.25rem; padding: 0.55rem 1rem; border-radius: 9px;
+  background: #2563eb; color: #fff !important; font-weight: 700; font-size: 0.9rem; text-decoration: none;
+}
+.sia-course-button:hover { background: #1d4ed8; }
+
+/* hdqs_engine note on SIA Script / HDQS lessons. */
+.sia-hdqs-note { font-size: 0.92rem; padding: 0.75rem 1rem; border-left: 3px solid #2563eb; background: rgba(15, 23, 42, 0.03); margin: 0 0 1rem; }
+.theme-dark .sia-hdqs-note { background: rgba(255, 255, 255, 0.04); }
+.sia-hdqs-note code, .hub code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 0.9em; }
+
+/* Hub cards (hdqs_engine + course). */
+.hub-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin: 0 0 2rem; }
+.hub-card {
+  display: flex; flex-direction: column; gap: 0.35rem; padding: 1.1rem 1.25rem; border-radius: 14px;
+  border: 1px solid rgba(15, 23, 42, 0.12); text-decoration: none; color: inherit !important;
+}
+.hub-card:hover { border-color: #2563eb; }
+.hub-card strong { font-size: 1.1rem; }
+.hub-card span:last-child { color: #475569; font-size: 0.95rem; }
+.theme-dark .hub-card { border-color: rgba(255, 255, 255, 0.14); }
+.theme-dark .hub-card span:last-child { color: #94a3b8; }
+
+/* hdqs_engine page. */
+.hdqs-main { max-width: 860px; }
+.hdqs-crumbs { font-size: 0.85rem; color: #64748b; padding-top: 1.5rem; }
+.hdqs-page .hub-hero { padding-top: 1rem; max-width: none; }
+.hdqs-page h1 code { font-size: 0.92em; }
+.hub pre {
+  background: #0f172a; color: #e2e8f0; padding: 1rem 1.1rem; border-radius: 10px;
+  overflow-x: auto; font-size: 0.88rem; line-height: 1.55; margin: 0.75rem 0 1.25rem;
+}
+.hub pre code { font-size: inherit; color: inherit; }
+.hub :not(pre) > code { background: rgba(15, 23, 42, 0.06); padding: 0.1em 0.35em; border-radius: 5px; }
+.theme-dark .hub :not(pre) > code { background: rgba(255, 255, 255, 0.08); }
+.hdqs-facts dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem; margin: 0 0 2rem; }
+.hdqs-facts dl > div { border: 1px solid rgba(15, 23, 42, 0.1); border-radius: 10px; padding: 0.7rem 0.9rem; }
+.theme-dark .hdqs-facts dl > div { border-color: rgba(255, 255, 255, 0.12); }
+.hdqs-facts dt { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: #64748b; font-weight: 700; }
+.hdqs-facts dd { margin: 0.2rem 0 0; font-weight: 600; }
+.hdqs-body h2 { margin: 2.25rem 0 0.5rem; font-size: 1.45rem; }
+.hdqs-table-wrap { overflow-x: auto; }
+.hdqs-body table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+.hdqs-body th, .hdqs-body td { text-align: left; padding: 0.55rem 0.7rem; border-bottom: 1px solid rgba(15, 23, 42, 0.1); }
+.theme-dark .hdqs-body th, .theme-dark .hdqs-body td { border-bottom-color: rgba(255, 255, 255, 0.1); }
+.hdqs-faq details { border-bottom: 1px solid rgba(15, 23, 42, 0.1); padding: 0.8rem 0; }
+.theme-dark .hdqs-faq details { border-bottom-color: rgba(255, 255, 255, 0.1); }
+.hdqs-faq summary { font-weight: 700; cursor: pointer; }
+.hdqs-faq p { margin: 0.5rem 0 0; }

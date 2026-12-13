@@ -26,6 +26,7 @@ export default function Login() {
     title: "Login | SIA Software Innovations Education",
     description: "Log in to your SIA Software Innovations Education account to continue your courses.",
     path: "/login",
+    noindex: true,
   });
   const navigate = useNavigate();
   const { login } = useAuth();

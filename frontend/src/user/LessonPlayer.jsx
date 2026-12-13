@@ -29,6 +29,13 @@ import MainLayout from "../layouts/MainLayout";
 import { API_BASE_URL } from "../services/api";
 import { courseService } from "../services/courseService";
 import { getCached, setCached } from "../utils/sessionCache";
+import {
+  fetchLessonPdfBlob,
+  isBackendUrl,
+  isDirectMediaUrl,
+  lessonPdfProxyUrl,
+  warnPdfFallback,
+} from "../utils/lessonPdf";
 import { getStoredAuth } from "../utils/storage";
 import "./user.css";
 
@@ -49,7 +56,7 @@ function formatVideoTime(value) {
   return `${minutes}:${String(seconds).padStart(2, "0")}`;
 }
 
-export function LessonPdfViewer({ name, url }) {
+export function LessonPdfViewer({ name, url, fallbackUrl = "" }) {
   const containerRef = useRef(null);
   const canvasRefs = useRef(new Map());
   const renderRunRef = useRef(0);
@@ -63,6 +70,17 @@ export function LessonPdfViewer({ name, url }) {
     let cancelled = false;
     let loadingTask = null;
 
+    const openDocument = (source) => {
+      const { access } = getStoredAuth();
+      // Only the backend needs the login token; never send it to Cloudflare.
+      const sendAuth = Boolean(access) && isBackendUrl(source);
+      loadingTask = pdfjsLib.getDocument({
+        url: source,
+        httpHeaders: sendAuth ? { Authorization: `Bearer ${access}` } : undefined,
+      });
+      return loadingTask.promise;
+    };
+
     const loadPdf = async () => {
       setLoading(true);
       setError("");
@@ -72,12 +90,16 @@ export function LessonPdfViewer({ name, url }) {
       canvasRefs.current.clear();
 
       try {
-        const { access } = getStoredAuth();
-        loadingTask = pdfjsLib.getDocument({
-          url,
-          httpHeaders: access ? { Authorization: `Bearer ${access}` } : undefined,
-        });
-        const document = await loadingTask.promise;
+        let document;
+        try {
+          document = await openDocument(url);
+        } catch (directError) {
+          if (cancelled || !fallbackUrl || fallbackUrl === url) {
+            throw directError;
+          }
+          warnPdfFallback(url);
+          document = await openDocument(fallbackUrl);
+        }
         if (cancelled) {
           await document.destroy();
           return;
@@ -105,7 +127,7 @@ export function LessonPdfViewer({ name, url }) {
         loadingTask.destroy();
       }
     };
-  }, [url]);
+  }, [url, fallbackUrl]);
 
   useEffect(() => {
     if (!pdfDoc || !pageCount) {
@@ -601,13 +623,14 @@ export default function LessonPlayer() {
   const pdfUrl = String(lesson?.pdf_url || "").trim();
   const mediaToken = String(lesson?.media_token || "");
   const mediaTokenQuery = mediaToken ? `?token=${encodeURIComponent(mediaToken)}` : "";
-  const pdfViewerUrl = pdfUrl ? `${API_BASE_URL}/courses/lms/lessons/${lessonId}/pdf/` : "";
+  // PDFs load straight from Cloudflare; the backend proxy is only the fallback.
+  const pdfProxyUrl = pdfUrl ? lessonPdfProxyUrl(lessonId) : "";
+  const pdfViewerUrl = isDirectMediaUrl(pdfUrl) ? pdfUrl : pdfProxyUrl;
   const videoViewerUrl = videoUrl && mediaTokenQuery ? `${API_BASE_URL}/courses/lms/lessons/${lessonId}/video/${mediaTokenQuery}` : "";
   const thumbnailViewerUrl =
     lesson?.thumbnail_url && mediaTokenQuery ? `${API_BASE_URL}/courses/lms/lessons/${lessonId}/thumbnail/${mediaTokenQuery}` : "";
   // Streaming every video through the backend ties up a Render worker per viewer, so
   // the browser loads https Cloudflare URLs itself and the proxy is only a fallback.
-  const isDirectMediaUrl = (value) => /^https:\/\//i.test(value);
   const directVideoUrl = isDirectMediaUrl(videoUrl) ? videoUrl : "";
   const directThumbnailUrl = isDirectMediaUrl(String(lesson?.thumbnail_url || "").trim())
     ? String(lesson.thumbnail_url).trim()
@@ -910,8 +933,7 @@ export default function LessonPlayer() {
 
     setDownloadingPdf(true);
     try {
-      const response = await courseService.downloadLessonPdf(lesson.id);
-      const blob = new Blob([response.data], { type: response.headers?.["content-type"] || "application/pdf" });
+      const blob = await fetchLessonPdfBlob(lesson.id, pdfUrl);
       const objectUrl = window.URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = objectUrl;
@@ -1254,7 +1276,7 @@ export default function LessonPlayer() {
                 Back to Video
               </button>
             </div>
-            <LessonPdfViewer name={pdfName} url={pdfViewerUrl} />
+            <LessonPdfViewer name={pdfName} url={pdfViewerUrl} fallbackUrl={pdfProxyUrl} />
           </section>
         ) : null}
       </section>

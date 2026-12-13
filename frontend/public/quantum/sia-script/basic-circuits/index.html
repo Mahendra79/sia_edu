@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <base href="/learn-quantum/">
+  <title>Basic Quantum Circuits in SIA Script (HDQS) | SIA Learn Quantum</title>
+  <meta name="description" content="Build your first quantum circuits in SIA Script: create registers with hdqs(n), chain gates, run shots and read counts, with full examples.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <link rel="canonical" href="https://edu.siasoftwareinnovations.com/quantum/sia-script/basic-circuits/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="SIA Software Innovations">
+  <meta property="og:title" content="Basic Quantum Circuits in SIA Script (HDQS)">
+  <meta property="og:description" content="Build your first quantum circuits in SIA Script: create registers with hdqs(n), chain gates, run shots and read counts, with full examples.">
+  <meta property="og:url" content="https://edu.siasoftwareinnovations.com/quantum/sia-script/basic-circuits/">
+  <meta property="og:image" content="https://edu.siasoftwareinnovations.com/sia-logo.png">
+  <meta property="article:section" content="SIA Script Reference">
+  <meta property="article:modified_time" content="2026-11-21">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Basic Quantum Circuits in SIA Script (HDQS)">
+  <meta name="twitter:description" content="Build your first quantum circuits in SIA Script: create registers with hdqs(n), chain gates, run shots and read counts, with full examples.">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":["Article","LearningResource"],"headline":"Basic Quantum Circuits in SIA Script (HDQS)","description":"Build your first quantum circuits in SIA Script: create registers with hdqs(n), chain gates, run shots and read counts, with full examples.","url":"https://edu.siasoftwareinnovations.com/quantum/sia-script/basic-circuits/","mainEntityOfPage":"https://edu.siasoftwareinnovations.com/quantum/sia-script/basic-circuits/","inLanguage":"en","image":"https://edu.siasoftwareinnovations.com/sia-logo.png","datePublished":"2026-11-01","dateModified":"2026-11-21","author":{"@type":"Organization","name":"SIA Software Innovations","url":"https://edu.siasoftwareinnovations.com","logo":"https://edu.siasoftwareinnovations.com/sia-logo.png"},"publisher":{"@type":"Organization","name":"SIA Software Innovations","url":"https://edu.siasoftwareinnovations.com","logo":"https://edu.siasoftwareinnovations.com/sia-logo.png"},"learningResourceType":"Lesson","educationalLevel":"Beginner to intermediate","isAccessibleForFree":true,"about":"SIA Script Reference","isPartOf":{"@type":"Course","name":"Learn Quantum: Quantum Computing Guide","url":"https://edu.siasoftwareinnovations.com/quantum/","provider":{"@type":"Organization","name":"SIA Software Innovations","url":"https://edu.siasoftwareinnovations.com","logo":"https://edu.siasoftwareinnovations.com/sia-logo.png"}},"position":72}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Learn Quantum","item":"https://edu.siasoftwareinnovations.com/quantum/"},{"@type":"ListItem","position":2,"name":"SIA Script Reference","item":"https://edu.siasoftwareinnovations.com/quantum/#sia-script"},{"@type":"ListItem","position":3,"name":"Basic Quantum Circuits in SIA Script (HDQS)","item":"https://edu.siasoftwareinnovations.com/quantum/sia-script/basic-circuits/"}]}</script>
+  <link rel="stylesheet" href="/learn-quantum/sia-seo.css?v=2026-11-21">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    // SIA: apply embedded mode and the host theme before first paint (no flash).
+    (function () {
+      var p = new URLSearchParams(location.search), r = document.documentElement, t = p.get('theme');
+      r.classList.add('sia-guide');
+      if (p.has('embedded') && window.parent !== window) r.classList.add('embedded');
+      try { if (!t) t = window.parent.document.documentElement.getAttribute('data-theme'); } catch (e) {}
+      if (!t) { try { t = localStorage.getItem('sia_edu_theme'); } catch (e) {} }
+      if (t === 'dark') r.classList.add('theme-dark');
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=20261208-1">
+  <link rel="stylesheet" href="sia-theme.css?v=20261208-1">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./assets/interactive-3d/vendor/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+
+<body>
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="Learn Quantum home">
+      <span class="brand-mark" aria-hidden="true">⌁</span>
+      <span>Learn <em>Quantum</em></span>
+    </a>
+    <div class="header-actions">
+      <label class="search-box" for="search-input">
+        <span aria-hidden="true">⌕</span>
+        <input id="search-input" type="search" placeholder="Search the field guide" autocomplete="off">
+        <kbd>/</kbd>
+      </label>
+      <button class="menu-button" id="menu-button" type="button" aria-label="Open navigation">Menu
+        <span>☰</span></button>
+    </div>
+  </header>
+
+  <div class="app-shell" id="top">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-heading">
+        <div>
+          <p class="eyebrow">Curriculum</p>
+          <h2>Learn Quantum</h2>
+        </div>
+        <button class="collapse-button" id="collapse-button" type="button" aria-label="Collapse sidebar" title="Collapse sidebar">←</button>
+      </div>
+      <div class="progress-block">
+        <div class="progress-label"><span>Your progress</span><strong id="progress-percent">0%</strong></div>
+        <div class="progress-track"><span id="progress-bar" style="width: 0%;"></span></div>
+        <p><span id="progress-count">0</span> of 8 chapters explored</p>
+      </div>
+      <nav class="chapter-nav" aria-label="Curriculum">
+        <p class="nav-label">Curriculum</p>
+        <div id="chapter-list"><section class="nav-section">
+      <button type="button" class="chapter-item " data-section="basics" aria-expanded="false" aria-controls="nav-basics">
+        <span class="chapter-index">01</span>
+        <span class="chapter-name">Basics</span>
+        <span class="chapter-toggle" aria-hidden="true">+</span>
+      </button>
+      <div class="chapter-submenu" id="nav-basics" role="group" aria-label="Basics" hidden=""><button type="button" class="chapter-topic " data-nav-route="fundamentals" data-nav-index="0" data-nav-page="">Introduction</button><button type="button" class="chapter-topic " data-nav-route="fundamentals" data-nav-index="1" data-nav-page="">Qubit</button><button type="button" class="chapter-topic " data-nav-route="fundamentals" data-nav-index="2" data-nav-page="">Superposition</button><button type="button" class="chapter-topic " data-nav-route="fundamentals" data-nav-index="3" data-nav-page="">Entanglement</button><button type="button" class="chapter-topic " data-nav-route="fundamentals" data-nav-index="4" data-nav-page="">Measurement</button></div>
+    </section><section class="nav-section">
+      <button type="button" class="chapter-item " data-section="mathematical-foundations" aria-expanded="false" aria-controls="nav-mathematical-foundations">
+        <span class="chapter-index">02</span>
+        <span class="chapter-name">Mathematical Foundations</span>
+        <span class="chapter-toggle" aria-hidden="true">+</span>
+      </button>
+      <div class="chapter-submenu" id="nav-mathematical-foundations" role="group" aria-label="Mathematical Foundations" hidden=""><button type="button" class="chapter-topic " data-nav-route="math" data-nav-index="0" data-nav-page="">Complex Numbers</button><button type="button" class="chapter-topic " data-nav-route="math" data-nav-index="1" data-nav-page="">Vectors and Inner Products</button><button type="button" class="chapter-topic " data-nav-route="math" data-nav-index="2" data-nav-page="">Tensor Products</button><button type="button" class="chapter-topic " data-nav-route="math" data-nav-index="3" data-nav-page="">Matrices and Matrix Operations</button><button type="button" class="chapter-topic " data-nav-route="math" data-nav-index="4" data-nav-page="">Eigenvalues and Eigenvectors</button><button type="button" class="chapter-topic " data-nav-route="math" data-nav-index="5" data-nav-page="">Hermitian and Unitary Matrices</button><button type="button" class="chapter-topic " data-nav-route="math" data-nav-index="6" data-nav-page="">Matrix–Vector Multiplication</button><button type="button" class="chapter-topic " data-nav-route="math" data-nav-index="7" data-nav-page="">Dirac Notation (Bra-Ket)</button><button type="button" class="chapter-topic " data-nav-route="math" data-nav-index="8" data-nav-page="">Quantum States and Observables</button><button type="button" class="chapter-topic " data-nav-route="math" data-nav-index="9" data-nav-page="">Expectation Values and Measurement</button><button type="button" class="chapter-topic " data-nav-route="math" data-nav-index="10" data-nav-page="">Quantum Dynamics and Uncertainty</button><button type="button" class="chapter-topic " data-nav-route="math" data-nav-index="11" data-nav-page="">Sequential Measurement and Post-Selection</button><button type="button" class="chapter-topic " data-nav-route="math" data-nav-index="12" data-nav-page="">Mathematical Explorers</button></div>
+    </section><section class="nav-section">
+      <button type="button" class="chapter-item active" data-section="circuits-and-gates" aria-expanded="true" aria-controls="nav-circuits-and-gates">
+        <span class="chapter-index">03</span>
+        <span class="chapter-name">Quantum Circuits and Gates</span>
+        <span class="chapter-toggle" aria-hidden="true">−</span>
+      </button>
+      <div class="chapter-submenu" id="nav-circuits-and-gates" role="group" aria-label="Quantum Circuits and Gates"><button type="button" class="chapter-topic active" data-nav-route="sia-doc" data-nav-index="0" data-nav-page="" aria-current="page">Basic Circuits</button><button type="button" class="chapter-topic " data-nav-route="sia-doc" data-nav-index="1" data-nav-page="">The Gate Set</button><button type="button" class="chapter-topic " data-nav-route="sia-doc" data-nav-index="2" data-nav-page="">Measurement, Records and Feed-Forward</button><button type="button" class="chapter-topic " data-nav-route="sia-doc" data-nav-index="3" data-nav-page="">Analysing Quantum States</button><button type="button" class="chapter-topic " data-nav-route="sia-doc" data-nav-index="4" data-nav-page="">Observables, Hamiltonians and Primitives</button><button type="button" class="chapter-topic " data-nav-route="sia-doc" data-nav-index="5" data-nav-page="">Noise and Mitigation</button><span class="chapter-topic navigation-only sia-nav-label" aria-disabled="true">Gate reference</span><button type="button" class="chapter-topic" data-nav-route="gate" data-nav-index="" data-nav-page="introduction" aria-current="false">Introduction</button><button type="button" class="chapter-topic " data-nav-route="gate" data-nav-index="" data-nav-page="single">Single-Qubit Gates</button><button type="button" class="chapter-topic " data-nav-route="gate" data-nav-index="" data-nav-page="x">X Gate</button><button type="button" class="chapter-topic " data-nav-route="gate" data-nav-index="" data-nav-page="y">Y Gate</button><button type="button" class="chapter-topic " data-nav-route="gate" data-nav-index="" data-nav-page="z">Z Gate</button><button type="button" class="chapter-topic " data-nav-route="gate" data-nav-index="" data-nav-page="h">Hadamard Gate</button><button type="button" class="chapter-topic " data-nav-route="gate" data-nav-index="" data-nav-page="s">S Gate</button><button type="button" class="chapter-topic " data-nav-route="gate" data-nav-index="" data-nav-page="t">T Gate</button><button type="button" class="chapter-topic " data-nav-route="gate" data-nav-index="" data-nav-page="rotations">Rotation Gates</button><button type="button" class="chapter-topic " data-nav-route="gate" data-nav-index="" data-nav-page="rx">RX Gate</button><button type="button" class="chapter-topic " data-nav-route="gate" data-nav-index="" data-nav-page="ry">RY Gate</button><button type="button" class="chapter-topic " data-nav-route="gate" data-nav-index="" data-nav-page="rz">RZ Gate</button><button type="button" class="chapter-topic " data-nav-route="gate" data-nav-index="" data-nav-page="multi">Multi-Qubit Gates</button><button type="button" class="chapter-topic " data-nav-route="gate" data-nav-index="" data-nav-page="cnot">CNOT Gate</button><button type="button" class="chapter-topic " data-nav-route="gate" data-nav-index="" data-nav-page="cz">CZ Gate</button><button type="button" class="chapter-topic " data-nav-route="gate" data-nav-index="" data-nav-page="swap">SWAP Gate</button><button type="button" class="chapter-topic " data-nav-route="gate" data-nav-index="" data-nav-page="universal">Universal Gates</button><button type="button" class="chapter-topic " data-nav-route="gate" data-nav-index="" data-nav-page="circuits">Gates in Quantum Circuits</button><span class="chapter-topic navigation-only sia-nav-label" aria-disabled="true">Circuit fundamentals</span><button type="button" class="chapter-topic " data-nav-route="circuit" data-nav-index="0" data-nav-page="">Introduction to Quantum Circuits</button><button type="button" class="chapter-topic " data-nav-route="circuit" data-nav-index="1" data-nav-page="">Gates in Circuits</button><button type="button" class="chapter-topic " data-nav-route="circuit" data-nav-index="2" data-nav-page="">Single-Qubit Circuits</button><button type="button" class="chapter-topic " data-nav-route="circuit" data-nav-index="3" data-nav-page="">Multi-Qubit Circuits</button><button type="button" class="chapter-topic " data-nav-route="circuit" data-nav-index="4" data-nav-page="">Quantum Circuit Operations</button><button type="button" class="chapter-topic " data-nav-route="circuit" data-nav-index="5" data-nav-page="">Measurement &amp; Circuit Results</button><button type="button" class="chapter-topic " data-nav-route="circuit" data-nav-index="6" data-nav-page="">Circuit Execution &amp; Simulation</button><button type="button" class="chapter-topic " data-nav-route="circuit" data-nav-index="7" data-nav-page="">Quantum Circuit Examples</button></div>
+    </section><section class="nav-section">
+      <button type="button" class="chapter-item " data-section="sia-script-programming" aria-expanded="false" aria-controls="nav-sia-script-programming">
+        <span class="chapter-index">04</span>
+        <span class="chapter-name">SIA Script Programming</span>
+        <span class="chapter-toggle" aria-hidden="true">+</span>
+      </button>
+      <div class="chapter-submenu" id="nav-sia-script-programming" role="group" aria-label="SIA Script Programming" hidden=""><button type="button" class="chapter-topic " data-nav-route="sia-doc" data-nav-index="6" data-nav-page="">Programs: Replay, Sweep and Undo</button><button type="button" class="chapter-topic " data-nav-route="sia-doc" data-nav-index="7" data-nav-page="">Save and Restore Programs</button><button type="button" class="chapter-topic " data-nav-route="sia-doc" data-nav-index="8" data-nav-page="">Checking and Research Tools</button><button type="button" class="chapter-topic " data-nav-route="sia-doc" data-nav-index="9" data-nav-page="">OpenQASM 3</button><button type="button" class="chapter-topic " data-nav-route="sia-doc" data-nav-index="10" data-nav-page="">Large Registers</button><button type="button" class="chapter-topic " data-nav-route="sia-doc" data-nav-index="11" data-nav-page="">Simulation Modes</button><span class="chapter-topic navigation-only sia-nav-label" aria-disabled="true">Quantum simulation</span><button type="button" class="chapter-topic " data-nav-route="simulation" data-nav-index="0" data-nav-page="">Introduction to Quantum Simulation</button><button type="button" class="chapter-topic " data-nav-route="simulation" data-nav-index="1" data-nav-page="">How Quantum Simulators Work</button><button type="button" class="chapter-topic " data-nav-route="simulation" data-nav-index="2" data-nav-page="">State-Vector Simulation</button><button type="button" class="chapter-topic " data-nav-route="simulation" data-nav-index="3" data-nav-page="">Quantum Circuit Simulation</button><button type="button" class="chapter-topic " data-nav-route="simulation" data-nav-index="4" data-nav-page="">Measurement &amp; Sampling</button><button type="button" class="chapter-topic " data-nav-route="simulation" data-nav-index="5" data-nav-page="">Quantum Simulation Frameworks &amp; Sia/HDQS</button></div>
+    </section><section class="nav-section">
+      <button type="button" class="chapter-item " data-section="quantum-algorithms-and-applications" aria-expanded="false" aria-controls="nav-quantum-algorithms-and-applications">
+        <span class="chapter-index">05</span>
+        <span class="chapter-name">Quantum Algorithms and Applications</span>
+        <span class="chapter-toggle" aria-hidden="true">+</span>
+      </button>
+      <div class="chapter-submenu" id="nav-quantum-algorithms-and-applications" role="group" aria-label="Quantum Algorithms and Applications" hidden=""><button type="button" class="chapter-topic " data-nav-route="sia-doc" data-nav-index="12" data-nav-page="">Algorithms</button><button type="button" class="chapter-topic " data-nav-route="sia-doc" data-nav-index="13" data-nav-page="">Communication Protocols</button><button type="button" class="chapter-topic " data-nav-route="sia-doc" data-nav-index="14" data-nav-page="">Applications: Optimisation, VQE, Error Correction and CRIA</button><span class="chapter-topic navigation-only sia-nav-label" aria-disabled="true">Algorithm walkthroughs</span><button type="button" class="chapter-topic " data-nav-route="algorithm" data-nav-index="0" data-nav-page="">Deutsch Algorithm</button><button type="button" class="chapter-topic " data-nav-route="algorithm" data-nav-index="1" data-nav-page="">Deutsch-Jozsa Algorithm</button><button type="button" class="chapter-topic " data-nav-route="algorithm" data-nav-index="2" data-nav-page="">Bernstein-Vazirani Algorithm</button><button type="button" class="chapter-topic " data-nav-route="algorithm" data-nav-index="3" data-nav-page="">Simon's Algorithm</button><button type="button" class="chapter-topic " data-nav-route="algorithm" data-nav-index="4" data-nav-page="">Grover's Algorithm</button><span class="chapter-topic navigation-only sia-nav-label" aria-disabled="true">Applications</span><button type="button" class="chapter-topic " data-nav-route="application" data-nav-index="0" data-nav-page="">Quantum Cryptography</button><button type="button" class="chapter-topic " data-nav-route="application" data-nav-index="1" data-nav-page="">Post-Quantum Cryptography</button><button type="button" class="chapter-topic " data-nav-route="application" data-nav-index="3" data-nav-page="">Quantum Optimization</button><button type="button" class="chapter-topic " data-nav-route="application" data-nav-index="4" data-nav-page="">Quantum Simulation</button><button type="button" class="chapter-topic " data-nav-route="application" data-nav-index="5" data-nav-page="">Quantum Computing in Industry</button></div>
+    </section><section class="nav-section">
+      <button type="button" class="chapter-item " data-section="visualization-and-research-tools" aria-expanded="false" aria-controls="nav-visualization-and-research-tools">
+        <span class="chapter-index">06</span>
+        <span class="chapter-name">Visualization and Research Tools</span>
+        <span class="chapter-toggle" aria-hidden="true">+</span>
+      </button>
+      <div class="chapter-submenu" id="nav-visualization-and-research-tools" role="group" aria-label="Visualization and Research Tools" hidden=""><button type="button" class="chapter-topic " data-nav-route="sia-doc" data-nav-index="15" data-nav-page="">Visuals for Registers</button><button type="button" class="chapter-topic " data-nav-route="sia-doc" data-nav-index="16" data-nav-page="">Algorithm Visuals and Live Players</button><button type="button" class="chapter-topic " data-nav-route="sia-doc" data-nav-index="17" data-nav-page="">Publication Figures</button><button type="button" class="chapter-topic " data-nav-route="sia-doc" data-nav-index="18" data-nav-page="">LaTeX, Bundles and Frame Sequences</button></div>
+    </section><section class="nav-section">
+      <button type="button" class="chapter-item " data-section="3d-models-and-printing" aria-expanded="false" aria-controls="nav-3d-models-and-printing">
+        <span class="chapter-index">07</span>
+        <span class="chapter-name">3D Models</span>
+        <span class="chapter-toggle" aria-hidden="true">+</span>
+      </button>
+      <div class="chapter-submenu" id="nav-3d-models-and-printing" role="group" aria-label="3D Models" hidden=""><button type="button" class="chapter-topic " data-nav-route="sia-doc" data-nav-index="19" data-nav-page="">3D Models</button></div>
+    </section><section class="nav-section">
+      <button type="button" class="chapter-item " data-section="teaching-and-interactive-learning" aria-expanded="false" aria-controls="nav-teaching-and-interactive-learning">
+        <span class="chapter-index">08</span>
+        <span class="chapter-name">Teaching and Browser Tools</span>
+        <span class="chapter-toggle" aria-hidden="true">+</span>
+      </button>
+      <div class="chapter-submenu" id="nav-teaching-and-interactive-learning" role="group" aria-label="Teaching and Browser Tools" hidden=""><button type="button" class="chapter-topic " data-nav-route="sia-doc" data-nav-index="20" data-nav-page="">Teaching Lessons and Worksheets</button><button type="button" class="chapter-topic " data-nav-route="sia-doc" data-nav-index="21" data-nav-page="">Browser Circuit Playground</button></div>
+    </section><section class="nav-section">
+      <button type="button" class="chapter-item " data-section="quantum-machine-learning-and-integration" aria-expanded="false" aria-controls="nav-quantum-machine-learning-and-integration">
+        <span class="chapter-index">09</span>
+        <span class="chapter-name">Quantum ML and Integrations</span>
+        <span class="chapter-toggle" aria-hidden="true">+</span>
+      </button>
+      <div class="chapter-submenu" id="nav-quantum-machine-learning-and-integration" role="group" aria-label="Quantum ML and Integrations" hidden=""><button type="button" class="chapter-topic " data-nav-route="sia-doc" data-nav-index="22" data-nav-page="">Hybrid Quantum Machine Learning with PyTorch</button><button type="button" class="chapter-topic " data-nav-route="sia-doc" data-nav-index="23" data-nav-page="">Circuit Interoperability and Utilities</button><span class="chapter-topic navigation-only sia-nav-label" aria-disabled="true">Applications</span><button type="button" class="chapter-topic " data-nav-route="application" data-nav-index="2" data-nav-page="">Quantum Machine Learning</button><span class="chapter-topic navigation-only sia-nav-label" aria-disabled="true">Quantum frameworks</span><button type="button" class="chapter-topic " data-nav-route="framework" data-nav-index="0" data-nav-page="">Introduction to Quantum Frameworks</button><button type="button" class="chapter-topic " data-nav-route="framework" data-nav-index="1" data-nav-page="">Qiskit</button><button type="button" class="chapter-topic " data-nav-route="framework" data-nav-index="2" data-nav-page="">Cirq &amp; PennyLane</button><button type="button" class="chapter-topic " data-nav-route="framework" data-nav-index="3" data-nav-page="">Q#</button><button type="button" class="chapter-topic " data-nav-route="framework" data-nav-index="4" data-nav-page="">SIA Script + HDQS</button><button type="button" class="chapter-topic " data-nav-route="framework" data-nav-index="5" data-nav-page="">Framework Comparison</button></div>
+    </section><section class="nav-section">
+      <button type="button" class="chapter-item " data-section="notebook-foundations" aria-expanded="false" aria-controls="nav-notebook-foundations">
+        <span class="chapter-index">10</span>
+        <span class="chapter-name">Notebook Foundations</span>
+        <span class="chapter-toggle" aria-hidden="true">+</span>
+      </button>
+      <div class="chapter-submenu" id="nav-notebook-foundations" role="group" aria-label="Notebook Foundations" hidden=""><button type="button" class="chapter-topic " data-nav-route="sia-doc" data-nav-index="24" data-nav-page="">Mathematics Foundations and Practice</button><button type="button" class="chapter-topic " data-nav-route="sia-doc" data-nav-index="25" data-nav-page="">Quantum Mechanics Notebook</button></div>
+    </section><section class="nav-section">
+      <button type="button" class="chapter-item " data-section="interactive-html-examples" aria-expanded="false" aria-controls="nav-interactive-html-examples">
+        <span class="chapter-index">11</span>
+        <span class="chapter-name">Interactive HTML Gallery</span>
+        <span class="chapter-toggle" aria-hidden="true">+</span>
+      </button>
+      <div class="chapter-submenu" id="nav-interactive-html-examples" role="group" aria-label="Interactive HTML Gallery" hidden=""><button type="button" class="chapter-topic " data-nav-route="sia-doc" data-nav-index="26" data-nav-page="">Generated Interactive HTML Examples</button></div>
+    </section></div>
+      </nav>
+      <div class="sidebar-footnote">
+        <span class="orbit-icon" aria-hidden="true">◌</span>
+        <p>Learn by playing with the ideas. Every chapter has something to explore.</p>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <div class="mobile-breadcrumb" id="mobile-breadcrumb">Chapter 03 <span>/</span> Basic Circuits</div>
+      <div class="content-wrap">
+        <div class="doc-breadcrumb" id="doc-breadcrumb">Quantum Circuits and Gates <span>/</span> Basic Circuits</div>
+        <section class="lesson-header" id="lesson-header">
+          <div class="lesson-kicker"><span class="chapter-number" id="lesson-number">03</span><span id="lesson-category">QUANTUM CIRCUITS AND GATES</span></div>
+          <h1 id="lesson-title">Basic Circuits</h1>
+          <p class="lesson-intro" id="lesson-intro">A register is created with hdqs(n); every gate returns the register, so gates chain.</p>
+          <div class="lesson-meta"><span>8 min read</span><span class="meta-dot">·</span><span id="lesson-type">SIA Script · documented examples</span></div>
+        </section>
+
+        <div class="lesson-grid has-toc">
+          <article class="lesson-body" id="lesson-body"><section class="qubit-lesson sia-reference-lesson">
+    <div class="qubit-section"><h2 data-sia-section="0">Concepts and notation</h2><p>Start with a register, then apply operations in sequence. A Hadamard gate puts the first qubit into an equal superposition; CX correlates the second qubit with it. Sampling reports classical bit strings from the resulting state. In the documented Bell-state example, only 00 and 11 appear.</p><p>A register is created with <code>hdqs(n)</code>; every gate returns the register, so gates chain.</p></div>
+    <div class="qubit-section"><h2 data-sia-section="1">Documented SIA Script examples</h2><section class="qubit-section notebook-example" id="notebook-example-46">
+    <h3>Superposition: a fair quantum coin</h3>
+    <p class="notebook-example-note">Expect roughly 500 zeros and 500 ones.</p>
+    
+    <h4>SIA Script</h4>
+    
+    <div class="sia-code"><pre class="hdqs-code" data-sia-copy="true"><code>from sia import hdqs
+print(hdqs(1).h(0).sample(1000))</code></pre><button type="button" class="sia-copy" title="Copy code" aria-label="Copy code"><svg class="sia-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 0 1 2-2h9"></path></svg></button></div>
+    
+    <p class="notebook-explanation"><strong>Code explanation.</strong> The Hadamard gate creates an equal superposition from the initial zero state, and sample(1000) measures it one thousand times.</p>
+    <h4>Recorded notebook output</h4><pre class="hdqs-output"><code>{'0': 488, '1': 512}</code></pre>
+    
+    <p class="notebook-explanation"><strong>Output explanation.</strong> The counts are close to 500 for each bit, which is the expected signature of an equal superposition measured in the computational basis. The small difference between 488 and 512 is normal sampling variation.</p>
+    
+  </section><section class="qubit-section notebook-example" id="notebook-example-47">
+    <h3>Bell state: two qubits that always agree</h3>
+    <p class="notebook-example-note">Only '00' and '11' appear.</p>
+    
+    <h4>SIA Script</h4>
+    
+    <div class="sia-code"><pre class="hdqs-code" data-sia-copy="true"><code>from sia import hdqs
+print(hdqs(2).h(0).cx(0, 1).sample(1000))</code></pre><button type="button" class="sia-copy" title="Copy code" aria-label="Copy code"><svg class="sia-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 0 1 2-2h9"></path></svg></button></div>
+    
+    <p class="notebook-explanation"><strong>Code explanation.</strong> The Hadamard gate creates a superposition on the first qubit, and CX entangles the two qubits before sampling.</p>
+    <h4>Recorded notebook output</h4><pre class="hdqs-output"><code>{'00': 500, '11': 500}</code></pre>
+    
+    <p class="notebook-explanation"><strong>Output explanation.</strong> Only 00 and 11 are observed, with approximately equal counts. This is the expected correlation of the Bell state prepared by a Hadamard gate followed by a controlled-X gate.</p>
+    
+  </section><section class="qubit-section notebook-example" id="notebook-example-48">
+    <h3>GHZ state on 5 qubits with the CX ladder</h3>
+    
+    
+    <h4>SIA Script</h4>
+    
+    <div class="sia-code"><pre class="hdqs-code" data-sia-copy="true"><code>from sia import hdqs
+print(hdqs(5).h(0).cx_chain().sample(1000))</code></pre><button type="button" class="sia-copy" title="Copy code" aria-label="Copy code"><svg class="sia-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 0 1 2-2h9"></path></svg></button></div>
+    
+    <p class="notebook-explanation"><strong>Code explanation.</strong> The first qubit is put into superposition and cx_chain spreads the correlation across the five-qubit register.</p>
+    <h4>Recorded notebook output</h4><pre class="hdqs-output"><code>{'11111': 505, '00000': 495}</code></pre>
+    
+    <p class="notebook-explanation"><strong>Output explanation.</strong> The five-bit outcomes are 00000 and 11111 with nearly equal frequencies. This is the characteristic five-qubit GHZ correlation: all qubits are measured as zero together or one together.</p>
+    
+  </section><section class="qubit-section notebook-example" id="notebook-example-49">
+    <h3>W state from the state library</h3>
+    <p class="notebook-example-note">One excitation shared equally over three qubits.</p>
+    
+    <h4>SIA Script</h4>
+    
+    <div class="sia-code"><pre class="hdqs-code" data-sia-copy="true"><code>from sia import hdqs
+hdqs.prepare_state("w", 3).show_state();</code></pre><button type="button" class="sia-copy" title="Copy code" aria-label="Copy code"><svg class="sia-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 0 1 2-2h9"></path></svg></button></div>
+    
+    <p class="notebook-explanation"><strong>Code explanation.</strong> prepare_state selects the library’s three-qubit W state, and show_state displays its non-zero basis amplitudes and probabilities.</p>
+    <h4>Recorded notebook output</h4><pre class="hdqs-output"><code>|000⟩
+State             Amplitude     Prob
+─────────────────────────────────────
+|001⟩          0.577+0.000i    33.3%
+|010⟩          0.577+0.000i    33.3%
+|100⟩          0.577+0.000i    33.3%</code></pre>
+    
+    <p class="notebook-explanation"><strong>Output explanation.</strong> The three listed basis states each have probability one third and equal amplitude. The single excitation is therefore shared symmetrically among the three qubits.</p>
+    
+  </section><section class="qubit-section notebook-example" id="notebook-example-50">
+    <h3>Every prepared state in the library</h3>
+    
+    
+    <h4>SIA Script</h4>
+    
+    <div class="sia-code"><pre class="hdqs-code" data-sia-copy="true"><code>from sia import hdqs
+for kind in ["bell", "ghz", "w", "plus"]:
+    print(kind, hdqs.prepare_state(kind, 3 if kind != "bell" else 2).probabilities().round(3))</code></pre><button type="button" class="sia-copy" title="Copy code" aria-label="Copy code"><svg class="sia-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 0 1 2-2h9"></path></svg></button></div>
+    
+    <p class="notebook-explanation"><strong>Code explanation.</strong> The loop prepares each named library state and prints its probability distribution, allowing the four preparations to be compared.</p>
+    <h4>Recorded notebook output</h4><pre class="hdqs-output"><code>bell [0.5 0.  0.  0.5]
+ghz [0.5 0.  0.  0.  0.  0.  0.  0.5]
+w [0.    0.333 0.333 0.    0.333 0.    0.    0.   ]
+plus [0.125 0.125 0.125 0.125 0.125 0.125 0.125 0.125]</code></pre>
+    
+    <p class="notebook-explanation"><strong>Output explanation.</strong> The probability arrays distinguish the prepared states: Bell and GHZ occupy their correlated basis states, the W state distributes probability over the one-excitation states, and the plus state is uniform over all eight three-qubit basis states.</p>
+    
+  </section><section class="qubit-section notebook-example" id="notebook-example-51">
+    <h3>A basis state by its bit string</h3>
+    
+    
+    <h4>SIA Script</h4>
+    
+    <div class="sia-code"><pre class="hdqs-code" data-sia-copy="true"><code>from sia import hdqs
+print(hdqs.prepare_state("basis", bits="101").probability_of("101"))</code></pre><button type="button" class="sia-copy" title="Copy code" aria-label="Copy code"><svg class="sia-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 0 1 2-2h9"></path></svg></button></div>
+    
+    <p class="notebook-explanation"><strong>Code explanation.</strong> prepare_state loads the computational basis state specified by the bits argument, and probability_of queries the probability of that exact bit string.</p>
+    <h4>Recorded notebook output</h4><pre class="hdqs-output"><code>1.0</code></pre>
+    
+    <p class="notebook-explanation"><strong>Output explanation.</strong> The probability is 1.0, meaning the prepared basis state is exactly the requested bit string 101.</p>
+    
+  </section><section class="qubit-section notebook-example" id="notebook-example-52">
+    <h3>Look at amplitudes, not just counts</h3>
+    
+    
+    <h4>SIA Script</h4>
+    
+    <div class="sia-code"><pre class="hdqs-code" data-sia-copy="true"><code>from sia import hdqs
+hdqs(2).h(0).cx(0, 1).show_state();</code></pre><button type="button" class="sia-copy" title="Copy code" aria-label="Copy code"><svg class="sia-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 0 1 2-2h9"></path></svg></button></div>
+    
+    <p class="notebook-explanation"><strong>Code explanation.</strong> The code imports the HDQS interface and prepares or inspects the quantum state described in this example. The final call prints the requested state information or samples measurements from the prepared register.</p>
+    <h4>Recorded notebook output</h4><pre class="hdqs-output"><code>H(0)·CX(0,1)
+State             Amplitude     Prob
+─────────────────────────────────────
+|00⟩           0.707+0.000i    50.0%
+|11⟩           0.707+0.000i    50.0%</code></pre>
+    
+    <p class="notebook-explanation"><strong>Output explanation.</strong> The displayed amplitudes provide the complex coefficients of the state vector. Unlike counts, amplitudes retain phase information as well as magnitude.</p>
+    
+  </section><section class="qubit-section notebook-example" id="notebook-example-53">
+    <h3>Phase is invisible to counts but visible in amplitudes</h3>
+    <p class="notebook-example-note">The |1⟩ amplitude becomes 0.707i.</p>
+    
+    <h4>SIA Script</h4>
+    
+    <div class="sia-code"><pre class="hdqs-code" data-sia-copy="true"><code>from sia import hdqs
+hdqs(1).h(0).s(0).show_state();</code></pre><button type="button" class="sia-copy" title="Copy code" aria-label="Copy code"><svg class="sia-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 0 1 2-2h9"></path></svg></button></div>
+    
+    <p class="notebook-explanation"><strong>Code explanation.</strong> The code imports the HDQS interface and prepares or inspects the quantum state described in this example. The final call prints the requested state information or samples measurements from the prepared register.</p>
+    <h4>Recorded notebook output</h4><pre class="hdqs-output"><code>H(0)·S(0)
+State             Amplitude     Prob
+─────────────────────────────────────
+|0⟩            0.707+0.000i    50.0%
+|1⟩            0.000+0.707i    50.0%</code></pre>
+    
+    <p class="notebook-explanation"><strong>Output explanation.</strong> The comparison shows that computational-basis probabilities alone do not reveal relative phase. The amplitude representation preserves that phase, which can become observable when later gates cause interference.</p>
+    
+  </section><section class="qubit-section notebook-example" id="notebook-example-54">
+    <h3>The raw state vector</h3>
+    
+    
+    <h4>SIA Script</h4>
+    
+    <div class="sia-code"><pre class="hdqs-code" data-sia-copy="true"><code>from sia import hdqs
+print(hdqs(2).h(0).cx(0, 1).state.round(3))</code></pre><button type="button" class="sia-copy" title="Copy code" aria-label="Copy code"><svg class="sia-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 0 1 2-2h9"></path></svg></button></div>
+    
+    <p class="notebook-explanation"><strong>Code explanation.</strong> The code imports the HDQS interface and prepares or inspects the quantum state described in this example. The final call prints the requested state information or samples measurements from the prepared register.</p>
+    <h4>Recorded notebook output</h4><pre class="hdqs-output"><code>[0.707+0.j 0.   +0.j 0.   +0.j 0.707+0.j]</code></pre>
+    
+    <p class="notebook-explanation"><strong>Output explanation.</strong> The displayed values describe the amplitudes, probabilities, or measurement counts of the prepared state. Use the relative values to identify the basis states that can occur and whether the state is uniform, correlated, or concentrated on a particular outcome.</p>
+    
+  </section><section class="qubit-section notebook-example" id="notebook-example-55">
+    <h3>Exact probabilities and the probability of one outcome</h3>
+    
+    
+    <h4>SIA Script</h4>
+    
+    <div class="sia-code"><pre class="hdqs-code" data-sia-copy="true"><code>from sia import hdqs
+q = hdqs(2).h(0).h(1)
+print(q.probabilities(), q.probability_of("11"))</code></pre><button type="button" class="sia-copy" title="Copy code" aria-label="Copy code"><svg class="sia-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 0 1 2-2h9"></path></svg></button></div>
+    
+    <p class="notebook-explanation"><strong>Code explanation.</strong> The code imports the HDQS interface and prepares or inspects the quantum state described in this example. The final call prints the requested state information or samples measurements from the prepared register.</p>
+    <h4>Recorded notebook output</h4><pre class="hdqs-output"><code>[0.25 0.25 0.25 0.25] 0.2499999999999999</code></pre>
+    
+    <p class="notebook-explanation"><strong>Output explanation.</strong> The displayed values describe the amplitudes, probabilities, or measurement counts of the prepared state. Use the relative values to identify the basis states that can occur and whether the state is uniform, correlated, or concentrated on a particular outcome.</p>
+    
+  </section><section class="qubit-section notebook-example" id="notebook-example-56">
+    <h3>Interference: H twice returns to |0⟩</h3>
+    
+    
+    <h4>SIA Script</h4>
+    
+    <div class="sia-code"><pre class="hdqs-code" data-sia-copy="true"><code>from sia import hdqs
+print(hdqs(1).h(0).h(0).sample(100))</code></pre><button type="button" class="sia-copy" title="Copy code" aria-label="Copy code"><svg class="sia-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 0 1 2-2h9"></path></svg></button></div>
+    
+    <p class="notebook-explanation"><strong>Code explanation.</strong> Two consecutive Hadamard gates are applied to the same qubit; the example checks the identity H squared equals I.</p>
+    <h4>Recorded notebook output</h4><pre class="hdqs-output"><code>{'0': 100}</code></pre>
+    
+    <p class="notebook-explanation"><strong>Output explanation.</strong> The final state returns to the initial zero state because applying the Hadamard gate twice gives the identity operation.</p>
+    
+  </section><section class="qubit-section notebook-example" id="notebook-example-57">
+    <h3>Reproducible randomness with a seed</h3>
+    <p class="notebook-example-note">The same counts twice.</p>
+    
+    <h4>SIA Script</h4>
+    
+    <div class="sia-code"><pre class="hdqs-code" data-sia-copy="true"><code>from sia import hdqs
+print(hdqs(3, seed=42).h(0).h(1).h(2).sample(8))
+print(hdqs(3, seed=42).h(0).h(1).h(2).sample(8))</code></pre><button type="button" class="sia-copy" title="Copy code" aria-label="Copy code"><svg class="sia-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 0 1 2-2h9"></path></svg></button></div>
+    
+    <p class="notebook-explanation"><strong>Code explanation.</strong> A fixed seed is supplied to the sampling routine so the pseudo-random sequence can be reproduced on repeated runs.</p>
+    <h4>Recorded notebook output</h4><pre class="hdqs-output"><code>{'110': 4, '011': 1, '101': 1, '000': 1, '111': 1}
+{'110': 4, '011': 1, '101': 1, '000': 1, '111': 1}</code></pre>
+    
+    <p class="notebook-explanation"><strong>Output explanation.</strong> Repeating the same seeded run reproduces the same pseudo-random measurement sequence, making the example suitable for repeatable testing.</p>
+    
+  </section><section class="qubit-section notebook-example" id="notebook-example-58">
+    <h3>Circuit label: the program in one line</h3>
+    
+    
+    <h4>SIA Script</h4>
+    
+    <div class="sia-code"><pre class="hdqs-code" data-sia-copy="true"><code>from sia import hdqs
+print(hdqs(3).h(0).cx(0, 1).rz(2, 0.5).circuit_label())</code></pre><button type="button" class="sia-copy" title="Copy code" aria-label="Copy code"><svg class="sia-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 0 1 2-2h9"></path></svg></button></div>
+    
+    <p class="notebook-explanation"><strong>Code explanation.</strong> The code imports the HDQS interface and prepares or inspects the quantum state described in this example. The final call prints the requested state information or samples measurements from the prepared register.</p>
+    <h4>Recorded notebook output</h4><pre class="hdqs-output"><code>H(0)·CX(0,1)·Rz(2,0.5)</code></pre>
+    
+    <p class="notebook-explanation"><strong>Output explanation.</strong> The displayed values describe the amplitudes, probabilities, or measurement counts of the prepared state. Use the relative values to identify the basis states that can occur and whether the state is uniform, correlated, or concentrated on a particular outcome.</p>
+    
+  </section><section class="qubit-section notebook-example" id="notebook-example-59">
+    <h3>The same program as plain commands</h3>
+    <p class="notebook-example-note">One command per line, no brackets; <code>hdqs.plain</code> returns the register, so every method works on it.</p>
+    
+    <h4>SIA Script</h4>
+    
+    <div class="sia-code"><pre class="hdqs-code" data-sia-copy="true"><code>from sia import hdqs
+q = hdqs.plain("""
+qubits 2 seed 7
+h 0
+cnot 0 1      # entangle
+measure 1000
+state
+""")</code></pre><button type="button" class="sia-copy" title="Copy code" aria-label="Copy code"><svg class="sia-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 0 1 2-2h9"></path></svg></button></div>
+    
+    <p class="notebook-explanation"><strong>Code explanation.</strong> The code imports the HDQS interface and prepares or inspects the quantum state described in this example. The final call prints the requested state information or samples measurements from the prepared register.</p>
+    <h4>Recorded notebook output</h4><pre class="hdqs-output"><code>{'11': 498, '00': 502}
+H(0)·CX(0,1)
+State             Amplitude     Prob
+─────────────────────────────────────
+|00⟩           0.707+0.000i    50.0%
+|11⟩           0.707+0.000i    50.0%</code></pre>
+    
+    <p class="notebook-explanation"><strong>Output explanation.</strong> The displayed values describe the amplitudes, probabilities, or measurement counts of the prepared state. Use the relative values to identify the basis states that can occur and whether the state is uniform, correlated, or concentrated on a particular outcome.</p>
+    
+  </section><section class="qubit-section notebook-example" id="notebook-example-60">
+    <h3>Plain commands and the hdqs chain are two spellings of one program</h3>
+    
+    <p class="notebook-explanation"><strong>PDF concept.</strong> program</p>
+    <h4>SIA Script</h4>
+    
+    <div class="sia-code"><pre class="hdqs-code" data-sia-copy="true"><code>from sia import hdqs
+print(hdqs.plain_code("qubits 3; h 0; cnot 0 1; cnot 1 2; rx 2 pi/4; measure 500"))
+hdqs(2).h(0).cnot(0, 1).ry(1, hdqs.PI / 3).plain();</code></pre><button type="button" class="sia-copy" title="Copy code" aria-label="Copy code"><svg class="sia-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 0 1 2-2h9"></path></svg></button></div>
+    
+    <p class="notebook-explanation"><strong>Code explanation.</strong> The code imports the HDQS interface and prepares or inspects the quantum state described in this example. The final call prints the requested state information or samples measurements from the prepared register.</p>
+    <h4>Recorded notebook output</h4><pre class="hdqs-output"><code>from sia import hdqs
+
+q = hdqs(3).h(0).cnot(0, 1).cnot(1, 2).rx(2, hdqs.PI/4)
+print(q.sample(500))
+
+2 qubits, h 0, cnot 0 1, ry 1 pi/3.</code></pre>
+    
+    <p class="notebook-explanation"><strong>Output explanation.</strong> The displayed values describe the amplitudes, probabilities, or measurement counts of the prepared state. Use the relative values to identify the basis states that can occur and whether the state is uniform, correlated, or concentrated on a particular outcome.</p>
+    
+  </section><section class="qubit-section notebook-example" id="notebook-example-61">
+    <h3>Mistakes name the line and show the right form</h3>
+    
+    
+    <h4>SIA Script</h4>
+    
+    <div class="sia-code"><pre class="hdqs-code" data-sia-copy="true"><code>from sia import hdqs
+for lang in ("en", "te"):
+    try:
+        hdqs.plain("qubits 2\nh 0\ncnot 0 5", lang=lang)
+    except hdqs.PlainError as e:
+        print(e)</code></pre><button type="button" class="sia-copy" title="Copy code" aria-label="Copy code"><svg class="sia-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 0 1 2-2h9"></path></svg></button></div>
+    
+    <p class="notebook-explanation"><strong>Code explanation.</strong> The code imports the HDQS interface and prepares or inspects the quantum state described in this example. The final call prints the requested state information or samples measurements from the prepared register.</p>
+    <h4>Recorded notebook output</h4><pre class="hdqs-output"><code>line 3: qubit "5" does not exist: this program has qubits 0 to 1
+పంక్తి 3: క్యూబిట్ "5" లేదు: ఈ ప్రోగ్రామ్‌లో క్యూబిట్‌లు 0 నుండి 1 వరకు ఉన్నాయి</code></pre>
+    
+    <p class="notebook-explanation"><strong>Output explanation.</strong> The output identifies the invalid operation or argument and indicates the accepted form, helping locate the source of the circuit-construction error.</p>
+    
+  </section></div>
+  </section></article>
+        <aside class="sia-toc" aria-label="On this page"><p class="sia-toc-title">On this page</p><ol><li><button type="button" data-target="0" class="is-current">Concepts and notation</button></li><li><button type="button" data-target="1">Documented SIA Script examples</button></li></ol></aside></div>
+
+        <footer class="lesson-footer">
+          <button class="lesson-nav-button" id="previous-button" type="button"><span><svg class="sia-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"></path></svg></span><small>Previous</small><strong id="previous-title">Mathematical Explorers</strong></button>
+          <button class="lesson-nav-button next" id="next-button" type="button"><small>Next topic</small><strong id="footer-next-title">The Gate Set</strong><span><svg class="sia-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"></path></svg></span></button>
+        </footer>
+      </div>
+    
+      <aside class="sia-course-cta" aria-label="Quantum computing course">
+        <p class="sia-course-kicker">Go deeper · Online quantum course</p>
+        <p class="sia-course-title"><a href="/course/52-advanced-quantum-computing-using-hdqs">Advanced Quantum Computing using HDQS</a></p>
+        <p>A programming-first quantum computing course from SIA Software Innovations, delivered on the Hyper Dimensional Quantum System (HDQS) platform: circuits, algorithms and hybrid optimisation.</p>
+        <a class="sia-course-button" href="/course/52-advanced-quantum-computing-using-hdqs">View the course</a>
+      </aside>
+      <nav class="sia-seo-links" aria-label="More lessons">
+        <p class="sia-hdqs-note">The examples in this lesson run on <a href="/quantum/hdqs-engine/"><code>hdqs_engine</code></a>, the offline HDQS (Hyper Dimensional Quantum System) simulator in the <code>sia-script</code> Python package. Install it with <code>pip install sia-script</code>.</p>
+        <div class="sia-seo-pager">
+          <a rel="prev" href="/quantum/applications/industry/"><small>Previous lesson</small>Quantum Computing in Industry: Real-World Uses</a>
+          <a rel="next" href="/quantum/sia-script/gate-set/"><small>Next lesson</small>SIA Script Gate Reference: Every HDQS Gate</a>
+        </div>
+        <h2>More in SIA Script Reference</h2>
+        <ul>
+          <li aria-current="page">Basic Quantum Circuits in SIA Script (HDQS)</li>
+          <li><a href="/quantum/sia-script/gate-set/">SIA Script Gate Reference: Every HDQS Gate</a></li>
+          <li><a href="/quantum/sia-script/measurement-records-feed-forward/">Mid-Circuit Measurement and Feed-Forward in SIA Script</a></li>
+          <li><a href="/quantum/sia-script/analysing-quantum-states/">Analysing Quantum States in SIA Script</a></li>
+          <li><a href="/quantum/sia-script/observables-hamiltonians/">Observables, Hamiltonians and Expectation Values in SIA Script</a></li>
+          <li><a href="/quantum/sia-script/noise-and-mitigation/">Quantum Noise Models and Error Mitigation in SIA Script</a></li>
+          <li><a href="/quantum/sia-script/replay-sweep-undo/">Parameter Sweeps, Replay and Undo in SIA Script</a></li>
+          <li><a href="/quantum/sia-script/save-and-restore/">Save and Load Quantum Circuits in SIA Script</a></li>
+          <li><a href="/quantum/sia-script/research-tools/">Circuit Resource Checks and Research Tools in SIA Script</a></li>
+          <li><a href="/quantum/sia-script/openqasm-3/">OpenQASM 3 Import and Export with SIA Script</a></li>
+          <li><a href="/quantum/sia-script/large-registers/">Simulating Large Qubit Registers in SIA Script</a></li>
+          <li><a href="/quantum/sia-script/simulation-modes/">Quantum Simulation Modes: State Vector, Stabilizer, MPS</a></li>
+          <li><a href="/quantum/sia-script/algorithms/">Quantum Algorithms in SIA Script: Grover, QFT and More</a></li>
+          <li><a href="/quantum/sia-script/communication-protocols/">Quantum Teleportation, Superdense Coding and BB84 in Code</a></li>
+          <li><a href="/quantum/sia-script/applications-vqe-error-correction/">VQE, QAOA and Error Correction Examples in SIA Script</a></li>
+          <li><a href="/quantum/sia-script/register-visuals/">Visualising Quantum States: Bloch Spheres, Q-Spheres and More</a></li>
+          <li><a href="/quantum/sia-script/algorithm-visuals/">Step-by-Step Quantum Algorithm Animations</a></li>
+          <li><a href="/quantum/sia-script/publication-figures/">Publication-Quality Quantum Circuit Figures</a></li>
+          <li><a href="/quantum/sia-script/latex-export/">Export Quantum Circuits to LaTeX and Research Bundles</a></li>
+          <li><a href="/quantum/sia-script/3d-models/">3D Quantum State Models and 3D Printing</a></li>
+          <li><a href="/quantum/sia-script/teaching-worksheets/">Quantum Computing Lessons and Worksheets for Teachers</a></li>
+          <li><a href="/quantum/sia-script/circuit-playground/">Browser Quantum Circuit Playground</a></li>
+          <li><a href="/quantum/sia-script/pytorch-quantum-ml/">Hybrid Quantum Machine Learning with PyTorch</a></li>
+          <li><a href="/quantum/sia-script/interoperability/">Quantum Circuit Conversion and Interoperability Tools</a></li>
+          <li><a href="/quantum/sia-script/math-notebook/">Quantum Computing Maths Practice Notebook</a></li>
+          <li><a href="/quantum/sia-script/quantum-mechanics-notebook/">Quantum Mechanics Notebook</a></li>
+          <li><a href="/quantum/sia-script/interactive-examples/">Interactive Quantum Computing Simulations Gallery</a></li>
+        </ul>
+        <p><a href="/quantum/">All quantum computing lessons</a> · <a href="/quantum/hdqs-engine/">hdqs_engine</a> · <a href="/">SIA Education</a></p>
+      </nav>
+    </main>
+  </div>
+
+  <div class="search-results" id="search-results" hidden></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="navigation-metadata" hidden aria-hidden="true"><span id="next-number"></span><span id="next-title"></span><span id="next-time"></span></div>
+  <script>window.SIA_LEARN_PAGE = {"hash":"#sia-doc-1"};</script>
+  <script src="sia-routes.js?v=2026-11-21"></script>
+  <script src="sia-seo-route.js?v=2026-11-21"></script>
+  <script src="sia-embed.js?v=20261208-1"></script>
+  <script src="sia-notebook.js?v=20261208-1"></script>
+  <script src="sia-docs.js?v=20261208-1"></script>
+  <script src="app.js?v=20261208-1"></script>
+  <script src="sia-extend.js?v=20261208-1"></script>
+  <script src="sia-polish.js?v=20261208-1"></script>
+</body>
+
+</html>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   HiOutlineArrowLeft,
@@ -19,11 +19,11 @@ import {
 import { SkeletonPanel } from "../components/Skeleton";
 import { useToast } from "../context/ToastContext";
 import MainLayout from "../layouts/MainLayout";
-import { API_BASE_URL } from "../services/api";
 import { courseService } from "../services/courseService";
 import { lmsPortalCacheKey } from "../data/lmsPrefetch";
 import { getCached, setCached } from "../utils/sessionCache";
 import { getCourseUrl } from "../utils/courseUrl";
+import { fetchLessonPdfBlob, isDirectMediaUrl, lessonPdfProxyUrl, resolveLessonPdfUrl } from "../utils/lessonPdf";
 import { LessonPdfViewer } from "./LessonPlayer";
 import "./user.css";
 
@@ -105,6 +105,7 @@ export default function LMSPortal() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [quizzes, setQuizzes] = useState(() => cachedLms?.quizzes || []);
   const [projectPdf, setProjectPdf] = useState(null);
+  const projectPdfRequestRef = useRef(0);
   const [downloadingProjectPdfId, setDownloadingProjectPdfId] = useState(null);
   const [selectedModule, setSelectedModule] = useState(null);
   const [activeModule, setActiveModule] = useState(null);
@@ -281,10 +282,19 @@ export default function LMSPortal() {
     window.open(lessonUrl, "_blank", "noopener,noreferrer");
   };
 
-  const openProjectPdf = (lesson) => {
+  const openProjectPdf = async (lesson) => {
+    const requestId = projectPdfRequestRef.current + 1;
+    projectPdfRequestRef.current = requestId;
+    const proxyUrl = lessonPdfProxyUrl(lesson.id);
+    // Load from Cloudflare when the lesson has an https link; the proxy is the fallback.
+    const pdfUrl = await resolveLessonPdfUrl(lesson.id);
+    if (projectPdfRequestRef.current !== requestId) {
+      return;
+    }
     setProjectPdf({
       name: `${String(lesson.title || "Project").trim()}.pdf`,
-      url: `${API_BASE_URL}/courses/lms/lessons/${lesson.id}/pdf/`,
+      url: isDirectMediaUrl(pdfUrl) ? pdfUrl : proxyUrl,
+      fallbackUrl: proxyUrl,
     });
   };
 
@@ -296,8 +306,8 @@ export default function LMSPortal() {
     const pdfName = `${String(lesson.title || "Project").trim()}.pdf`.replace(/[\\/:*?"<>|]+/g, "-");
     setDownloadingProjectPdfId(lesson.id);
     try {
-      const response = await courseService.downloadLessonPdf(lesson.id);
-      const blob = new Blob([response.data], { type: response.headers?.["content-type"] || "application/pdf" });
+      const pdfUrl = await resolveLessonPdfUrl(lesson.id);
+      const blob = await fetchLessonPdfBlob(lesson.id, pdfUrl);
       const objectUrl = window.URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = objectUrl;
@@ -791,7 +801,7 @@ export default function LMSPortal() {
                       Back to Projects
                     </button>
                   </div>
-                  <LessonPdfViewer name={projectPdf.name} url={projectPdf.url} />
+                  <LessonPdfViewer name={projectPdf.name} url={projectPdf.url} fallbackUrl={projectPdf.fallbackUrl} />
                 </section>
               ) : null}
 

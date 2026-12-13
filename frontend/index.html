@@ -7,15 +7,18 @@
     <link rel="icon" type="image/png" sizes="512x512" href="/favicon-512.png" />
     <link rel="apple-touch-icon" sizes="192x192" href="/favicon-192.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Defaults for the home page and for crawlers/link previews that do not run JavaScript.
+         Keep in step with useDocumentMeta in src/pages/Home.jsx. -->
     <meta
       name="description"
-      content="SIA Software Innovations Education provides courses, training, and learning resources focused on software engineering and applied problem solving."
+      content="Learn quantum computing with SIA Software Innovations: an online HDQS quantum course, free interactive lessons, and hdqs_engine, our offline quantum simulator."
     />
     <link rel="canonical" href="https://edu.siasoftwareinnovations.com/" />
-    <meta property="og:title" content="SIA Software Innovations Education" />
+    <meta property="og:site_name" content="SIA Software Innovations" />
+    <meta property="og:title" content="SIA Software Innovations | Quantum Computing Course &amp; HDQS" />
     <meta
       property="og:description"
-      content="Courses, training, and learning resources focused on software engineering and applied problem solving."
+      content="Learn quantum computing with SIA Software Innovations: an online HDQS quantum course, free interactive lessons, and hdqs_engine, our offline quantum simulator."
     />
     <meta property="og:url" content="https://edu.siasoftwareinnovations.com/" />
     <meta property="og:type" content="website" />
@@ -26,9 +29,31 @@
       {
         "@context": "https://schema.org",
         "@type": "Organization",
+        "@id": "https://edu.siasoftwareinnovations.com/#organization",
         "name": "SIA Software Innovations Private Limited",
+        "alternateName": ["SIA", "SIA Software Innovations", "SIA Education", "Sia Software Innovations"],
         "url": "https://edu.siasoftwareinnovations.com/",
-        "logo": "https://edu.siasoftwareinnovations.com/sia-logo.png"
+        "logo": "https://edu.siasoftwareinnovations.com/sia-logo.png",
+        "email": "info@siasoftwareinnovations.com",
+        "description": "SIA Software Innovations builds HDQS (Hyper Dimensional Quantum System), the sia-script Python library and its hdqs_engine quantum simulator, and teaches quantum computing online.",
+        "knowsAbout": ["Quantum computing", "HDQS", "hdqs_engine", "sia-script", "Quantum algorithms", "Quantum circuits"],
+        "sameAs": [
+          "https://www.siasoftwareinnovations.com",
+          "https://www.linkedin.com/company/sia-software-innovations-private-limited/",
+          "https://www.instagram.com/siasoftwareinnovations",
+          "https://www.youtube.com/channel/UCljQ1Lrvl_1wO-gcQ0EGuYw",
+          "https://pypi.org/project/sia-script/"
+        ]
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "SIA Education",
+        "alternateName": ["SIA Software Innovations Education", "SIA Learn Quantum"],
+        "url": "https://edu.siasoftwareinnovations.com/",
+        "publisher": { "@id": "https://edu.siasoftwareinnovations.com/#organization" }
       }
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -50,7 +75,7 @@
         href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       />
     </noscript>
-    <title>SIA Software Innovations Private Limited</title>
+    <title>SIA Software Innovations | Quantum Computing Course &amp; HDQS</title>
   </head>
   <body>
     <div id="root"></div>

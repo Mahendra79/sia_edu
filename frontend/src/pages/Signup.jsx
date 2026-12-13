@@ -32,6 +32,7 @@ export default function Signup() {
     title: "Sign Up | SIA Software Innovations Education",
     description: "Create a free account to enroll in courses and track your learning progress.",
     path: "/signup",
+    noindex: true,
   });
   const navigate = useNavigate();
   const { signup } = useAuth();

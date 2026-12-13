@@ -15,6 +15,7 @@ import { SkeletonBlock, SkeletonText } from "../components/Skeleton";
 import { useToast } from "../context/ToastContext";
 import MainLayout from "../layouts/MainLayout";
 import { courseService } from "../services/courseService";
+import { useDocumentMeta } from "../hooks/useDocumentMeta";
 import { extractYoutubeThumbnail, getYoutubeEmbedUrl } from "../utils/youtube";
 import "./FreeCourseWatch.css";
 
@@ -30,6 +31,14 @@ export default function FreeCourseWatch() {
   const [playerActivated, setPlayerActivated] = useState(false);
   const [mobileContentOpen, setMobileContentOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(() => window.matchMedia("(max-width: 860px)").matches);
+
+  useDocumentMeta({
+    title: freeCourse ? `${freeCourse.title} | Free Course | SIA Software Innovations` : undefined,
+    description: freeCourse
+      ? `Watch ${freeCourse.title}, a free video course from SIA Software Innovations Education.`
+      : undefined,
+    path: freeCourse ? `/free-course/${id}` : undefined,
+  });
 
   useEffect(() => {
     const mql = window.matchMedia("(max-width: 860px)");

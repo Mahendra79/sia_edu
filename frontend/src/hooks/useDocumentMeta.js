@@ -38,7 +38,13 @@ function setCanonical(path) {
 // Graph tags for the current route. Each page is responsible for calling
 // this with its own values - without it every route shares whatever the
 // previous page (or index.html's defaults) left behind.
-export function useDocumentMeta({ title, description, path }) {
+// noindex keeps a page out of search results (login, signup); every call sets the robots
+// tag, so it never carries over to the next page.
+export function useDocumentMeta({ title, description, path, noindex = false }) {
+  useEffect(() => {
+    setMetaByName("robots", noindex ? "noindex, follow" : "index, follow");
+  }, [noindex]);
+
   useEffect(() => {
     if (title) {
       document.title = title;

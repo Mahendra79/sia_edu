@@ -6,6 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Learn Quantum is an interactive field guide to quantum computing.">
   <title>Learn Quantum | An interactive field guide</title>
+  <!-- SIA: noindex here; this copy is the /learn iframe. Search engines index the per-lesson pages under /quantum/ (scripts/prerender-learn.mjs strips this tag there). -->
+  <meta name="robots" content="noindex, follow">
   <meta name="color-scheme" content="light dark">
   <script>
     // SIA: apply embedded mode and the host theme before first paint (no flash).
@@ -21,8 +23,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261121-3">
-  <link rel="stylesheet" href="sia-theme.css?v=20261121-3">
+  <link rel="stylesheet" href="styles.css?v=20261208-1">
+  <link rel="stylesheet" href="sia-theme.css?v=20261208-1">
   <script type="importmap">
     {
       "imports": {
@@ -105,11 +107,12 @@
   <div class="search-results" id="search-results" hidden></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div class="navigation-metadata" hidden aria-hidden="true"><span id="next-number"></span><span id="next-title"></span><span id="next-time"></span></div>
-  <script src="sia-embed.js?v=20261121-3"></script>
-  <script src="sia-notebook.js?v=20261121-3"></script>
-  <script src="sia-docs.js?v=20261121-3"></script>
-  <script src="app.js?v=20261121-3"></script>
-  <script src="sia-extend.js?v=20261121-3"></script>
+  <script src="sia-embed.js?v=20261208-1"></script>
+  <script src="sia-notebook.js?v=20261208-1"></script>
+  <script src="sia-docs.js?v=20261208-1"></script>
+  <script src="app.js?v=20261208-1"></script>
+  <script src="sia-extend.js?v=20261208-1"></script>
+  <script src="sia-polish.js?v=20261208-1"></script>
 </body>
 
 </html>

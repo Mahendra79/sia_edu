@@ -39,6 +39,13 @@ export default function Footer() {
             <Link to="/terms" aria-label="Terms">
               Terms of Use
             </Link>
+            <Link to="/learn" aria-label="Learn Quantum">
+              Learn Quantum
+            </Link>
+            {/* Plain link: /quantum/ is a static page outside the React app. */}
+            <a href="/quantum/" aria-label="Quantum computing lessons">
+              Quantum Computing Lessons
+            </a>
             {isAuthenticated ? null : (
               <>
                 <Link to="/login" aria-label="Login">

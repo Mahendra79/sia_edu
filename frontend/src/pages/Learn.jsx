@@ -4,7 +4,7 @@ import { useTheme } from "../context/ThemeContext";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
 
 // Bump when files in public/learn-quantum change so browsers fetch the new version.
-const GUIDE_VERSION = "20261121-3";
+const GUIDE_VERSION = "20261208-1";
 const LESSON_HASH = /^#[a-z0-9-]+$/i;
 
 export default function Learn() {
@@ -13,9 +13,9 @@ export default function Learn() {
   const [ready, setReady] = useState(false);
 
   useDocumentMeta({
-    title: "Learn Quantum | SIA Software Innovations",
+    title: "Learn Quantum Computing: Interactive Guide | SIA Software Innovations",
     description:
-      "Explore an interactive quantum computing field guide with lessons, demonstrations, quizzes, and progress tracking.",
+      "SIA's free interactive quantum computing guide: qubits, gates, circuits and algorithms with live demos, plus SIA Script and the hdqs_engine HDQS simulator.",
     path: "/learn",
   });
 

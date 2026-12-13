@@ -664,6 +664,83 @@
   margin-top: 2.4rem;
 }
 
+/* Home: free quantum lessons + About SIA Education. */
+.home-quantum {
+  margin-top: 2.8rem;
+  padding: clamp(1.2rem, 3vw, 2rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-elevated);
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 1.5rem 2.5rem;
+  align-items: start;
+}
+
+.home-quantum h2,
+.home-about h2 {
+  margin: 0 0 0.5rem;
+}
+
+.home-quantum p,
+.home-about p {
+  color: var(--text-secondary);
+  line-height: 1.65;
+  margin: 0;
+}
+
+.home-quantum a:not(.btn),
+.home-about a {
+  color: var(--accent-strong);
+}
+
+.home-quantum code,
+.home-about code {
+  font-size: 0.9em;
+  padding: 0.05em 0.35em;
+  border-radius: 5px;
+  background: var(--surface-muted);
+}
+
+.home-quantum-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1.1rem;
+}
+
+.home-quantum-links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.15rem 1.25rem;
+}
+
+.home-quantum-links a {
+  display: block;
+  padding: 0.45rem 0;
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 1px solid var(--soft-border);
+}
+
+.home-quantum-links a:hover {
+  text-decoration: underline;
+}
+
+.home-about {
+  margin: 2.4rem 0 1rem;
+  max-width: 860px;
+}
+
+@media (max-width: 860px) {
+  .home-quantum {
+    grid-template-columns: 1fr;
+  }
+}
+
 .catalog-title-row {
   display: flex;
   align-items: center;

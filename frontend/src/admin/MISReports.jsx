@@ -118,10 +118,15 @@ export default function MISReports() {
     loadReports();
   }, [loadReports]);
 
+  // Auto-refresh every 5 minutes, and only while the tab is visible, so a dashboard
+  // left open in the background does not keep pulling reports from the backend.
   useEffect(() => {
     const intervalId = window.setInterval(() => {
+      if (document.hidden) {
+        return;
+      }
       loadReports({ silent: true });
-    }, 45000);
+    }, 5 * 60 * 1000);
     return () => window.clearInterval(intervalId);
   }, [loadReports]);
 

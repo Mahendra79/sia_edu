@@ -4,16 +4,17 @@ import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { MAIN_COURSE_ID } from "../src/data/mainCourse.js";
 import { getCourseUrl } from "../src/utils/courseUrl.js";
+import { GUIDE_UPDATED, HDQS_ENGINE_PATH, HDQS_ENGINE_UPDATED, HUB_PATH, LESSONS } from "./learn-seo.mjs";
 
 const SITE_URL = "https://edu.siasoftwareinnovations.com";
 const API_BASE_URL = (process.env.VITE_API_BASE_URL || "https://sia-edu-backend.onrender.com/api").replace(/\/$/, "");
 
+// Login and signup are noindex (useDocumentMeta), so they are not listed.
 const STATIC_PAGES = [
   { path: "", priority: "1.0" },
   { path: "learn", priority: "0.8" },
-  { path: "login", priority: "0.3" },
-  { path: "signup", priority: "0.3" },
   { path: "privacy", priority: "0.2" },
   { path: "terms", priority: "0.2" },
 ];
@@ -56,13 +57,20 @@ async function main() {
     priority,
   }));
 
+  // Learn Quantum: the hub plus every indexable lesson page (prerendered by prerender-learn.mjs).
+  entries.push({ loc: `${SITE_URL}${HUB_PATH}`, lastmod: GUIDE_UPDATED, priority: "0.9" });
+  entries.push({ loc: `${SITE_URL}${HDQS_ENGINE_PATH}`, lastmod: HDQS_ENGINE_UPDATED, priority: "0.9" });
+  for (const lesson of LESSONS.filter((item) => item.index)) {
+    entries.push({ loc: `${SITE_URL}${lesson.path}`, lastmod: GUIDE_UPDATED, priority: "0.7" });
+  }
+
   try {
     const courses = await fetchAllActiveCourses();
     for (const course of courses) {
       entries.push({
         loc: `${SITE_URL}${getCourseUrl(course)}`,
         lastmod: course.updated_at ? String(course.updated_at).slice(0, 10) : undefined,
-        priority: "0.7",
+        priority: course.id === MAIN_COURSE_ID ? "1.0" : "0.7",
       });
     }
     console.log(`generate-sitemap: included ${courses.length} course page(s).`);

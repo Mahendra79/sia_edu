@@ -17,6 +17,7 @@ import { courseService } from "../services/courseService";
 import { courseDetailsCacheKey } from "../data/coursePrefetch";
 import { getCourseImageUrl } from "../data/courseImages";
 import { getCourseStartLabel } from "../data/featuredCourse";
+import { MAIN_COURSE_SEO_DESCRIPTION, isMainCourse, mainCourseSeoTitle } from "../data/mainCourse";
 import { getCached, setCached } from "../utils/sessionCache";
 import { getCourseUrl, parseCourseIdFromParam } from "../utils/courseUrl";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
@@ -167,9 +168,18 @@ export default function CourseDetails() {
   const [descriptionExpanded, setDescriptionExpanded] = useState(false);
   const [imageStage, setImageStage] = useState(0);
 
+  const isFlagship = isMainCourse(course);
   useDocumentMeta({
-    title: course ? `${course.title} | SIA Software Innovations Education` : undefined,
-    description: course ? truncate(course.short_description || course.description, 155) : undefined,
+    title: course
+      ? isFlagship
+        ? mainCourseSeoTitle(course.title)
+        : `${course.title} | SIA Software Innovations Education`
+      : undefined,
+    description: course
+      ? isFlagship
+        ? MAIN_COURSE_SEO_DESCRIPTION
+        : truncate(course.short_description || course.description, 155)
+      : undefined,
     path: course ? getCourseUrl(course) : undefined,
   });
 
@@ -195,6 +205,41 @@ export default function CourseDetails() {
         availability: course.allow_purchase ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
       },
     };
+
+    // The flagship course gets the fuller Course details Google uses for course results.
+    if (isMainCourse(course)) {
+      Object.assign(jsonLd, {
+        provider: {
+          "@type": "Organization",
+          name: "SIA Software Innovations Private Limited",
+          alternateName: "SIA",
+          url: SITE_URL,
+        },
+        inLanguage: "en",
+        educationalLevel: "Advanced",
+        about: ["Quantum computing", "HDQS (Hyper Dimensional Quantum System)", "Quantum algorithms", "Quantum circuits"],
+        teaches: "Quantum computing foundations, quantum circuits, quantum algorithms and hybrid optimisation on HDQS",
+        ...(course.image ? { image: course.image } : {}),
+        hasCourseInstance: {
+          "@type": "CourseInstance",
+          courseMode: "Online",
+        },
+        offers: {
+          ...jsonLd.offers,
+          category: "Paid",
+          price: String(course.final_price ?? course.discounted_price ?? course.price ?? "0"),
+        },
+        ...(Number(course.review_count) > 0
+          ? {
+              aggregateRating: {
+                "@type": "AggregateRating",
+                ratingValue: String(course.average_rating),
+                reviewCount: String(course.review_count),
+              },
+            }
+          : {}),
+      });
+    }
 
     let script = document.getElementById("course-jsonld");
     if (!script) {

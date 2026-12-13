@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 
 import LoadingSpinner from "./components/LoadingSpinner";
 import ProtectedRoute from "./components/ProtectedRoute";
+import StaticPageRedirect from "./components/StaticPageRedirect";
 import Chatbot from "./components/Chatbot";
 import { useAuth } from "./context/AuthContext";
 
@@ -228,6 +229,7 @@ export default function App() {
           }
         />
 
+        <Route path="/quantum/*" element={<StaticPageRedirect />} />
         <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
         <Route path="/user" element={<Navigate to="/user/dashboard" replace />} />
         <Route path="*" element={<NotFound />} />

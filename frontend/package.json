@@ -7,7 +7,9 @@
     "dev": "vite",
     "prebuild": "node scripts/generate-sitemap.js",
     "build": "vite build",
+    "postbuild": "node scripts/prerender-course.mjs",
     "generate-sitemap": "node scripts/generate-sitemap.js",
+    "prerender:learn": "node scripts/prerender-learn.mjs",
     "lint": "eslint .",
     "preview": "vite preview"
   },

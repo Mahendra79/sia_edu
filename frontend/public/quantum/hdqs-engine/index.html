@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>hdqs_engine: SIA's Offline Quantum Simulator (sia-script)</title>
+  <meta name="description" content="hdqs_engine is the MIT-licensed offline quantum simulator in SIA's sia-script Python package. Install with pip, build circuits with from sia import hdqs, learn HDQS.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <link rel="canonical" href="https://edu.siasoftwareinnovations.com/quantum/hdqs-engine/">
+  <link rel="icon" href="/favicon.ico">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="SIA Software Innovations">
+  <meta property="og:title" content="hdqs_engine: SIA's Offline Quantum Simulator (sia-script)">
+  <meta property="og:description" content="hdqs_engine is the MIT-licensed offline quantum simulator in SIA's sia-script Python package. Install with pip, build circuits with from sia import hdqs, learn HDQS.">
+  <meta property="og:url" content="https://edu.siasoftwareinnovations.com/quantum/hdqs-engine/">
+  <meta property="og:image" content="https://edu.siasoftwareinnovations.com/sia-logo.png">
+  <meta property="article:modified_time" content="2026-12-08">
+  <meta name="twitter:card" content="summary">
+  <meta name="color-scheme" content="light dark">
+  <script>try{if(localStorage.getItem('sia_edu_theme')==='dark')document.documentElement.classList.add('theme-dark')}catch(e){}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"hdqs_engine","alternateName":["hdqs engine","HDQS simulator","sia-script"],"description":"hdqs_engine is the MIT-licensed offline quantum simulator in SIA's sia-script Python package. Install with pip, build circuits with from sia import hdqs, learn HDQS.","url":"https://edu.siasoftwareinnovations.com/quantum/hdqs-engine/","applicationCategory":"DeveloperApplication","applicationSubCategory":"Quantum computing simulator","operatingSystem":"Windows, macOS, Linux","programmingLanguage":"Python","license":"https://opensource.org/licenses/MIT","downloadUrl":"https://pypi.org/project/sia-script/","installUrl":"https://pypi.org/project/sia-script/","offers":{"@type":"Offer","price":"0","priceCurrency":"INR"},"author":{"@type":"Organization","name":"SIA Software Innovations","url":"https://edu.siasoftwareinnovations.com","logo":"https://edu.siasoftwareinnovations.com/sia-logo.png"},"publisher":{"@type":"Organization","name":"SIA Software Innovations","url":"https://edu.siasoftwareinnovations.com","logo":"https://edu.siasoftwareinnovations.com/sia-logo.png"}}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is hdqs_engine?","acceptedAnswer":{"@type":"Answer","text":"hdqs_engine is the quantum simulator inside sia-script, the Python library of SIA Software Innovations. It is the file sia/hdqs_engine.py, and you use it through one import: from sia import hdqs."}},{"@type":"Question","name":"Is hdqs_engine open source?","acceptedAnswer":{"@type":"Answer","text":"The simulator, sia/hdqs_engine.py, is released under the MIT License. The rest of sia-script is proprietary software of SIA Software Innovations Private Limited. The package's LICENSE.md has the full terms of both."}},{"@type":"Question","name":"Does hdqs_engine need an internet connection?","acceptedAnswer":{"@type":"Answer","text":"No. The simulator runs entirely on your machine, and importing sia makes no network call. Only the separate HDQS server client contacts the HDQS server, and only when you create a client."}},{"@type":"Question","name":"Which Python versions does it support?","acceptedAnswer":{"@type":"Answer","text":"sia-script requires Python 3.9 or newer. Install it with pip install sia-script."}},{"@type":"Question","name":"How many qubits can hdqs_engine simulate?","acceptedAnswer":{"@type":"Answer","text":"Full statevector and density-matrix simulation grows exponentially with qubit count and uses a 1 GiB memory budget by default. Larger registers record their program instead of failing and can run on the stabilizer simulator (large Clifford-only circuits, such as a 200-qubit GHZ state) or the MPS simulator (low-entanglement circuits)."}},{"@type":"Question","name":"Where can I learn quantum computing with HDQS?","acceptedAnswer":{"@type":"Answer","text":"Start with SIA's free quantum computing lessons, then take the online course Advanced Quantum Computing using HDQS, which is delivered on the Hyper Dimensional Quantum System (HDQS) platform."}}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Learn Quantum","item":"https://edu.siasoftwareinnovations.com/quantum/"},{"@type":"ListItem","position":2,"name":"hdqs_engine","item":"https://edu.siasoftwareinnovations.com/quantum/hdqs-engine/"}]}</script>
+  <link rel="stylesheet" href="/learn-quantum/sia-seo.css?v=2026-12-08">
+</head>
+<body class="hub hdqs-page">
+  <header class="hub-top">
+    <a class="hub-brand" href="/">SIA Education</a>
+    <nav><a href="/quantum/">Quantum lessons</a> · <a href="/course/52-advanced-quantum-computing-using-hdqs">Course</a></nav>
+  </header>
+  <main class="hub-main hdqs-main">
+    <nav class="hdqs-crumbs" aria-label="Breadcrumb"><a href="/quantum/">Learn Quantum</a> / hdqs_engine</nav>
+    <section class="hub-hero">
+      <p class="hub-number">Quantum simulator · Python</p>
+      <h1><code>hdqs_engine</code>: SIA's offline quantum simulator</h1>
+      <p><strong>hdqs_engine</strong> is the quantum simulator inside <strong>sia-script</strong>, the Python library of SIA Software Innovations. It powers SIA's HDQS (Hyper Dimensional Quantum System) tools, runs entirely on your own machine, and is released under the MIT License.</p>
+      <pre><code>pip install sia-script</code></pre>
+    </section>
+
+    <section class="hdqs-facts" aria-label="Quick facts">
+      <dl>
+        <div><dt>Package</dt><dd><a href="https://pypi.org/project/sia-script/" rel="noopener">sia-script on PyPI</a></dd></div>
+        <div><dt>Import</dt><dd><code>from sia import hdqs</code></dd></div>
+        <div><dt>Python</dt><dd>3.9 or newer</dd></div>
+        <div><dt>Licence</dt><dd>MIT (<code>sia/hdqs_engine.py</code>)</dd></div>
+        <div><dt>Network</dt><dd>None needed: runs offline</dd></div>
+        <div><dt>Made by</dt><dd>SIA Software Innovations</dd></div>
+      </dl>
+    </section>
+
+    <article class="hdqs-body">
+      <h2>Install</h2>
+      <p>The base install brings NumPy, Requests, Matplotlib and openqasm3, so figures, animations, worksheets and OpenQASM work straight away. Heavier features are optional extras:</p>
+      <pre><code>pip install sia-script              # simulator, visuals, OpenQASM 3
+pip install &quot;sia-script[torch]&quot;     # trainable quantum layers, CUDA acceleration
+pip install &quot;sia-script[full]&quot;      # torch and SciPy
+pip install &quot;sia-script[all]&quot;       # everything, including Qiskit/Aer/PennyLane adapters</code></pre>
+
+      <h2>Your first circuit</h2>
+      <p>Every gate returns the register, so circuits are short chains. This Bell-state circuit puts qubit 0 in superposition with a Hadamard gate, entangles it with qubit 1 using a CNOT, then samples 1,000 shots:</p>
+      <pre><code>from sia import hdqs
+
+q = hdqs(2).h(0).cx(0, 1)
+print(q.sample(1000))          # {'00': ~500, '11': ~500}</code></pre>
+      <p>A three-qubit GHZ state, with the amplitude table, counts, an expectation value and the circuit depth:</p>
+      <pre><code>from sia import hdqs
+
+q = hdqs(3).h(0).cx(0, 1).cx(1, 2)          # GHZ state
+q.show_state()                                    # amplitude table
+print(q.sample(1000))                             # measurement counts
+print(q.estimator(&quot;ZZI&quot;)[&quot;value&quot;])                # &lt;ZZI&gt; = 1.0
+print(q.resources()[&quot;depth&quot;])                     # 3</code></pre>
+      <p>New to these ideas? Read <a href="/quantum/fundamentals/qubit/">What is a qubit?</a>, <a href="/quantum/gates/hadamard-gate/">the Hadamard gate</a>, <a href="/quantum/gates/cnot-gate/">the CNOT gate</a> and <a href="/quantum/fundamentals/entanglement/">entanglement</a> first. The full walkthrough is in <a href="/quantum/sia-script/basic-circuits/">Basic circuits in SIA Script</a>.</p>
+
+      <h2>Gates</h2>
+      <p><code>h x y z s sdg t tdg rx ry rz p u3 cx cy cz cp crx cry crz swap ccx cswap mcx</code>, with <code>cnot</code> and <code>toffoli</code> as aliases, the <code>cx_chain()</code> ladder, plus <code>barrier</code>, <code>reset_qubit</code>, <code>measure</code> and custom <code>unitary</code>. See the <a href="/quantum/sia-script/gate-set/">SIA Script gate reference</a>.</p>
+
+      <h2>Simulation modes</h2>
+      <div class="hdqs-table-wrap">
+        <table>
+          <thead><tr><th>Mode</th><th>Call</th><th>Use for</th></tr></thead>
+          <tbody>
+            <tr><td>Statevector</td><td><code>hdqs(n)</code> (default)</td><td>Exact pure-state simulation</td></tr>
+            <tr><td>Density matrix</td><td><code>hdqs.dm(n)</code></td><td>Exact mixed states and noise</td></tr>
+            <tr><td>Trajectory</td><td><code>q.run(mode="trajectory", noise=...)</code></td><td>Sampled noise at statevector memory cost</td></tr>
+            <tr><td>Stabilizer</td><td><code>q.stabilizer()</code></td><td>Large Clifford-only circuits</td></tr>
+            <tr><td>MPS</td><td><code>q.mps(max_bond_dim=...)</code></td><td>Low-entanglement circuits</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>A register too large for a full state (above the 1 GiB default budget) records its program instead of failing, and can run on the stabilizer or MPS simulator:</p>
+      <pre><code>from sia import hdqs
+
+print(hdqs(200).h(0).cx_chain().stabilizer().sample(5))       # 200-qubit GHZ
+print(hdqs(40).h(0).cx_chain().mps().summary()[&quot;max_bond_dimension&quot;])   # 2</code></pre>
+      <p>More in <a href="/quantum/sia-script/simulation-modes/">simulation modes</a> and <a href="/quantum/sia-script/large-registers/">large registers</a>.</p>
+
+      <h2>Noise</h2>
+      <p>Density-matrix mode supports CPTP-verified noise channels: bit flip, phase flip, depolarizing, amplitude damping, phase damping, generalized amplitude damping, thermal relaxation, coherent over-rotation, amplitude–phase coupling, correlated two-qubit noise and classical readout error.</p>
+      <pre><code>from sia import hdqs
+
+q = hdqs.dm(2).h(0).cx(0, 1).depolarizing(0, 0.05).amplitude_damping(1, 0.1)
+print(q.purity(), q.concurrence())
+
+noisy = hdqs(2).h(0).cx(0, 1).with_noise(&quot;depolarizing&quot;, 0.01)   # replay with noise</code></pre>
+      <p>See <a href="/quantum/sia-script/noise-and-mitigation/">noise models and error mitigation</a>.</p>
+
+      <h2>Algorithms and protocols</h2>
+      <pre><code>from sia import hdqs
+
+print(hdqs.grover(3, [&quot;101&quot;])[&quot;best&quot;])          # '101'
+print(hdqs.simon(&quot;110&quot;)[&quot;recovered&quot;])           # '110'
+print(sorted(hdqs.shor_demo(15)[&quot;factors&quot;]))    # [3, 5]
+print(hdqs.teleport()[&quot;fidelity&quot;])              # 1.0
+print(hdqs.bb84(256, eavesdrop=True)[&quot;eavesdropping_suspected&quot;])   # True</code></pre>
+      <p>Included: Deutsch, Deutsch–Jozsa, Bernstein–Vazirani, Grover, Simon, QFT, phase estimation, order finding and a small Shor demonstration, teleportation, superdense coding, VQE, QAOA, a repetition code, and the BB84, E91 and QSS protocols. Learn how they work in <a href="/quantum/algorithms/grovers-algorithm/">Grover's algorithm</a>, <a href="/quantum/algorithms/simons-algorithm/">Simon's algorithm</a> and <a href="/quantum/applications/quantum-cryptography/">quantum cryptography and BB84</a>, then run them with <a href="/quantum/sia-script/algorithms/">algorithms in SIA Script</a> and <a href="/quantum/sia-script/communication-protocols/">communication protocols</a>.</p>
+
+      <h2>Programs, feed-forward and OpenQASM 3</h2>
+      <p>The register remembers its own program, so the same object can be rerun, drawn, optimised, exported or undone. Mid-circuit measurement with <code>measure(qubit, key="m")</code> and conditional gates such as <code>if_x</code> are recorded too, so <code>run()</code>, <code>draw()</code> and <code>to_qasm3()</code> reproduce the program exactly.</p>
+      <pre><code>from sia import hdqs
+
+q = hdqs(3).h(0).cx(0, 1).ry(2, 0.4)
+print(q.run(500).counts)                               # rerun as a program
+print(q.copy().compose(q.inverse()).probability_of(&quot;000&quot;))   # undo: 1.0
+
+ff = hdqs(2).h(0).measure(0, key=&quot;m&quot;).if_x(&quot;m&quot;, 1)    # mid-circuit feed-forward
+print(ff.records, ff.run(1000).counts)</code></pre>
+      <p>Guides: <a href="/quantum/sia-script/replay-sweep-undo/">replay, sweep and undo</a>, <a href="/quantum/sia-script/measurement-records-feed-forward/">measurement and feed-forward</a>, <a href="/quantum/sia-script/openqasm-3/">OpenQASM 3</a>.</p>
+
+      <h2>Visuals, exports and teaching tools</h2>
+      <p>sia-script also draws register states, generates step-by-step algorithm players, exports publication figures, LaTeX and 3D models, and builds worksheets and offline browser playgrounds, with maths and physics practice in English, Hindi and Telugu. See <a href="/quantum/sia-script/register-visuals/">visualising quantum states</a>, <a href="/quantum/sia-script/algorithm-visuals/">algorithm visuals</a>, <a href="/quantum/sia-script/publication-figures/">publication figures</a>, <a href="/quantum/sia-script/3d-models/">3D models</a>, <a href="/quantum/sia-script/teaching-worksheets/">lessons and worksheets</a> and the <a href="/quantum/sia-script/interactive-examples/">interactive examples gallery</a>.</p>
+
+      <h2>hdqs_engine, Qiskit, Cirq and PennyLane</h2>
+      <p>hdqs_engine is a self-contained simulator with a short, chainable API. If you also use other frameworks, <code>pip install "sia-script[all]"</code> adds Qiskit, Aer and PennyLane adapters. Compare the options in <a href="/quantum/frameworks/comparison/">Qiskit vs Cirq vs PennyLane vs Q#</a> and <a href="/quantum/simulation/frameworks-and-hdqs/">quantum simulation frameworks</a>, and see <a href="/quantum/sia-script/interoperability/">circuit conversion and interoperability</a>.</p>
+
+      <h2>Frequently asked questions</h2>
+      <div class="hdqs-faq">
+        <details><summary>What is hdqs_engine?</summary><p>hdqs_engine is the quantum simulator inside sia-script, the Python library of SIA Software Innovations. It is the file sia/hdqs_engine.py, and you use it through one import: from sia import hdqs.</p></details>
+        <details><summary>Is hdqs_engine open source?</summary><p>The simulator, sia/hdqs_engine.py, is released under the MIT License. The rest of sia-script is proprietary software of SIA Software Innovations Private Limited. The package's LICENSE.md has the full terms of both.</p></details>
+        <details><summary>Does hdqs_engine need an internet connection?</summary><p>No. The simulator runs entirely on your machine, and importing sia makes no network call. Only the separate HDQS server client contacts the HDQS server, and only when you create a client.</p></details>
+        <details><summary>Which Python versions does it support?</summary><p>sia-script requires Python 3.9 or newer. Install it with pip install sia-script.</p></details>
+        <details><summary>How many qubits can hdqs_engine simulate?</summary><p>Full statevector and density-matrix simulation grows exponentially with qubit count and uses a 1 GiB memory budget by default. Larger registers record their program instead of failing and can run on the stabilizer simulator (large Clifford-only circuits, such as a 200-qubit GHZ state) or the MPS simulator (low-entanglement circuits).</p></details>
+        <details><summary>Where can I learn quantum computing with HDQS?</summary><p>Start with SIA's free quantum computing lessons, then take the online course Advanced Quantum Computing using HDQS, which is delivered on the Hyper Dimensional Quantum System (HDQS) platform.</p></details>
+      </div>
+    </article>
+
+    <aside class="sia-course-cta" aria-label="Quantum computing course">
+      <p class="sia-course-kicker">Learn HDQS properly · Online quantum course</p>
+      <p class="sia-course-title"><a href="/course/52-advanced-quantum-computing-using-hdqs">Advanced Quantum Computing using HDQS</a></p>
+      <p>A programming-first quantum computing course from SIA Software Innovations, delivered on the Hyper Dimensional Quantum System (HDQS) platform: circuits, algorithms and hybrid optimisation.</p>
+      <a class="sia-course-button" href="/course/52-advanced-quantum-computing-using-hdqs">View the course</a>
+    </aside>
+  </main>
+  <footer class="hub-footer">
+    <p>© SIA Software Innovations Private Limited · <a href="/quantum/">Quantum lessons</a> · <a href="/">Courses</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
+  </footer>
+</body>
+</html>

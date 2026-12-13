@@ -14,9 +14,11 @@ import PageTransition from "../components/PageTransition";
 import Pagination from "../components/Pagination";
 import SearchBar from "../components/SearchBar";
 import { SkeletonBlock, SkeletonCardGrid, SkeletonText } from "../components/Skeleton";
-import graduationBookImage from "../assets/graduation_book.png";
+import graduationBookImage from "../assets/graduation_book.webp";
 import { getCourseImageUrl } from "../data/courseImages";
-import { prefetchCourseDetails } from "../data/coursePrefetch";
+import { MAIN_COURSE_ID } from "../data/mainCourse";
+import { courseDetailsCacheKey, prefetchCourseDetails } from "../data/coursePrefetch";
+import { getCached } from "../utils/sessionCache";
 import { prefetchLmsPortal } from "../data/lmsPrefetch";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
@@ -37,21 +39,47 @@ const homeCache = {
   tracks: null,
 };
 
-const FALLBACK_TRACKS = ["Data Science", "Machine Learning", "Deep Learning", "Prompt Engineering", "Quantum Computing"].map(
+// Popular lessons from the free quantum guide (static pages under /quantum/).
+const QUANTUM_LESSON_LINKS = [
+  { href: "/quantum/fundamentals/introduction/", label: "What is quantum computing?" },
+  { href: "/quantum/fundamentals/qubit/", label: "What is a qubit?" },
+  { href: "/quantum/fundamentals/superposition/", label: "Quantum superposition" },
+  { href: "/quantum/fundamentals/entanglement/", label: "Quantum entanglement" },
+  { href: "/quantum/gates/hadamard-gate/", label: "Hadamard gate" },
+  { href: "/quantum/gates/cnot-gate/", label: "CNOT gate" },
+  { href: "/quantum/algorithms/grovers-algorithm/", label: "Grover's algorithm" },
+  { href: "/quantum/frameworks/qiskit/", label: "Qiskit for beginners" },
+];
+
+const FALLBACK_TRACKS =["Data Science", "Machine Learning", "Deep Learning", "Prompt Engineering", "Quantum Computing"].map(
   (name) => ({ id: null, name }),
 );
 
 export default function Home() {
+  // Keep in step with the defaults in index.html.
   useDocumentMeta({
-    title: "SIA Software Innovations Private Limited",
+    title: "SIA Software Innovations | Quantum Computing Course & HDQS",
     description:
-      "SIA Software Innovations Education provides courses, training, and learning resources focused on software engineering and applied problem solving.",
+      "Learn quantum computing with SIA Software Innovations: an online HDQS quantum course, free interactive lessons, and hdqs_engine, our offline quantum simulator.",
     path: "/",
   });
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { isAuthenticated, isAdmin, user } = useAuth();
   const { addToast } = useToast();
+  // The flagship course for the About section, loaded from the database (title and URL are
+  // never hardcoded). Uses the same session cache as the course page, which it also warms up.
+  const [mainCourse, setMainCourse] = useState(() => getCached(courseDetailsCacheKey(MAIN_COURSE_ID)) || null);
+  useEffect(() => {
+    if (mainCourse) return undefined;
+    let active = true;
+    prefetchCourseDetails(MAIN_COURSE_ID).then(() => {
+      if (active) setMainCourse(getCached(courseDetailsCacheKey(MAIN_COURSE_ID)) || null);
+    });
+    return () => {
+      active = false;
+    };
+  }, [mainCourse]);
   const activeCategoryId = searchParams.get("category")?.trim() || "";
   const activeCategoryName = searchParams.get("categoryName")?.trim() || "";
   const initialCatalogKey = `|1|${activeCategoryId}`;
@@ -388,9 +416,10 @@ export default function Home() {
               </p>
             )}
             {/* Non-breaking hyphen keeps "In-Demand" together on one line. */}
-            <h1>Learn AI, Quantum &amp; In&#8209;Demand Skills</h1>
+            <h1>Learn Quantum Computing with HDQS</h1>
             <p className="home-hero-subtitle">
-              High-quality courses designed to help you master the technologies shaping the future.
+              Online quantum computing courses built on SIA&apos;s Hyper Dimensional Quantum System (HDQS), plus free
+              interactive quantum lessons for beginners.
             </p>
             <div className="home-hero-actions">
               <button type="button" className="btn btn-primary btn-icon" onClick={scrollToCatalog}>
@@ -587,6 +616,50 @@ export default function Home() {
           )
         )}
 
+        {/* Plain <a> links: /quantum/ pages are static files outside the React app. */}
+        <section className="home-quantum" aria-labelledby="home-quantum-title">
+          <div className="home-quantum-intro">
+            <h2 id="home-quantum-title">Free quantum computing lessons</h2>
+            <p>
+              Learn quantum computing for free with SIA&apos;s interactive guide: 98 lessons on qubits, superposition,
+              entanglement, quantum gates, circuits and algorithms like Grover&apos;s, with visuals you can play with.
+              The coding lessons use <a href="/quantum/hdqs-engine/">hdqs_engine</a>, the offline quantum simulator in
+              our <code>sia-script</code> Python package.
+            </p>
+            <div className="home-quantum-actions">
+              <a className="btn btn-primary" href="/quantum/">
+                Browse all quantum lessons
+              </a>
+              <a className="btn btn-outline-accent" href="/quantum/hdqs-engine/">
+                What is hdqs_engine?
+              </a>
+            </div>
+          </div>
+          <ul className="home-quantum-links">
+            {QUANTUM_LESSON_LINKS.map((lesson) => (
+              <li key={lesson.href}>
+                <a href={lesson.href}>{lesson.label}</a>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="home-about" aria-labelledby="home-about-title">
+          <h2 id="home-about-title">About SIA Education</h2>
+          <p>
+            SIA Education is the learning platform of SIA Software Innovations Private Limited. We build HDQS, the Hyper
+            Dimensional Quantum System, and <code>sia-script</code>, a Python library whose{" "}
+            <a href="/quantum/hdqs-engine/">hdqs_engine</a> simulator runs quantum circuits offline on your own computer.
+            Our flagship quantum course
+            {mainCourse ? (
+              <>
+                , <Link to={getCourseUrl(mainCourse)}>{mainCourse.title}</Link>,
+              </>
+            ) : null}{" "}
+            teaches quantum computing hands-on on the HDQS platform, from foundations to circuits, algorithms and hybrid
+            optimisation.
+          </p>
+        </section>
       </PageTransition>
     </MainLayout>
   );
