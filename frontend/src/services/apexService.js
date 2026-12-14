@@ -16,20 +16,20 @@ export const apexService = {
     return api.get(`/apex/quizzes/${quizId}/`, { timeout: WAKE_TIMEOUT_MS });
   },
   startQuiz(quizId) {
-    return api.post(`/apex/quizzes/${quizId}/`);
+    return api.post(`/apex/quizzes/${quizId}/`, undefined, { timeout: WAKE_TIMEOUT_MS });
   },
   saveAnswers(attemptId, answers, leaveCount) {
-    return api.put(`/apex/attempts/${attemptId}/`, { answers, leave_count: leaveCount });
+    return api.put(`/apex/attempts/${attemptId}/`, { answers, leave_count: leaveCount }, { timeout: WAKE_TIMEOUT_MS });
   },
   submitQuiz(attemptId, answers, leaveCount) {
-    return api.post(`/apex/attempts/${attemptId}/`, { answers, leave_count: leaveCount });
+    return api.post(`/apex/attempts/${attemptId}/`, { answers, leave_count: leaveCount }, { timeout: WAKE_TIMEOUT_MS });
   },
 
   getChallenge(id) {
     return api.get(`/apex/challenges/${id}/`, { timeout: WAKE_TIMEOUT_MS });
   },
   startChallenge(id) {
-    return api.post(`/apex/challenges/${id}/`);
+    return api.post(`/apex/challenges/${id}/`, undefined, { timeout: WAKE_TIMEOUT_MS });
   },
   playChallenge(attemptId, payload) {
     return api.post(`/apex/challenge-attempts/${attemptId}/`, payload);

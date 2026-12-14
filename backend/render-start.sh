@@ -16,12 +16,14 @@ python manage.py collectstatic --noinput
 # (roughly 1 worker per 256 MB of RAM when CHATBOT_LOCAL_EMBEDDINGS is off).
 # A worker restart takes a small server many seconds, and 60 people send over 1000 requests
 # during one quiz, so restarts are kept rare.
+# Idle connections stay open longer than the pauses between two quiz answers; closing them
+# sooner makes some of the next requests fail.
 exec gunicorn config.wsgi:application \
   --bind 0.0.0.0:${PORT:-8000} \
   --worker-class gthread \
   --workers ${WEB_CONCURRENCY:-1} \
   --threads ${GUNICORN_THREADS:-12} \
   --timeout ${GUNICORN_TIMEOUT:-120} \
-  --keep-alive 5 \
+  --keep-alive ${GUNICORN_KEEP_ALIVE:-75} \
   --max-requests ${GUNICORN_MAX_REQUESTS:-20000} \
   --max-requests-jitter 1000
