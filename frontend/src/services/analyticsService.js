@@ -7,6 +7,12 @@ export const analyticsService = {
   getDashboard() {
     return api.get("/analytics/dashboard/");
   },
+  getSiteSettings() {
+    return api.get("/analytics/site-settings/");
+  },
+  updateSiteSettings(payload) {
+    return api.patch("/analytics/site-settings/", payload);
+  },
   getActivityLogs(params) {
     return api.get("/analytics/activity-logs/", { params });
   },

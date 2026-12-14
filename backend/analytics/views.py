@@ -13,9 +13,9 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.models import User
-from accounts.permissions import IsAdminUserRole
-from analytics.models import AdminActivityLog
-from analytics.serializers import AdminActivityLogSerializer
+from accounts.permissions import IsActiveAuthenticated, IsAdminUserRole
+from analytics.models import AdminActivityLog, SiteSettings
+from analytics.serializers import AdminActivityLogSerializer, SiteSettingsSerializer
 from courses.models import Course
 from payments.models import PaymentTransaction
 
@@ -393,3 +393,25 @@ class AdminActivityLogsView(generics.ListAPIView):
     serializer_class = AdminActivityLogSerializer
     queryset = AdminActivityLog.objects.select_related("admin_user").all()
 
+
+class SiteSettingsView(APIView):
+    """Any logged-in user can read the switches; only admins can change them."""
+
+    def get_permissions(self):
+        return [IsActiveAuthenticated() if self.request.method == "GET" else IsAdminUserRole()]
+
+    def get(self, request):
+        return Response(SiteSettingsSerializer(SiteSettings.load()).data)
+
+    def patch(self, request):
+        serializer = SiteSettingsSerializer(SiteSettings.load(), data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        site_settings = serializer.save()
+        AdminActivityLog.objects.create(
+            admin_user=request.user,
+            action="update_site_settings",
+            target_type="SiteSettings",
+            target_id=str(site_settings.pk),
+            details=f"chatbot_enabled={site_settings.chatbot_enabled}",
+        )
+        return Response(serializer.data)

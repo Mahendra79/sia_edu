@@ -6,6 +6,7 @@ import App from "./App";
 import ErrorBoundary from "./components/ErrorBoundary";
 import ToastContainer from "./components/ToastContainer";
 import { AuthProvider } from "./context/AuthContext";
+import { SiteSettingsProvider } from "./context/SiteSettingsContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { ToastProvider } from "./context/ToastContext";
 import "./index.css";
@@ -16,10 +17,12 @@ createRoot(document.getElementById("root")).render(
       <ThemeProvider>
         <ToastProvider>
           <AuthProvider>
-            <BrowserRouter>
-              <App />
-              <ToastContainer />
-            </BrowserRouter>
+            <SiteSettingsProvider>
+              <BrowserRouter>
+                <App />
+                <ToastContainer />
+              </BrowserRouter>
+            </SiteSettingsProvider>
           </AuthProvider>
         </ToastProvider>
       </ThemeProvider>

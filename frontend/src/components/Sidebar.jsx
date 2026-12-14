@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Atom, Orbit, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import {
   HiArrowRightOnRectangle,
   HiBars3,
@@ -24,6 +24,7 @@ import {
 } from "react-icons/hi2";
 
 import { useAuth } from "../context/AuthContext";
+import { useSiteSettings } from "../context/SiteSettingsContext";
 import { useTheme } from "../context/ThemeContext";
 import { API_BASE_URL } from "../services/api";
 import companyLogo from "../assets/image.webp";
@@ -49,6 +50,7 @@ export default function Sidebar({ extra }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { isAuthenticated, isAdmin, logout, user } = useAuth();
+  const { chatbotEnabled } = useSiteSettings();
   const { theme, toggleTheme } = useTheme();
   const [isOpen, setIsOpen] = useState(false);
   const [lastPathname, setLastPathname] = useState(location.pathname);
@@ -195,6 +197,16 @@ export default function Sidebar({ extra }) {
             {!effectiveCollapsed && <span>Learn</span>}
           </NavLink>
 
+          <NavLink to={isAdmin ? "/admin/apex" : "/apex-quantum"} className="app-sidebar-link" onClick={closeSidebar} onMouseEnter={(event) => showTooltip(event, "Apex Quantum")} onMouseLeave={hideTooltip} onFocus={(event) => showTooltip(event, "Apex Quantum")} onBlur={hideTooltip} aria-label={effectiveCollapsed ? "Apex Quantum" : undefined}>
+            <Atom />
+            {!effectiveCollapsed && <span>Apex Quantum</span>}
+          </NavLink>
+
+          <NavLink to="/hdqs-visual-lab" className="app-sidebar-link" onClick={closeSidebar} onMouseEnter={(event) => showTooltip(event, "HDQS Quantum Visual Lab")} onMouseLeave={hideTooltip} onFocus={(event) => showTooltip(event, "HDQS Quantum Visual Lab")} onBlur={hideTooltip} aria-label={effectiveCollapsed ? "HDQS Quantum Visual Lab" : undefined}>
+            <Orbit />
+            {!effectiveCollapsed && <span>HDQS Quantum Visual Lab</span>}
+          </NavLink>
+
           {!isAuthenticated ? (
             <>
               <NavLink to="/login" className="app-sidebar-link" onClick={closeSidebar} onMouseEnter={(event) => showTooltip(event, "Login")} onMouseLeave={hideTooltip} onFocus={(event) => showTooltip(event, "Login")} onBlur={hideTooltip} aria-label={effectiveCollapsed ? "Login" : undefined}>
@@ -255,10 +267,12 @@ export default function Sidebar({ extra }) {
                 <HiOutlinePresentationChartBar />
                 {!effectiveCollapsed && <span>MIS Reports</span>}
               </NavLink>
-              <NavLink to="/admin/chatbot" className="app-sidebar-link" onClick={closeSidebar} onMouseEnter={(event) => showTooltip(event, "Chatbot QA")} onMouseLeave={hideTooltip} onFocus={(event) => showTooltip(event, "Chatbot QA")} onBlur={hideTooltip} aria-label={effectiveCollapsed ? "Chatbot QA" : undefined}>
-                <HiOutlineCpuChip />
-                {!effectiveCollapsed && <span>Chatbot QA</span>}
-              </NavLink>
+              {chatbotEnabled ? (
+                <NavLink to="/admin/chatbot" className="app-sidebar-link" onClick={closeSidebar} onMouseEnter={(event) => showTooltip(event, "Chatbot QA")} onMouseLeave={hideTooltip} onFocus={(event) => showTooltip(event, "Chatbot QA")} onBlur={hideTooltip} aria-label={effectiveCollapsed ? "Chatbot QA" : undefined}>
+                  <HiOutlineCpuChip />
+                  {!effectiveCollapsed && <span>Chatbot QA</span>}
+                </NavLink>
+              ) : null}
               <NavLink to="/admin/lms" className="app-sidebar-link" onClick={closeSidebar} onMouseEnter={(event) => showTooltip(event, "LMS")} onMouseLeave={hideTooltip} onFocus={(event) => showTooltip(event, "LMS")} onBlur={hideTooltip} aria-label={effectiveCollapsed ? "LMS" : undefined}>
                 <HiOutlineBookOpen />
                 {!effectiveCollapsed && <span>LMS</span>}

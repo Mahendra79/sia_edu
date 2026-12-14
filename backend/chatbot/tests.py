@@ -8,6 +8,7 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from accounts.models import User
+from analytics.models import SiteSettings
 from courses.models import Category, Course, Enrollment
 from chatbot.services import build_chat_context
 
@@ -24,6 +25,7 @@ class _MockGroqResponse:
 
 class ChatbotApiTests(APITestCase):
     def setUp(self):
+        SiteSettings.objects.create(pk=1, chatbot_enabled=True)
         self.url = reverse("chatbot-message")
         self.eval_url = reverse("chatbot-evaluate")
         self.category = Category.objects.create(name="AI Core", description="AI Core")

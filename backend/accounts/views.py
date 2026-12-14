@@ -32,6 +32,7 @@ from accounts.serializers import (
     UserSerializer,
     VerifyEmailSerializer,
 )
+from accounts.throttles import LoginAccountThrottle
 from analytics.models import AdminActivityLog
 from deleted_records.services import record_soft_delete
 from payments.models import PaymentTransaction
@@ -82,7 +83,7 @@ class SignupView(generics.CreateAPIView):
     serializer_class = SignupSerializer
     permission_classes = [AllowAny]
     throttle_classes = [ScopedRateThrottle]
-    throttle_scope = "auth"
+    throttle_scope = "login"
 
     def create(self, request, *args, **kwargs):
         try:
@@ -143,8 +144,8 @@ class SignupView(generics.CreateAPIView):
 
 class LoginView(TokenObtainPairView):
     permission_classes = [AllowAny]
-    throttle_classes = [ScopedRateThrottle]
-    throttle_scope = "auth"
+    throttle_classes = [ScopedRateThrottle, LoginAccountThrottle]
+    throttle_scope = "login"
     serializer_class = CustomTokenObtainPairSerializer
 
     def post(self, request, *args, **kwargs):

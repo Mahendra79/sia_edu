@@ -4,10 +4,15 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import LoadingSpinner from "./components/LoadingSpinner";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Chatbot from "./components/Chatbot";
-import { useAuth } from "./context/AuthContext";
+import { useSiteSettings } from "./context/SiteSettingsContext";
 
 const Home = lazy(() => import("./pages/Home"));
 const Learn = lazy(() => import("./pages/Learn"));
+const ApexLanding = lazy(() => import("./apex/ApexLanding"));
+const ApexPortal = lazy(() => import("./apex/ApexPortal"));
+const ApexQuiz = lazy(() => import("./apex/ApexQuiz"));
+const ApexChallenge = lazy(() => import("./apex/ApexChallenge"));
+const HdqsLab = lazy(() => import("./pages/HdqsLab"));
 const Login = lazy(() => import("./pages/Login"));
 const Signup = lazy(() => import("./pages/Signup"));
 const VerifyEmail = lazy(() => import("./pages/VerifyEmail"));
@@ -32,6 +37,7 @@ const ChatbotQA = lazy(() => import("./admin/ChatbotQA"));
 const AdminLMS = lazy(() => import("./admin/AdminLMS"));
 const ManageFreeCourses = lazy(() => import("./admin/ManageFreeCourses"));
 const AdminQuiz = lazy(() => import("./admin/AdminQuiz"));
+const AdminApex = lazy(() => import("./admin/AdminApex"));
 
 const UserDashboard = lazy(() => import("./user/UserDashboard"));
 const Profile = lazy(() => import("./user/Profile"));
@@ -42,13 +48,18 @@ const LessonPlayer = lazy(() => import("./user/LessonPlayer"));
 const QuizPlayer = lazy(() => import("./user/QuizPlayer"));
 
 export default function App() {
-  const { isAuthenticated } = useAuth();
+  const { chatbotEnabled } = useSiteSettings();
 
   return (
     <Suspense fallback={<LoadingSpinner label="Loading page..." />}>
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/learn" element={<Learn />} />
+        <Route path="/apex-quantum" element={<ApexLanding />} />
+        <Route path="/apex-quantum/portal" element={<ApexPortal />} />
+        <Route path="/apex-quantum/quiz/:quizId" element={<ApexQuiz />} />
+        <Route path="/apex-quantum/challenge/:challengeId" element={<ApexChallenge />} />
+        <Route path="/hdqs-visual-lab" element={<HdqsLab />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/verify-email" element={<VerifyEmail />} />
@@ -163,6 +174,14 @@ export default function App() {
           }
         />
         <Route
+          path="/admin/apex"
+          element={
+            <ProtectedRoute adminOnly>
+              <AdminApex />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/admin/free-courses"
           element={
             <ProtectedRoute adminOnly>
@@ -232,7 +251,7 @@ export default function App() {
         <Route path="/user" element={<Navigate to="/user/dashboard" replace />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
-      {isAuthenticated && <Chatbot />}
+      {chatbotEnabled && <Chatbot />}
     </Suspense>
   );
 }

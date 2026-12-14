@@ -27,7 +27,7 @@
 
 .app-sidebar {
   flex: 0 0 auto;
-  width: 272px;
+  width: 284px;
   position: sticky;
   top: 0;
   align-self: flex-start;
@@ -125,9 +125,31 @@
     background-color 0.2s ease;
 }
 
+/* One size and line weight for every icon, whichever icon set it comes from,
+   so all the labels start on the same line. */
 .app-sidebar-link svg {
   flex: 0 0 auto;
-  font-size: 1.15rem;
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.5;
+}
+
+.app-sidebar-link span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Short laptop screens: tighter rows so the full admin menu fits without scrolling. */
+@media (min-width: 981px) and (max-height: 800px) {
+  .app-sidebar-nav {
+    gap: 0.1rem;
+  }
+
+  .app-sidebar-link {
+    padding-block: 0.38rem;
+  }
 }
 
 .app-sidebar-link:hover,
@@ -2081,10 +2103,6 @@
     padding: 0.5rem 0.58rem;
     border-radius: 10px;
     font-size: 0.88rem;
-  }
-
-  .app-sidebar-link svg {
-    font-size: 1.06rem;
   }
 
   .app-sidebar-extra {

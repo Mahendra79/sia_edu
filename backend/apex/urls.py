@@ -1,0 +1,51 @@
+from django.urls import path
+
+from apex import challenge_views, team_views, views
+
+urlpatterns = [
+    path("program/", views.ProgramView.as_view(), name="apex-program"),
+    path("register/", views.RegisterView.as_view(), name="apex-register"),
+    path("portal/", views.PortalView.as_view(), name="apex-portal"),
+    path("quizzes/<int:quiz_id>/", views.QuizView.as_view(), name="apex-quiz"),
+    path("attempts/<int:attempt_id>/", views.AttemptView.as_view(), name="apex-attempt"),
+    path("activities/<int:activity_id>/file/", views.ActivityFileView.as_view(), name="apex-activity-file"),
+    path("explores/<int:explore_id>/open/", team_views.ExploreOpenView.as_view(), name="apex-explore-open"),
+    path("challenges/<int:challenge_id>/", challenge_views.ChallengeView.as_view(), name="apex-challenge"),
+    path(
+        "challenge-attempts/<int:attempt_id>/",
+        challenge_views.ChallengeAttemptView.as_view(),
+        name="apex-challenge-attempt",
+    ),
+    path("admin/program/", views.AdminProgramView.as_view(), name="apex-admin-program"),
+    path("admin/registrations/", team_views.AdminPeopleView.as_view(), name="apex-admin-registrations"),
+    path(
+        "admin/registrations/<int:registration_id>/",
+        team_views.AdminPersonView.as_view(),
+        name="apex-admin-registration",
+    ),
+    path("admin/teams/", team_views.AdminTeamsView.as_view(), name="apex-admin-teams"),
+    path("admin/teams/auto/", team_views.AdminAutoTeamsView.as_view(), name="apex-admin-teams-auto"),
+    path("admin/teams/<int:item_id>/", team_views.AdminTeamDetailView.as_view(), name="apex-admin-team"),
+    path("admin/explores/", team_views.AdminExploresView.as_view(), name="apex-admin-explores"),
+    path("admin/explores/<int:item_id>/", team_views.AdminExploreDetailView.as_view(), name="apex-admin-explore"),
+    path("admin/challenges/", team_views.AdminChallengesView.as_view(), name="apex-admin-challenges"),
+    path(
+        "admin/challenges/<int:item_id>/", team_views.AdminChallengeDetailView.as_view(), name="apex-admin-challenge"
+    ),
+    path(
+        "admin/challenges/<int:challenge_id>/results/",
+        challenge_views.AdminChallengeResultsView.as_view(),
+        name="apex-admin-challenge-results",
+    ),
+    path(
+        "admin/challenge-attempts/<int:attempt_id>/",
+        challenge_views.AdminChallengeAttemptView.as_view(),
+        name="apex-admin-challenge-attempt",
+    ),
+    path("admin/quizzes/", views.AdminQuizzesView.as_view(), name="apex-admin-quizzes"),
+    path("admin/quizzes/<int:quiz_id>/", views.AdminQuizDetailView.as_view(), name="apex-admin-quiz"),
+    path("admin/quizzes/<int:quiz_id>/results/", views.AdminQuizResultsView.as_view(), name="apex-admin-results"),
+    path("admin/attempts/<int:attempt_id>/", views.AdminAttemptDetailView.as_view(), name="apex-admin-attempt"),
+    path("admin/activities/", views.AdminActivitiesView.as_view(), name="apex-admin-activities"),
+    path("admin/activities/<int:activity_id>/", views.AdminActivityDetailView.as_view(), name="apex-admin-activity"),
+]

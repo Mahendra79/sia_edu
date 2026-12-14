@@ -1,11 +1,11 @@
-import api from "./api";
+import api, { WAKE_TIMEOUT_MS } from "./api";
 
 export const authService = {
   signup(payload) {
-    return api.post("/auth/signup/", payload);
+    return api.post("/auth/signup/", payload, { timeout: WAKE_TIMEOUT_MS });
   },
   login(payload) {
-    return api.post("/auth/login/", payload);
+    return api.post("/auth/login/", payload, { timeout: WAKE_TIMEOUT_MS });
   },
   refreshToken(payload) {
     return api.post("/auth/token/refresh/", payload);

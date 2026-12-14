@@ -14,7 +14,7 @@ import PageTransition from "../components/PageTransition";
 import Pagination from "../components/Pagination";
 import SearchBar from "../components/SearchBar";
 import { SkeletonBlock, SkeletonCardGrid, SkeletonText } from "../components/Skeleton";
-import graduationBookImage from "../assets/graduation_book.png";
+import graduationBookImage from "../assets/graduation_book.webp";
 import { getCourseImageUrl } from "../data/courseImages";
 import { prefetchCourseDetails } from "../data/coursePrefetch";
 import { prefetchLmsPortal } from "../data/lmsPrefetch";

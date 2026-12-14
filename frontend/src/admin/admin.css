@@ -971,3 +971,48 @@
     --admin-title-lg: 1.3rem;
   }
 }
+
+.dashboard-content .chatbot-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 1rem 0;
+  padding: 1rem 1.2rem;
+}
+
+.toggle-switch {
+  position: relative;
+  flex: none;
+  width: 54px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-secondary) 75%, transparent);
+  box-shadow: none;
+}
+
+.toggle-switch:hover {
+  transform: none;
+}
+
+.toggle-switch::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 0.2s ease;
+}
+
+.toggle-switch[aria-checked="true"] {
+  background: var(--success);
+}
+
+.toggle-switch[aria-checked="true"]::after {
+  transform: translateX(24px);
+}

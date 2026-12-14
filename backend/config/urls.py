@@ -21,6 +21,7 @@ urlpatterns = [
     path("api/analytics/", include("analytics.urls")),
     path("api/deleted-records/", include("deleted_records.urls")),
     path("api/chatbot/", include("chatbot.urls")),
+    path("api/apex/", include("apex.urls")),
 ]
 
 if settings.DEBUG:

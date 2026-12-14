@@ -34,6 +34,9 @@ const api = axios.create({
   timeout: 20000,
 });
 
+// For requests that may be the first to reach a sleeping server, which takes up to a minute to start.
+export const WAKE_TIMEOUT_MS = 75 * 1000;
+
 export const AUTH_EXPIRED_EVENT = "sia_edu_auth_expired";
 
 // localStorage is shared across every tab of the same origin, so wiping it here

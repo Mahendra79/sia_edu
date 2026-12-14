@@ -1,4 +1,6 @@
 import os
+import sys
+from importlib.util import find_spec
 from datetime import timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -70,8 +72,21 @@ def _database_from_url(database_url: str) -> dict:
         "PASSWORD": unquote(parsed.password or ""),
         "HOST": parsed.hostname,
         "PORT": str(parsed.port or 5432),
-        "CONN_MAX_AGE": 60,
+        **_connection_reuse(),
     }
+
+
+def _connection_reuse() -> dict:
+    """How long database connections stay open between requests.
+
+    The development server uses a new thread, and so a new connection, for nearly every
+    request. Opening one to a distant database takes seconds, so there they are shared.
+    """
+    if "runserver" in sys.argv and find_spec("psycopg_pool"):
+        pool = {"min_size": 0, "max_size": 8, "max_idle": 120, "timeout": 30}
+        # Supabase closes idle connections, so each one is checked before it is used again.
+        return {"CONN_MAX_AGE": 0, "CONN_HEALTH_CHECKS": True, "OPTIONS": {"pool": pool}}
+    return {"CONN_MAX_AGE": 60}
 
 
 LOCAL_FRONTEND_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
@@ -137,6 +152,7 @@ INSTALLED_APPS = [
     "analytics",
     "deleted_records",
     "chatbot",
+    "apex",
 ]
 
 MIDDLEWARE = [
@@ -209,6 +225,18 @@ DATABASE_ROUTERS = ['config.db_router.VectorDatabaseRouter']
 
 
 AUTH_USER_MODEL = "accounts.User"
+
+
+# Django's default hash takes about a second of processor time per login, which stalls a small
+# server when a class logs in together. Argon2id with these settings (from the OWASP password
+# storage guide) is just as strong and takes a fraction of that. Old passwords keep working and
+# are converted at the next login. Only the deployed server writes the new format.
+PASSWORD_HASHERS = [
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+    "accounts.hashers.LightArgon2PasswordHasher",
+]
+if os.getenv("RENDER"):
+    PASSWORD_HASHERS.reverse()
 
 
 AUTH_PASSWORD_VALIDATORS = [
@@ -339,13 +367,17 @@ REST_FRAMEWORK = {
         "rest_framework.throttling.UserRateThrottle",
         "rest_framework.throttling.ScopedRateThrottle",
     ),
-    # "user"/"profile" are counted per account and "anon"/"auth" per IP address, so a
+    # "user"/"profile" are counted per account and "anon"/"auth"/"login" per IP address, so a
     # shared login or a whole classroom behind one Wi-Fi shares a single bucket.
     # Override any rate from the environment, e.g. THROTTLE_PROFILE_RATE=300/min.
     "DEFAULT_THROTTLE_RATES": {
-        "anon": os.getenv("THROTTLE_ANON_RATE", "120/min"),
+        "anon": os.getenv("THROTTLE_ANON_RATE", "600/min"),
         "user": os.getenv("THROTTLE_USER_RATE", "600/min"),
         "auth": os.getenv("THROTTLE_AUTH_RATE", "30/min"),
+        # Login and signup: high enough for a class on one Wi-Fi. Guessing one person's
+        # password is limited by "login_account", whatever address it comes from.
+        "login": os.getenv("THROTTLE_LOGIN_RATE", "150/min"),
+        "login_account": os.getenv("THROTTLE_LOGIN_ACCOUNT_RATE", "15/min"),
         "payments": os.getenv("THROTTLE_PAYMENTS_RATE", "20/min"),
         "webhook": os.getenv("THROTTLE_WEBHOOK_RATE", "60/min"),
         "chatbot": os.getenv("THROTTLE_CHATBOT_RATE", "30/min"),

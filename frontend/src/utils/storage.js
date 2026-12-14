@@ -1,3 +1,5 @@
+import { clearApexCache } from "./apexCache";
+
 const ACCESS_TOKEN_KEY = "sia_edu_access_token";
 const REFRESH_TOKEN_KEY = "sia_edu_refresh_token";
 const USER_KEY = "sia_edu_user";
@@ -29,4 +31,5 @@ export function clearStoredAuth() {
   localStorage.removeItem(ACCESS_TOKEN_KEY);
   localStorage.removeItem(REFRESH_TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
+  clearApexCache();
 }

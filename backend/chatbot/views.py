@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.permissions import IsActiveAuthenticated, IsAdminUserRole
+from analytics.models import SiteSettings
 from chatbot.serializers import ChatEvaluationRequestSerializer, ChatRequestSerializer
 from chatbot.services import (
     EDUCATION_ONLY_REPLY,
@@ -31,6 +32,8 @@ class ChatbotMessageView(APIView):
     throttle_scope = "chatbot"
 
     def post(self, request):
+        if not SiteSettings.load().chatbot_enabled:
+            return Response({"detail": "The chatbot is turned off."}, status=status.HTTP_403_FORBIDDEN)
         started = time.perf_counter()
         serializer = ChatRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)

@@ -31,3 +31,6 @@ image.png
 # Personal editor / assistant settings
 .claude/
 .vscode/
+
+# Database backups (contain real user data)
+/backup*.dump

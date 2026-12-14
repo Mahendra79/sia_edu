@@ -1,0 +1,116 @@
+import api, { WAKE_TIMEOUT_MS } from "./api";
+
+const UPLOAD_TIMEOUT_MS = 5 * 60 * 1000;
+
+export const apexService = {
+  getProgram() {
+    return api.get("/apex/program/", { timeout: WAKE_TIMEOUT_MS });
+  },
+  register(payload) {
+    return api.post("/apex/register/", payload);
+  },
+  getPortal() {
+    return api.get("/apex/portal/", { timeout: WAKE_TIMEOUT_MS });
+  },
+  getQuiz(quizId) {
+    return api.get(`/apex/quizzes/${quizId}/`, { timeout: WAKE_TIMEOUT_MS });
+  },
+  startQuiz(quizId) {
+    return api.post(`/apex/quizzes/${quizId}/`);
+  },
+  saveAnswers(attemptId, answers, leaveCount) {
+    return api.put(`/apex/attempts/${attemptId}/`, { answers, leave_count: leaveCount });
+  },
+  submitQuiz(attemptId, answers, leaveCount) {
+    return api.post(`/apex/attempts/${attemptId}/`, { answers, leave_count: leaveCount });
+  },
+
+  getChallenge(id) {
+    return api.get(`/apex/challenges/${id}/`, { timeout: WAKE_TIMEOUT_MS });
+  },
+  startChallenge(id) {
+    return api.post(`/apex/challenges/${id}/`);
+  },
+  playChallenge(attemptId, payload) {
+    return api.post(`/apex/challenge-attempts/${attemptId}/`, payload);
+  },
+
+  updateProgram(payload) {
+    return api.patch("/apex/admin/program/", payload);
+  },
+  getRegistrations() {
+    return api.get("/apex/admin/registrations/");
+  },
+  deleteRegistration(id) {
+    return api.delete(`/apex/admin/registrations/${id}/`);
+  },
+  updateRegistration(id, payload) {
+    return api.patch(`/apex/admin/registrations/${id}/`, payload);
+  },
+  getTeams() {
+    return api.get("/apex/admin/teams/");
+  },
+  saveTeam(id, payload) {
+    return id ? api.patch(`/apex/admin/teams/${id}/`, payload) : api.post("/apex/admin/teams/", payload);
+  },
+  deleteTeam(id) {
+    return api.delete(`/apex/admin/teams/${id}/`);
+  },
+  autoFormTeams(payload) {
+    return api.post("/apex/admin/teams/auto/", payload);
+  },
+  getExplores() {
+    return api.get("/apex/admin/explores/");
+  },
+  createExplore(formData) {
+    return api.post("/apex/admin/explores/", formData, { timeout: UPLOAD_TIMEOUT_MS });
+  },
+  updateExplore(id, payload) {
+    return api.patch(`/apex/admin/explores/${id}/`, payload);
+  },
+  deleteExplore(id) {
+    return api.delete(`/apex/admin/explores/${id}/`);
+  },
+  getChallenges() {
+    return api.get("/apex/admin/challenges/");
+  },
+  saveChallenge(id, payload) {
+    return id ? api.patch(`/apex/admin/challenges/${id}/`, payload) : api.post("/apex/admin/challenges/", payload);
+  },
+  getChallengeResults(id) {
+    return api.get(`/apex/admin/challenges/${id}/results/`);
+  },
+  resetChallengeAttempt(id) {
+    return api.delete(`/apex/admin/challenge-attempts/${id}/`);
+  },
+  deleteChallenge(id) {
+    return api.delete(`/apex/admin/challenges/${id}/`);
+  },
+  getAdminQuizzes() {
+    return api.get("/apex/admin/quizzes/");
+  },
+  saveQuiz(id, payload) {
+    return id ? api.patch(`/apex/admin/quizzes/${id}/`, payload) : api.post("/apex/admin/quizzes/", payload);
+  },
+  deleteQuiz(id) {
+    return api.delete(`/apex/admin/quizzes/${id}/`);
+  },
+  getQuizResults(id) {
+    return api.get(`/apex/admin/quizzes/${id}/results/`);
+  },
+  resetAttempt(id) {
+    return api.delete(`/apex/admin/attempts/${id}/`);
+  },
+  getAdminActivities() {
+    return api.get("/apex/admin/activities/");
+  },
+  createActivity(formData, onUploadProgress) {
+    return api.post("/apex/admin/activities/", formData, { timeout: UPLOAD_TIMEOUT_MS, onUploadProgress });
+  },
+  updateActivity(id, payload) {
+    return api.patch(`/apex/admin/activities/${id}/`, payload);
+  },
+  deleteActivity(id) {
+    return api.delete(`/apex/admin/activities/${id}/`);
+  },
+};

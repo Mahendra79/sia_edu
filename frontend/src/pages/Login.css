@@ -1,29 +1,22 @@
-.login-page .auth-experience {
-  min-height: clamp(520px, 72vh, 680px);
+/* Shown when login was opened from the Apex Quantum tab. */
+.login-apex-note {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.75rem;
+  padding: 0.9rem 1rem;
+  border-radius: 8px;
+  background: #00afef;
+  color: #08131a;
 }
 
-.login-intro-panel {
-  background:
-    radial-gradient(520px 230px at 88% -8%, var(--auth-glow-strong), transparent 72%),
-    linear-gradient(165deg, var(--surface-glass), var(--surface-overlay));
+.login-apex-note img {
+  flex: none;
+  width: 68px;
+  height: auto;
 }
 
-.login-form-panel {
-  background:
-    radial-gradient(460px 200px at 100% -4%, var(--auth-glow-soft), transparent 74%),
-    linear-gradient(165deg, var(--surface-glass), var(--surface-overlay));
-}
-
-.login-form-panel .auth-action-btn {
-  margin-top: 0.1rem;
-}
-
-@media (max-width: 760px) {
-  .login-page .auth-experience {
-    min-height: auto;
-  }
-
-  .login-page .auth-intro-panel {
-    display: none;
-  }
+.login-apex-note strong {
+  display: block;
+  font-size: 1.1rem;
 }

@@ -1,22 +1,13 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import {
-  HiOutlineArrowRightOnRectangle,
-  HiOutlineBookOpen,
-  HiOutlineBolt,
-  HiOutlineChartBar,
-  HiOutlineKey,
-  HiOutlineShieldCheck,
-  HiOutlineUserCircle,
-} from "react-icons/hi2";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { HiOutlineUser } from "react-icons/hi2";
 
-import PageTransition from "../components/PageTransition";
+import AuthShell, { PasswordInput, SubmitButton, TextInput } from "../components/AuthShell";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
-import MainLayout from "../layouts/MainLayout";
-import companyLogo from "../assets/image.webp";
-import "./AuthPages.css";
+import { getNextPath, withNext } from "../utils/nextPath";
+import ksvCrest from "../assets/ksv-logo.webp";
 import "./Login.css";
 
 const INITIAL_LOGIN = { username: "", password: "" };
@@ -28,11 +19,12 @@ export default function Login() {
     path: "/login",
   });
   const navigate = useNavigate();
+  const next = getNextPath(useLocation().search);
   const { login } = useAuth();
   const { addToast } = useToast();
   const [form, setForm] = useState(INITIAL_LOGIN);
   const [loading, setLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
+  const [formError, setFormError] = useState("");
 
   const getLoginErrorMessage = (error) => {
     if (!error?.response) {
@@ -63,6 +55,7 @@ export default function Login() {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    setFormError("");
     setLoading(true);
     try {
       const user = await login(form);
@@ -74,125 +67,71 @@ export default function Login() {
       } else {
         addToast({ type: "success", message: "Login successful! Welcome back" });
       }
-      navigate(user?.is_admin ? "/admin/dashboard" : "/user/dashboard");
+      navigate(next || (user?.is_admin ? "/admin/dashboard" : "/user/dashboard"));
     } catch (error) {
-      addToast({ type: "error", message: getLoginErrorMessage(error) });
+      setFormError(getLoginErrorMessage(error));
     } finally {
       setLoading(false);
     }
   };
 
+  const apexNotice = next.startsWith("/apex-quantum") ? (
+    <div className="login-apex-note">
+      <img src={ksvCrest} alt="Kadi Sarva Vishwavidyalaya crest" width="222" height="228" />
+      <p>
+        <strong>Apex Quantum</strong>
+        Log in to register for the program and open your quizzes and files.
+      </p>
+    </div>
+  ) : null;
+
   return (
-    <MainLayout>
-      <PageTransition>
-        <section className="auth-page auth-page-wide login-page">
-          <div className="auth-experience">
-            <aside className="auth-intro-panel login-intro-panel">
-              <Link to="/" className="auth-brand">
-                <img src={companyLogo} alt="SIA Software Innovations logo" className="auth-brand-logo" />
-                <span className="auth-brand-text">
-                  <strong>SIA Software Innovations Private Limited</strong>
-                  <span>ACCESS BEYOND LIMITS</span>
-                </span>
-              </Link>
-              <p className="auth-eyebrow">AI and Quantum Learners</p>
-              <h1 className="auth-intro-title">
-                Continue your technical learning path with <span className="auth-highlight">clarity and momentum</span>.
-              </h1>
-              <p className="auth-intro-copy">
-                Access professional courses in Data Science, ML, DL, Prompt Engineering, and Quantum Computing with one secure sign in.
-              </p>
-              <div className="auth-kpi-grid">
-                <article className="auth-kpi-card">
-                  <span className="auth-kpi-icon">
-                    <HiOutlineBookOpen />
-                  </span>
-                  <span className="auth-kpi-content">
-                    <strong>Skill-Focused Tracks</strong>
-                    <span>Resume practical AI and quantum modules.</span>
-                  </span>
-                </article>
-                <article className="auth-kpi-card">
-                  <span className="auth-kpi-icon">
-                    <HiOutlineChartBar />
-                  </span>
-                  <span className="auth-kpi-content">
-                    <strong>Progress Intelligence</strong>
-                    <span>Monitor learning, billing, and course outcomes.</span>
-                  </span>
-                </article>
-              </div>
-              <p className="auth-form-note">
-                <HiOutlineShieldCheck />
-                24x7 support is available for education-only course guidance and roadmap questions.
-              </p>
-            </aside>
+    <AuthShell
+      notice={apexNotice}
+      title="Welcome back"
+      subtitle="Log in to your SIA account"
+      switchText="New to SIA?"
+      switchLabel="Create an account"
+      switchTo={withNext("/signup", next)}
+    >
+      <form className="authx-form" onSubmit={handleSubmit}>
+        {formError ? (
+          <p className="authx-alert" role="alert">
+            {formError}
+          </p>
+        ) : null}
+        <div>
+          <label htmlFor="username">Username or email</label>
+          <TextInput
+            icon={HiOutlineUser}
+            id="username"
+            value={form.username}
+            onChange={(event) => setForm((prev) => ({ ...prev, username: event.target.value }))}
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            required
+          />
+        </div>
 
-            <article className="auth-form-panel login-form-panel">
-              <div className="auth-form-heading">
-                <h2 className="card-title">
-                  <HiOutlineUserCircle />
-                  Login
-                </h2>
-                <p>Use your username or email and password.</p>
-              </div>
-
-              <form className="stack-form auth-form-stack" onSubmit={handleSubmit}>
-                <div>
-                  <label htmlFor="username">Username or Email</label>
-                  <input
-                    id="username"
-                    value={form.username}
-                    onChange={(event) => setForm((prev) => ({ ...prev, username: event.target.value }))}
-                    placeholder="Enter username or email"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <div className="auth-label-row">
-                    <label htmlFor="password">Password</label>
-                    <Link to="/forgot-password" className="auth-link-subtle">
-                      Forgot password?
-                    </Link>
-                  </div>
-                  <div className="auth-input-wrap">
-                    <input
-                      id="password"
-                      type={showPassword ? "text" : "password"}
-                      value={form.password}
-                      onChange={(event) => setForm((prev) => ({ ...prev, password: event.target.value }))}
-                      placeholder="Enter password"
-                      required
-                    />
-                    <button type="button" className="auth-inline-btn" onClick={() => setShowPassword((prev) => !prev)}>
-                      {showPassword ? "Hide" : "Show"}
-                    </button>
-                  </div>
-                </div>
-
-                <p className="auth-form-note">
-                  <HiOutlineKey />
-                  Access refreshes automatically while your session stays active.
-                </p>
-
-                <button type="submit" className="btn btn-primary btn-icon auth-action-btn" disabled={loading}>
-                  <HiOutlineArrowRightOnRectangle />
-                  {loading ? "Logging in..." : "Login to Dashboard"}
-                </button>
-              </form>
-
-              <div className="auth-divider">Need a new account?</div>
-              <div className="auth-foot-links">
-                <span>New to SIA Software Innovations Private Limited?</span>
-                <Link to="/signup">
-                  <HiOutlineBolt /> Create account
-                </Link>
-              </div>
-            </article>
+        <div>
+          <div className="authx-label-row">
+            <label htmlFor="password">Password</label>
+            <Link to="/forgot-password">Forgot password?</Link>
           </div>
-        </section>
-      </PageTransition>
-    </MainLayout>
+          <PasswordInput
+            id="password"
+            value={form.password}
+            onChange={(event) => setForm((prev) => ({ ...prev, password: event.target.value }))}
+            autoComplete="current-password"
+            required
+          />
+        </div>
+
+        <SubmitButton loading={loading} loadingText="Logging in...">
+          Log in
+        </SubmitButton>
+      </form>
+    </AuthShell>
   );
 }

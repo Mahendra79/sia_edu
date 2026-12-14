@@ -16,3 +16,17 @@ class AdminActivityLog(models.Model):
     def __str__(self) -> str:
         return f"{self.admin_user.email} - {self.action}"
 
+
+class SiteSettings(models.Model):
+    """Site-wide switches an admin can change (always row 1)."""
+
+    chatbot_enabled = models.BooleanField(default=False)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name_plural = "site settings"
+
+    @classmethod
+    def load(cls) -> "SiteSettings":
+        site_settings, _ = cls.objects.get_or_create(pk=1)
+        return site_settings

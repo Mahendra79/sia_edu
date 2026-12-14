@@ -7,6 +7,8 @@ from courses.models import Course
 
 STATIC_PATHS = [
     ("", "1.0"),
+    ("apex-quantum", "0.8"),
+    ("hdqs-visual-lab", "0.8"),
     ("login", "0.3"),
     ("signup", "0.3"),
     ("privacy", "0.2"),

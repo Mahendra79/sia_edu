@@ -321,7 +321,8 @@ export default function Chatbot() {
 
   // Hidden during quiz attempts: the floating button covers quiz content, and an AI
   // assistant should not be one click away during a timed assessment.
-  if (/^\/user\/lms\/[^/]+\/quiz\//.test(location.pathname)) {
+  // Also hidden on the Apex Quantum registration page, where it covers the form button on phones.
+  if (/^\/(user\/lms\/[^/]+\/quiz\/|hdqs-visual-lab|apex-quantum(\/quiz\/|\/challenge\/|\/?$))/.test(location.pathname)) {
     return null;
   }
 

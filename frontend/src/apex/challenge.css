@@ -1,0 +1,421 @@
+/* The look of the original target.html, scoped under .tq so the site styles stay out. */
+.tq {
+  --bg: #fbfcfe;
+  --panel: #ffffff;
+  --ink: #172033;
+  --muted: #5f6b7d;
+  --edge: #d7e0ea;
+  --grid: #e6ecf3;
+  --soft: #eef3f9;
+  --c1: #2a78d6;
+  --c2: #e8663d;
+  --c3: #13a37a;
+  --c4: #8b5cf6;
+  --hit-text: #0b7a5a;
+  --target-text: #c2451d;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+[data-theme="dark"] .tq {
+  --bg: #0f1520;
+  --panel: #161e2b;
+  --ink: #e6ebf2;
+  --muted: #9aa6b8;
+  --edge: #2a3546;
+  --grid: #1e2838;
+  --soft: #1c2636;
+  --c1: #5b9ff0;
+  --c2: #f08a5d;
+  --c3: #3cc996;
+  --c4: #a78bfa;
+  --hit-text: #3cc996;
+  --target-text: #f08a5d;
+}
+
+.tq main {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 20px 16px 40px;
+}
+
+.tq :is(h1, h2) {
+  color: var(--ink);
+  font-family: inherit;
+  letter-spacing: normal;
+  line-height: 1.3;
+}
+
+.tq p {
+  margin: 0;
+}
+
+.tq-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.tq-head img {
+  flex: none;
+  padding: 3px;
+  border-radius: 9px;
+  background: #0b0f17;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.18);
+  object-fit: contain;
+}
+
+.tq-head h1 {
+  margin: 0 0 3px;
+  font-size: 22px;
+}
+
+.tq-head p {
+  max-width: 78ch;
+  font-size: 14.5px;
+}
+
+.tq-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tq-tools {
+  margin-bottom: 12px;
+}
+
+.tq :is(button, .tq-buttons a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: auto;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  background: var(--soft);
+  box-shadow: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+  cursor: pointer;
+  transform: none;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.tq .tq-tools button {
+  min-height: 30px;
+  padding: 4px 10px;
+  background: var(--panel);
+  font-size: 12.5px;
+}
+
+.tq :is(button, .tq-buttons a):hover:not(:disabled) {
+  border-color: var(--c1);
+  box-shadow: none;
+  transform: none;
+}
+
+.tq :is(button, a, summary):focus-visible {
+  outline: 2px solid var(--c1);
+  outline-offset: 2px;
+}
+
+.tq button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.tq :is(button, .tq-buttons a).is-on {
+  border-color: #2a78d6;
+  background: #2a78d6;
+  color: #fff;
+}
+
+.tq-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  align-items: start;
+  gap: 16px;
+}
+
+.tq-stage {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.tq-box {
+  min-width: 0;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.tq-sphere {
+  position: relative;
+  padding: 8px;
+}
+
+.tq-sphere canvas {
+  display: block;
+  width: 100%;
+  height: min(60vh, 470px);
+  cursor: grab;
+  touch-action: none;
+}
+
+.tq-sphere canvas:active {
+  cursor: grabbing;
+}
+
+.tq-caption {
+  padding-left: 2px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.tq-hint {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  color: var(--muted);
+  font-size: 11px;
+  pointer-events: none;
+}
+
+.tq-card {
+  padding: 14px 18px;
+}
+
+.tq-card > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 20px;
+  margin-bottom: 8px;
+}
+
+.tq-card h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.tq-card dl {
+  display: flex;
+  gap: 20px;
+  margin: 0;
+}
+
+.tq-card dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.tq-card dd {
+  margin: 0;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.tq-card .is-low dd {
+  color: var(--target-text);
+}
+
+.tq-state {
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.6;
+}
+
+.tq-state span {
+  margin-right: 0.5em;
+  font-weight: 600;
+}
+
+.tq-state.is-target span {
+  color: var(--target-text);
+}
+
+.tq-state.is-qubit span {
+  color: var(--c1);
+}
+
+.tq-note {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.tq-hit {
+  color: var(--hit-text);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.tq .tq-hit {
+  margin-top: 6px;
+}
+
+.tq .tq-error {
+  margin-top: 8px;
+  color: var(--target-text);
+  font-weight: 600;
+}
+
+.tq-panel {
+  position: sticky;
+  top: 10px;
+  padding: 4px 12px 2px;
+}
+
+.tq-group + .tq-group {
+  border-top: 1px solid var(--edge);
+}
+
+.tq-group summary {
+  display: flex;
+  align-items: center;
+  padding: 11px 0 7px;
+  font-size: 13px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.tq-group summary::-webkit-details-marker {
+  display: none;
+}
+
+.tq-group summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-left: auto;
+  border-right: 1.6px solid var(--muted);
+  border-bottom: 1.6px solid var(--muted);
+  transform: rotate(45deg) translate(-2px, -2px);
+  transition: transform 0.15s;
+}
+
+.tq-group[open] summary::after {
+  transform: rotate(225deg) translate(-1px, -1px);
+}
+
+.tq-group > div {
+  padding-bottom: 12px;
+}
+
+.tq-gates {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.tq-ready {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+
+.tq-ready-facts {
+  font-size: 18px;
+}
+
+.tq .tq-start {
+  min-height: 46px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.tq-results {
+  display: grid;
+  gap: 12px;
+  max-width: 640px;
+  padding: 18px;
+}
+
+.tq-results h2 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.tq table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.tq :is(th, td) {
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--grid);
+  background: none;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: left;
+}
+
+.tq .is-hit td {
+  color: var(--hit-text);
+  font-weight: 600;
+}
+
+@media (max-width: 860px) {
+  .tq-wrap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tq-panel {
+    position: static;
+  }
+
+  .tq-sphere canvas {
+    height: min(46vh, 380px);
+  }
+
+  .tq button {
+    min-height: 44px;
+  }
+
+  .tq-ready {
+    order: -1;
+  }
+
+  /* Side margins leave room to scroll the page, since dragging the sphere rotates it. */
+  .tq-sphere {
+    margin: 0 18px;
+  }
+
+  .tq-hint {
+    display: none;
+  }
+
+  /* While playing, the sphere, the numbers and the gates should fit on one screen. */
+  .tq:has(.tq-stage) .tq-head p {
+    display: none;
+  }
+
+  .tq:has(.tq-stage) main {
+    padding-top: 12px;
+  }
+
+  .tq-stage .tq-sphere canvas {
+    height: min(32vh, 300px);
+  }
+
+  .tq-card {
+    padding: 10px 14px;
+  }
+
+  .tq-state {
+    font-size: 14px;
+  }
+}

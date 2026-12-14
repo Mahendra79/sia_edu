@@ -18,6 +18,7 @@ import AdminLayout from "../layouts/AdminLayout";
 import { analyticsService } from "../services/analyticsService";
 import { formatCurrency } from "../utils/format";
 import { getCached, setCached } from "../utils/sessionCache";
+import ChatbotToggle from "./ChatbotToggle";
 import "./admin.css";
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
@@ -71,6 +72,7 @@ export default function AdminDashboard() {
     <AdminLayout>
       <PageTransition>
         <h1>Admin Dashboard</h1>
+        <ChatbotToggle />
         {loading ? (
           <div className="admin-dashboard">
             <SkeletonStatGrid count={4} />
