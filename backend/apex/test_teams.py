@@ -113,21 +113,18 @@ class TeamTests(APITestCase):
         upload = SimpleUploadedFile("lab.html", "<h1>Bell ψ</h1>".encode())
         return self.client.post(reverse("apex-admin-explores"), {"title": "Lab", "file": upload, **data})
 
-    def test_explore_waits_for_leader_then_opening_all_unlocks_challenges(self):
+    def test_explore_waits_for_leader_and_opening_is_recorded(self):
         self.assertEqual(self.add_explore().status_code, 201)
-        ApexChallenge.objects.create(title="Secret challenge")
         team = ApexTeam.objects.create(name="Alpha")
         person = self.people[0]
         self.assign(person, team=team.id)
         data = self.portal(person)
         self.assertTrue(data["waiting_for_leader"])
         self.assertEqual((data["explores"][0]["available"], data["explores"][0]["url"]), (False, ""))
-        self.assertNotIn("Secret", str(data["challenges"]))
 
         self.assign(self.people[1], team=team.id, is_leader=True)
         data = self.portal(person)
         url = data["explores"][0]["url"]
-        self.assertFalse(data["challenges"]["unlocked"])
         self.client.force_authenticate(None)
         page = self.client.get(url)
         self.assertIn("Bell ψ", page.content.decode())
@@ -135,8 +132,7 @@ class TeamTests(APITestCase):
         self.assertEqual(self.client.get(url.split("?")[0]).status_code, 403)
         data = self.portal(person)
         self.assertTrue(data["explores"][0]["opened"])
-        self.assertEqual(data["challenges"]["items"][0]["title"], "Secret challenge")
-        self.assertFalse(self.portal(self.people[1])["challenges"]["unlocked"])
+        self.assertFalse(self.portal(self.people[1])["explores"][0]["opened"])
 
     def test_scheduled_explore_opens_at_its_time_without_a_leader(self):
         self.add_explore(opens_at=(timezone.now() + timedelta(hours=1)).isoformat())

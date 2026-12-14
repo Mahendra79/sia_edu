@@ -659,34 +659,6 @@ a.ax-explore:hover {
   color: var(--ax-muted);
 }
 
-.ax-locked {
-  display: grid;
-  justify-items: center;
-  gap: 0.6rem;
-  padding: clamp(2rem, 5vw, 3.4rem) 1.2rem;
-  border: 2px dashed var(--ax-hairline);
-  border-radius: 18px;
-  text-align: center;
-}
-
-.ax-locked > svg {
-  padding: 1rem;
-  border: 2px solid var(--ax-outline);
-  border-radius: 50%;
-  background: var(--ax-tint);
-}
-
-.ax-locked h2 {
-  font-size: 1.7rem;
-  font-weight: 800;
-}
-
-.ax-locked p {
-  max-width: 46ch;
-  margin-bottom: 0.6rem;
-  color: var(--ax-muted);
-}
-
 .ax-challenges,
 .ax-members {
   display: grid;
@@ -712,6 +684,22 @@ a.ax-explore:hover {
   justify-content: space-between;
   gap: 1.2rem;
   padding: clamp(1.3rem, 3vw, 2.2rem);
+}
+
+.ax-challenges .is-locked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1.2rem;
+  border-color: var(--ax-hairline);
+  border-style: dashed;
+  background: transparent;
+}
+
+.ax-challenges .is-locked .ax-explore-state {
+  padding-top: 0;
+  margin: 0;
 }
 
 .ax-challenges h3 {

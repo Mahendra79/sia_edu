@@ -45,24 +45,8 @@ def is_open(explore: ApexExplore, registration: ApexRegistration, led_teams: set
     return registration.team_id in led_teams
 
 
-def challenges_unlocked(registration: ApexRegistration) -> bool:
-    """Challenges open once every assigned explore has been opened.
-
-    They stay open for anyone who has started one, so an explore added later cannot
-    hide a running challenge or a result.
-    """
-    if ApexChallengeAttempt.objects.filter(user_id=registration.user_id).exists():
-        return True
-    return has_opened_all(all_explores(), registration, opened_explore_ids(registration))
-
-
 def opened_explore_ids(registration: ApexRegistration) -> set[int]:
     return set(ApexExploreOpen.objects.filter(registration=registration).values_list("explore_id", flat=True))
-
-
-def has_opened_all(explores, registration: ApexRegistration, opened: set[int]) -> bool:
-    assigned = {explore.id for explore in explores if is_assigned(explore, registration)}
-    return bool(assigned) and assigned <= opened
 
 
 def participant_progress(registrations) -> dict[int, dict]:

@@ -61,11 +61,7 @@ export function ExploreSection({ explores, hasTeam, onOpened }) {
       <h2>Explore</h2>
       {explores.length ? (
         <>
-          <p className="ax-muted">
-            {opened === explores.length
-              ? "You have read everything. Challenges are unlocked."
-              : "Open every page to unlock Challenges."}
-          </p>
+          <p className="ax-muted">{opened === explores.length ? "You have read everything." : "Open every page."}</p>
           <div
             className="ax-progress"
             role="progressbar"
@@ -93,6 +89,16 @@ export function ExploreSection({ explores, hasTeam, onOpened }) {
 
 function ChallengeCard({ challenge }) {
   const { attempt } = challenge;
+  if (challenge.available === false) {
+    return (
+      <li className="is-locked">
+        <h3>{challenge.title}</h3>
+        <span className="ax-explore-state">
+          <Lock size={18} aria-hidden="true" /> Locked
+        </span>
+      </li>
+    );
+  }
   if (!challenge.playable) {
     return (
       <li>
@@ -127,26 +133,7 @@ function ChallengeCard({ challenge }) {
   );
 }
 
-export function ChallengesSection({ challenges, explores, onGoExplore }) {
-  if (!challenges.unlocked) {
-    const left = explores.filter((explore) => !explore.opened).length;
-    return (
-      <section className="ax-section">
-        <div className="ax-locked">
-          <Lock size={68} strokeWidth={1.8} aria-hidden="true" />
-          <h2>Challenges are locked</h2>
-          <p>
-            {left
-              ? `Open ${plural(left, "more explore page")} to unlock them.`
-              : "They unlock after you open every explore page. None have been assigned to you yet."}
-          </p>
-          <button type="button" className="ax-btn ax-btn-flame" onClick={onGoExplore}>
-            Go to Explore
-          </button>
-        </div>
-      </section>
-    );
-  }
+export function ChallengesSection({ challenges }) {
   return (
     <section className="ax-section">
       <h2>Challenges</h2>
@@ -157,7 +144,7 @@ export function ChallengesSection({ challenges, explores, onGoExplore }) {
           ))}
         </ul>
       ) : (
-        <EmptyState title="No challenges yet" text="You have unlocked this area. Challenges will appear here." />
+        <EmptyState title="No challenges yet" text="They will appear here once they are added." />
       )}
     </section>
   );

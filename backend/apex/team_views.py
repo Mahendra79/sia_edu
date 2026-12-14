@@ -17,7 +17,6 @@ from apex.challenge_views import challenge_card
 from apex.models import ApexChallenge, ApexChallengeAttempt, ApexExplore, ApexExploreOpen, ApexRegistration, ApexTeam
 from apex.progress import (
     all_explores,
-    has_opened_all,
     is_assigned,
     is_open,
     led_team_ids,
@@ -53,8 +52,9 @@ def team_sections(registration, request, content) -> dict:
     runs = {run.challenge_id: run for run in ApexChallengeAttempt.objects.filter(user=request.user)}
     for run in runs.values():
         run.close_if_expired()
-    challenges = [challenge_card(challenge, runs.get(challenge.id)) for challenge in content.challenges]
-    if registration is None:
+    is_preview = registration is None
+    challenges = [challenge_card(challenge, runs.get(challenge.id), is_preview) for challenge in content.challenges]
+    if is_preview:
         return {
             "role": "admin",
             "team": None,
@@ -74,16 +74,14 @@ def team_sections(registration, request, content) -> dict:
         for explore in explores
         if is_assigned(explore, registration)
     ]
-    # The same rule as challenges_unlocked(), from what is already loaded.
-    unlocked = bool(runs) or has_opened_all(explores, registration, opened)
     return {
         "role": "leader" if registration.is_leader and registration.team_id else "participant",
         "team": _team_card(registration, members),
         "explores": cards,
         "waiting_for_leader": registration.team_id not in led_teams,
         "challenges": {
-            "unlocked": unlocked,
-            "items": challenges if unlocked else [],
+            "unlocked": any(card["available"] for card in challenges),
+            "items": challenges,
         },
     }
 

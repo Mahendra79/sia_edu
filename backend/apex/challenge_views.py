@@ -10,16 +10,19 @@ from rest_framework.views import APIView
 from accounts.permissions import IsActiveAuthenticated, IsAdminUserRole
 from apex import qubit_target
 from apex.models import ApexChallenge, ApexChallengeAttempt, ApexRegistration
-from apex.progress import challenges_unlocked
 from courses.views import _log_admin_action
 
 
-def challenge_card(challenge, attempt) -> dict:
+def challenge_card(challenge, attempt, is_preview=False) -> dict:
     playable = challenge.kind == qubit_target.KIND
+    # Whoever has started keeps their run and result, even if it is locked again.
+    available = challenge.is_active or attempt is not None or is_preview
     return {
         "id": challenge.id,
         "title": challenge.title,
-        "description": challenge.description,
+        # What it is about stays hidden until it is unlocked.
+        "description": challenge.description if available else "",
+        "available": available,
         "playable": playable,
         "duration_minutes": challenge.duration_minutes if playable else None,
         "task_count": qubit_target.TASK_COUNT if playable else None,
@@ -76,7 +79,7 @@ class ChallengeView(APIView):
         registration = ApexRegistration.objects.filter(user=request.user).first()
         # An admin who is not registered is only trying it out, as often as they like.
         is_preview = registration is None and request.user.is_admin
-        allowed = bool(attempt) or is_preview or bool(registration and challenges_unlocked(registration))
+        allowed = bool(attempt) or is_preview or bool(registration and challenge.is_active)
         return challenge, attempt, is_preview, allowed
 
     def get(self, request, challenge_id):
@@ -85,7 +88,7 @@ class ChallengeView(APIView):
             return self._locked()
         return Response(
             {
-                "challenge": challenge_card(challenge, attempt),
+                "challenge": challenge_card(challenge, attempt, is_preview),
                 "is_preview": is_preview,
                 "attempt": _attempt_payload(attempt) if attempt else None,
             }
@@ -117,7 +120,7 @@ class ChallengeView(APIView):
     @staticmethod
     def _locked():
         return Response(
-            {"detail": "Open every explore page to unlock this challenge."}, status=status.HTTP_403_FORBIDDEN
+            {"detail": "This challenge is locked."}, status=status.HTTP_403_FORBIDDEN
         )
 
 

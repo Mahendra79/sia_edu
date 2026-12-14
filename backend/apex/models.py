@@ -208,6 +208,8 @@ class ApexChallenge(models.Model):
 
     title = models.CharField(max_length=200)
     description = models.TextField(max_length=5000, blank=True, default="")
+    # Switched by the admin: unlocked for everyone, or locked.
+    is_active = models.BooleanField(default=False)
     kind = models.CharField(max_length=20, choices=KIND_CHOICES, default=KIND_TEXT)
     # Used by the playable kinds only.
     duration_minutes = models.PositiveSmallIntegerField(

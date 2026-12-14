@@ -198,7 +198,6 @@ export function ExploresTab({ askConfirm }) {
           <Plus size={16} /> New explore page
         </button>
       </div>
-      <p className="meta-note">Participants must open all of theirs, including scheduled ones, to unlock Challenges.</p>
       {explores.length ? (
         <ul className="apex-admin-list">
           {explores.map((explore) => (
@@ -248,6 +247,7 @@ function ChallengeForm({ challenge, onSaved, onCancel }) {
     description: challenge?.description || "",
     kind: challenge?.kind || PLAYABLE,
     duration_minutes: challenge?.duration_minutes || 15,
+    is_active: challenge?.is_active || false,
   });
   const [saving, setSaving] = useState(false);
   const update = (field) => (event) => setForm((prev) => ({ ...prev, [field]: event.target.value }));
@@ -302,6 +302,14 @@ function ChallengeForm({ challenge, onSaved, onCancel }) {
       <label>
         Description (optional)
         <textarea value={form.description} onChange={update("description")} maxLength={5000} rows={6} />
+      </label>
+      <label className="toggle-row">
+        <input
+          type="checkbox"
+          checked={form.is_active}
+          onChange={(event) => setForm((prev) => ({ ...prev, is_active: event.target.checked }))}
+        />
+        Active: unlocked for everyone
       </label>
       <div className="apex-admin-actions">
         <button type="submit" className="btn btn-primary" disabled={saving}>
@@ -444,6 +452,7 @@ export function ChallengesTab({ askConfirm }) {
   const [challenges, reload] = useList(apexService.getChallenges, "Could not load the challenges.");
   const [editing, setEditing] = useState(null);
   const [resultsFor, setResultsFor] = useState(null);
+  const [switching, setSwitching] = useState(null);
   if (!challenges) return <p className="meta-note">Loading...</p>;
 
   if (resultsFor) {
@@ -462,6 +471,19 @@ export function ChallengesTab({ askConfirm }) {
       />
     );
   }
+
+  const handleActive = async (challenge, isActive) => {
+    setSwitching(challenge.id);
+    try {
+      await apexService.saveChallenge(challenge.id, { is_active: isActive });
+      addToast({ type: "success", message: isActive ? "Challenge unlocked." : "Challenge locked." });
+      await reload();
+    } catch (error) {
+      addToast({ type: "error", message: apiMessage(error, "Could not change the challenge.") });
+    } finally {
+      setSwitching(null);
+    }
+  };
 
   const handleDelete = (challenge) =>
     askConfirm({
@@ -496,6 +518,15 @@ export function ChallengesTab({ askConfirm }) {
                   <span className="apex-admin-state">7 targets, {challenge.duration_minutes} min</span>
                 ) : null}
                 {challenge.description ? <p className="meta-note">{challenge.description}</p> : null}
+                <label className="toggle-row">
+                  <input
+                    type="checkbox"
+                    checked={challenge.is_active}
+                    disabled={switching === challenge.id}
+                    onChange={(event) => handleActive(challenge, event.target.checked)}
+                  />
+                  Active ({challenge.is_active ? "unlocked for everyone" : "locked"})
+                </label>
               </div>
               <div className="apex-admin-actions">
                 {challenge.kind === PLAYABLE ? (
@@ -524,7 +555,7 @@ export function ChallengesTab({ askConfirm }) {
           ))}
         </ul>
       ) : (
-        <p className="meta-note">None yet. Participants see challenges after opening all their explore pages.</p>
+        <p className="meta-note">None yet. Add one, and tick Active when participants may start it.</p>
       )}
     </section>
   );

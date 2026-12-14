@@ -23,6 +23,8 @@ class QubitTargetTests(APITestCase):
         ApexExploreOpen.objects.create(registration=self.registration, explore=self.explore)
         # Added by the migration, so it is ready for participants without any setup.
         self.challenge = ApexChallenge.objects.get(kind=qubit_target.KIND)
+        self.challenge.is_active = True
+        self.challenge.save()
         self.url = reverse("apex-challenge", args=[self.challenge.id])
         self.client.force_authenticate(self.user)
 
@@ -98,18 +100,34 @@ class QubitTargetTests(APITestCase):
                 self.play(attempt, "next", number)
         self.assertEqual((data["finished"], data["solved"]), (True, 7))
 
-    def test_locked_until_every_explore_is_opened(self):
-        ApexExplore.objects.create(title="Second", link="https://example.com")
+    def test_active_box_locks_and_unlocks(self):
+        portal = lambda: self.client.get(reverse("apex-portal")).data["challenges"]  # noqa: E731
+        detail = reverse("apex-admin-challenge", args=[self.challenge.id])
+
+        def set_active(value):
+            self.client.force_authenticate(self.admin)
+            response = self.client.patch(detail, {"is_active": value}, format="json")
+            self.assertEqual((response.status_code, response.data["is_active"]), (200, value))
+            self.client.force_authenticate(self.user)
+
+        self.challenge.description = "Secret text"
+        self.challenge.save()
+        set_active(False)
+        data = portal()
+        self.assertEqual((data["unlocked"], data["items"][0]["available"]), (False, False))
+        self.assertNotIn("Secret", str(data))
         self.assertEqual(self.client.get(self.url).status_code, 403)
         self.assertEqual(self.client.post(self.url).status_code, 403)
 
-    def test_explore_added_later_does_not_lock_a_started_challenge(self):
+        ApexExploreOpen.objects.all().delete()  # explores no longer matter
+        set_active(True)
+        data = portal()
+        self.assertTrue(data["unlocked"] and data["items"][0]["available"])
         self.start()
-        ApexExplore.objects.create(title="Second", link="https://example.com")
+        # Locking it again does not stop someone who is already playing.
+        set_active(False)
         self.assertEqual(self.client.get(self.url).status_code, 200)
-        challenges = self.client.get(reverse("apex-portal")).data["challenges"]
-        self.assertTrue(challenges["unlocked"])
-        self.assertFalse(challenges["items"][0]["attempt"]["finished"])
+        self.assertFalse(portal()["items"][0]["attempt"]["finished"])
 
     def test_admin_sees_results_resets_and_can_replay_without_being_listed(self):
         attempt = self.start()

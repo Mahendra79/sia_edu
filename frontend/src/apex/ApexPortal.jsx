@@ -235,9 +235,7 @@ export default function ApexPortal() {
         </nav>
 
         {section === "explore" ? <ExploreSection explores={explores} hasTeam={Boolean(team)} onOpened={load} /> : null}
-        {section === "challenges" ? (
-          <ChallengesSection challenges={challenges} explores={explores} onGoExplore={() => setSection("explore")} />
-        ) : null}
+        {section === "challenges" ? <ChallengesSection challenges={challenges} /> : null}
         {section === "team" ? <TeamSection team={team} /> : null}
 
         {section === "program" ? (
