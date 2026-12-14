@@ -1033,6 +1033,10 @@ button.ax-activity {
   color: var(--ax-muted);
 }
 
+.ax .ax-notebook h4 + p {
+  margin-top: 0;
+}
+
 .ax-code {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

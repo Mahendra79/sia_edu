@@ -95,7 +95,7 @@ export default function NotebookActivity({ activity }) {
         ) : (
           blocks.map((block, index) => {
             if (block.type === "code") {
-              const label = blocks[index - 1]?.type === "title" ? blocks[index - 1].text : "setup";
+              const label = blocks.slice(0, index).findLast(({ type }) => type === "title")?.text || "setup";
               return <CodeBlock key={index} code={block.text} label={label} />;
             }
             const Tag = TAGS[block.type];
