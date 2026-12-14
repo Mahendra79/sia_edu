@@ -994,6 +994,78 @@ a.ax-explore:hover {
   font-weight: 700;
 }
 
+button.ax-activity {
+  width: 100%;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ax-activity[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.ax-notebook {
+  margin-top: 0.8rem;
+  padding: clamp(1rem, 3vw, 1.6rem);
+  border: 2px solid var(--ax-hairline);
+  border-radius: 16px;
+  background: var(--ax-card);
+}
+
+.ax .ax-notebook > :first-child {
+  margin-top: 0;
+}
+
+.ax-notebook h3 {
+  margin: 2rem 0 0;
+  font-size: 1.35rem;
+}
+
+.ax-notebook h4 {
+  margin: 1.2rem 0 0.45rem;
+  font-size: 1rem;
+}
+
+.ax-notebook p {
+  margin: 0.8rem 0;
+  color: var(--ax-muted);
+}
+
+.ax-code {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  border-radius: 12px;
+  background: #08212d;
+  color: #eef9fe;
+}
+
+.ax-code pre {
+  margin: 0;
+  padding: 0.9rem 1rem;
+  overflow-x: auto;
+  font: 0.9rem/1.6 Consolas, "SFMono-Regular", Menlo, monospace;
+}
+
+.ax-code-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-width: 96px;
+  min-height: 44px;
+  margin: 0.4rem;
+  border: 0;
+  border-radius: 8px;
+  background: #ffce3a;
+  color: #08131a;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .ax-empty {
   display: grid;
   justify-items: center;
@@ -1508,6 +1580,15 @@ html:has(.ax-stage) {
 
   .ax-activity-go {
     grid-column: 2;
+  }
+
+  .ax-code {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ax-code-copy {
+    justify-self: end;
+    margin-top: 0;
   }
 
   .ax-options {

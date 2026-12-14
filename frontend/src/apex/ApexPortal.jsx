@@ -12,6 +12,7 @@ import { withNext } from "../utils/nextPath";
 import { apiMessage, daysBetween, formatBytes, formatDay, plural, programStatus } from "./apexUtils";
 import { PortalSkeleton } from "./ApexSkeletons";
 import EmptyState from "./EmptyState";
+import NotebookActivity from "./NotebookActivity";
 import RayField from "./RayField";
 import { ChallengesSection, ExploreSection, TeamSection } from "./PortalSections";
 import ScoreRing from "./ScoreRing";
@@ -314,9 +315,10 @@ export default function ApexPortal() {
                   )
                 ) : selected.activities.length ? (
                   <ul className="ax-activities">
-                    {selected.activities.map((activity) => (
-                      <ActivityRow key={activity.id} activity={activity} />
-                    ))}
+                    {selected.activities.map((activity) => {
+                      const Row = activity.kind === "colab" && activity.file_name ? NotebookActivity : ActivityRow;
+                      return <Row key={activity.id} activity={activity} />;
+                    })}
                   </ul>
                 ) : (
                   <EmptyState
