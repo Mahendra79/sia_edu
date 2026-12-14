@@ -4,6 +4,10 @@ export const authService = {
   signup(payload) {
     return api.post("/auth/signup/", payload, { timeout: WAKE_TIMEOUT_MS });
   },
+  // `field` is "username", "email" or "phone".
+  checkAvailable(field, value, signal) {
+    return api.post("/auth/signup/check/", { field, value }, { signal });
+  },
   login(payload) {
     return api.post("/auth/login/", payload, { timeout: WAKE_TIMEOUT_MS });
   },

@@ -31,6 +31,7 @@ from accounts.serializers import (
     SignupSerializer,
     UserSerializer,
     VerifyEmailSerializer,
+    needs_email_verification,
 )
 from accounts.throttles import LoginAccountThrottle
 from analytics.models import AdminActivityLog
@@ -39,6 +40,11 @@ from payments.models import PaymentTransaction
 from payments.serializers import PaymentTransactionSerializer
 
 logger = logging.getLogger(__name__)
+
+VERIFICATION_OFF = "You do not need to verify your email right now."
+PASSWORD_RESET_OFF = (
+    "Password reset by email is not available right now. Please write to info@siasoftwareinnovations.com for help."
+)
 
 
 def _log_admin_action(user, action: str, target_type: str, target_id: str, details: str = ""):
@@ -52,7 +58,9 @@ def _log_admin_action(user, action: str, target_type: str, target_id: str, detai
         )
 
 
-def _send_email_verification_token(user: User) -> EmailVerificationToken:
+def _send_email_verification_token(user: User) -> EmailVerificationToken | None:
+    if not settings.EMAIL_ENABLED:
+        return None
     token = EmailVerificationToken.issue_for_user(user)
     try:
         send_verification_code_email(user=user, verification_code=token.otp_code)
@@ -72,7 +80,7 @@ def _issue_auth_payload(user: User, message: str) -> dict:
 
 
 def _attach_verification_meta(payload: dict, user: User, token: EmailVerificationToken | None = None) -> dict:
-    payload["requires_email_verification"] = not user.is_email_verified
+    payload["requires_email_verification"] = needs_email_verification(user)
     payload["verification_email"] = user.email
     if token and settings.AUTH_DEBUG_TOKENS:
         payload["debug_verification"] = {"otp_code": token.otp_code}
@@ -101,15 +109,19 @@ class SignupView(generics.CreateAPIView):
                         {"detail": "Unable to create account right now. Please try again later or contact support."},
                         status=status.HTTP_400_BAD_REQUEST,
                     )
+                field = None
                 if username and existing_user.username.lower() == username.lower():
+                    field = "username"
                     detail = "Username is unavailable. Please choose a different one."
                 elif email and existing_user.email.lower() == email.lower():
+                    field = "email"
                     detail = "This email is already registered."
                 elif phone and existing_user.phone == phone:
+                    field = "phone"
                     detail = "Phone number is already registered."
                 else:
                     detail = "Signup failed due to invalid inputs. Please review and try again."
-                return Response({"detail": detail}, status=status.HTTP_400_BAD_REQUEST)
+                return Response({"detail": detail, "field": field}, status=status.HTTP_400_BAD_REQUEST)
 
             serializer = self.get_serializer(data=request.data)
             serializer.is_valid(raise_exception=True)
@@ -140,6 +152,34 @@ class SignupView(generics.CreateAPIView):
                 else "Unable to create account right now. Please try again later or contact support."
             )
             return Response({"detail": detail}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+class SignupAvailabilityView(APIView):
+    """Tells the signup form whether a username, email or phone is free, while it is typed.
+
+    A POST, so that emails and phone numbers stay out of the server's address logs.
+    """
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "signup_check"
+
+    def post(self, request):
+        serializer = SignupSerializer()
+        checks = {
+            "username": serializer.validate_username,
+            "email": serializer.validate_email,
+            "phone": serializer.validate_phone,
+        }
+        check = checks.get(str(request.data.get("field")))
+        if not check:
+            return Response({"detail": "Unknown field."}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            check(str(request.data.get("value") or ""))
+        except DRFValidationError as exc:
+            return Response({"available": False, "detail": str(exc.detail[0])})
+        return Response({"available": True})
 
 
 class LoginView(TokenObtainPairView):
@@ -256,7 +296,8 @@ class VerifyEmailView(APIView):
         verification.is_used = True
         verification.save(update_fields=["is_used"])
         try:
-            send_registration_success_email(user=user)
+            if settings.EMAIL_ENABLED:
+                send_registration_success_email(user=user)
         except Exception:
             logger.exception("Failed to send registration success email for user_id=%s", user.id)
         return Response({"message": "Email verified successfully."}, status=status.HTTP_200_OK)
@@ -268,6 +309,8 @@ class ResendVerificationView(APIView):
     throttle_scope = "auth"
 
     def post(self, request):
+        if not settings.EMAIL_ENABLED:
+            return Response({"detail": VERIFICATION_OFF}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
         serializer = ResendVerificationSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
@@ -288,6 +331,8 @@ class PasswordResetRequestView(APIView):
     throttle_scope = "auth"
 
     def post(self, request):
+        if not settings.EMAIL_ENABLED:
+            return Response({"detail": PASSWORD_RESET_OFF}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
         serializer = PasswordResetRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = User.objects.filter(email__iexact=serializer.validated_data["email"], is_deleted=False).first()

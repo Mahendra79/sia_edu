@@ -395,6 +395,8 @@ def _send_html_email(
     inline_logo_path: str | None = None,
     attachments: list[tuple[str, bytes, str]] | None = None,
 ) -> None:
+    if not settings.EMAIL_ENABLED:
+        raise RuntimeError("Email sending is turned off (EMAIL_ENABLED).")
     plain_body = strip_tags(html_body)
     attachments = attachments or []
 

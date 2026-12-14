@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { HiCheckCircle, HiOutlineEye, HiOutlineEyeSlash, HiOutlineLockClosed } from "react-icons/hi2";
+import { CircleCheck, Eye, EyeOff, LockKeyhole } from "lucide-react";
 
 import PageTransition from "./PageTransition";
 import MainLayout from "../layouts/MainLayout";
+import { withNext } from "../utils/nextPath";
 import companyLogo from "../assets/image.webp";
 import "./AuthShell.css";
 
@@ -15,7 +16,7 @@ export function TextInput({ icon, id, valid = false, error = "", ...inputProps }
       <div className={`authx-field ${valid ? "is-valid" : ""}`.trim()}>
         <Icon className="authx-field-icon" aria-hidden="true" />
         <input id={id} aria-invalid={Boolean(error)} aria-describedby={`${id}-error`} {...inputProps} />
-        {valid ? <HiCheckCircle className="authx-field-tick" aria-hidden="true" /> : null}
+        {valid ? <CircleCheck className="authx-field-tick" aria-hidden="true" /> : null}
       </div>
       <p className="authx-error" id={`${id}-error`} role="status">
         {error}
@@ -31,7 +32,7 @@ export function PasswordInput({ id, valid = false, error = "", describedBy = "",
   return (
     <>
       <div className={`authx-field authx-password ${valid ? "is-valid" : ""}`.trim()}>
-        <HiOutlineLockClosed className="authx-field-icon" aria-hidden="true" />
+        <LockKeyhole className="authx-field-icon" aria-hidden="true" />
         <input
           id={id}
           type={visible ? "text" : "password"}
@@ -45,14 +46,14 @@ export function PasswordInput({ id, valid = false, error = "", describedBy = "",
           }}
           {...inputProps}
         />
-        {valid ? <HiCheckCircle className="authx-field-tick" aria-hidden="true" /> : null}
+        {valid ? <CircleCheck className="authx-field-tick" aria-hidden="true" /> : null}
         <button
           type="button"
           onClick={() => setVisible((prev) => !prev)}
           aria-label={visible ? "Hide password" : "Show password"}
           aria-controls={id}
         >
-          {visible ? <HiOutlineEyeSlash /> : <HiOutlineEye />}
+          {visible ? <EyeOff /> : <Eye />}
         </button>
       </div>
       <p className={`authx-error ${error ? "" : "is-warning"}`.trim()} id={`${id}-error`} role="status">
@@ -75,23 +76,39 @@ export function SubmitButton({ loading, loadingText, children }) {
   );
 }
 
-export default function AuthShell({ title, subtitle, notice, children, switchText, switchLabel, switchTo, wide = false }) {
+const TABS = [
+  { path: "/login", label: "Log in" },
+  { path: "/signup", label: "Sign up" },
+];
+
+/* `active` is the path of the page being shown; `next` is kept when switching pages. */
+export default function AuthShell({ active, next, title, subtitle, notice, children, wide = false }) {
   return (
-    <MainLayout>
+    <MainLayout contentClassName="authx-page" showFooter={false}>
       <PageTransition>
         <section className="authx">
           <div className={`authx-card ${wide ? "is-wide" : ""}`.trim()}>
             <header className="authx-heading">
-              <img src={companyLogo} alt="SIA Software Innovations" width="56" height="56" />
-              <h1>{title}</h1>
-              <p>{subtitle}</p>
+              <img src={companyLogo} alt="" width="52" height="52" />
+              <div>
+                <h1>{title}</h1>
+                <p>{subtitle}</p>
+              </div>
             </header>
+            <nav className="authx-tabs" aria-label="Account">
+              {TABS.map((tab) => (
+                <Link
+                  key={tab.path}
+                  to={withNext(tab.path, next)}
+                  aria-current={tab.path === active ? "page" : undefined}
+                  onMouseDown={keepFocus}
+                >
+                  {tab.label}
+                </Link>
+              ))}
+            </nav>
             {notice}
             {children}
-            <p className="authx-divider">{switchText}</p>
-            <Link to={switchTo} className="authx-switch" onMouseDown={keepFocus}>
-              {switchLabel}
-            </Link>
           </div>
         </section>
       </PageTransition>

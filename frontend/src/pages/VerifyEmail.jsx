@@ -66,8 +66,9 @@ export default function VerifyEmail() {
     try {
       await authService.resendVerification({ email: email.trim() });
       addToast({ type: "info", message: "Verification OTP sent to your email if account exists." });
-    } catch {
-      addToast({ type: "error", message: "Unable to resend verification OTP right now." });
+    } catch (error) {
+      const message = error.response?.data?.detail || "Unable to resend verification OTP right now.";
+      addToast({ type: "error", message });
     } finally {
       setResending(false);
     }

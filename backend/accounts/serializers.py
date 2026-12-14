@@ -1,6 +1,7 @@
 import os
 import re
 
+from django.conf import settings
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
@@ -13,6 +14,10 @@ USERNAME_REGEX = re.compile(r"^[\w.@+-]+\Z")
 # so names like "O'Brien", "Jean-Luc" or "José" are accepted.
 NAME_REGEX = re.compile(r"^[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ' -]*\Z")
 PHONE_REGEX = re.compile(r"^[0-9]{10}\Z")
+
+
+def needs_email_verification(user: User) -> bool:
+    return settings.EMAIL_ENABLED and not user.is_email_verified
 
 
 class UserValidationMixin:
@@ -65,6 +70,7 @@ class UserValidationMixin:
 
 class UserSerializer(UserValidationMixin, serializers.ModelSerializer):
     is_admin = serializers.BooleanField(read_only=True)
+    needs_email_verification = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -75,6 +81,7 @@ class UserSerializer(UserValidationMixin, serializers.ModelSerializer):
             "email",
             "phone",
             "avatar",
+            "needs_email_verification",
             "is_admin",
             "is_active",
             "is_email_verified",
@@ -100,6 +107,9 @@ class UserSerializer(UserValidationMixin, serializers.ModelSerializer):
         if value.size > max_size:
             raise serializers.ValidationError("Avatar image must be 3MB or smaller.")
         return value
+
+    def get_needs_email_verification(self, user):
+        return needs_email_verification(user)
 
 
 class AdminUserUpdateSerializer(UserValidationMixin, serializers.ModelSerializer):

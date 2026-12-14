@@ -204,7 +204,7 @@ def _create_or_update_enrollment(transaction: PaymentTransaction):
 
 def _send_payment_success_email_once(transaction: PaymentTransaction):
     metadata = transaction.metadata or {}
-    if metadata.get("success_email_sent"):
+    if not settings.EMAIL_ENABLED or metadata.get("success_email_sent"):
         return
     try:
         invoice_pdf = build_invoice_pdf(transaction)

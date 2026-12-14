@@ -1,61 +1,99 @@
-/* Shared layout for the login and signup pages: one raised card on a soft brand tint. */
-.authx {
-  --authx-tint: #eef4ff;
-  --authx-line: #cbd5e1;
+/* Shared layout for the login and signup pages: one card, centred in the content area. */
+.main-content.authx-page {
+  --authx-page-bg: #f4f6fa;
+  --authx-line: #c5cedb;
+  --authx-cell: #f4f6fa;
+  --authx-icon: #475569;
   display: grid;
-  place-items: center;
-  min-height: min(760px, calc(100vh - 4rem));
-  padding: 2.5rem 1.25rem;
-  border-radius: 24px;
-  background: var(--authx-tint);
+  width: auto;
+  margin: 0;
+  padding: 0;
+  background: var(--authx-page-bg);
 }
 
-[data-theme="dark"] .authx {
-  --authx-tint: #0b1424;
-  --authx-line: #33425c;
+[data-theme="dark"] .main-content.authx-page {
+  --authx-page-bg: #060b14;
+  --authx-line: #34435c;
+  --authx-cell: #131f33;
+  --authx-icon: #b3c1d6;
+}
+
+.authx {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 2rem 1.25rem;
 }
 
 .authx-card {
-  width: min(100%, 448px);
-  padding: 2.25rem 2.25rem 2rem;
-  border: 1px solid var(--soft-border);
-  border-radius: 20px;
+  width: min(100%, 460px);
+  padding: 2rem;
+  border: 1px solid #dfe5ee;
+  border-radius: 16px;
   background: var(--bg-elevated);
-  box-shadow:
-    0 1px 2px rgba(15, 23, 42, 0.05),
-    0 18px 40px -12px rgba(30, 64, 175, 0.16);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
 }
 
 .authx-card.is-wide {
-  width: min(100%, 640px);
+  width: min(100%, 700px);
 }
 
 [data-theme="dark"] .authx-card {
   border-color: var(--border);
-  box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.6);
 }
 
 .authx-heading {
-  display: grid;
-  justify-items: center;
-  margin-bottom: 1.75rem;
-  text-align: center;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
 }
 
 .authx-heading img {
-  margin-bottom: 1.1rem;
-  border-radius: 14px;
+  flex: none;
+  border-radius: 12px;
   object-fit: cover;
 }
 
 .authx-heading h1 {
-  font-size: 1.65rem;
+  font-size: 1.5rem;
   font-weight: 700;
+  line-height: 1.25;
 }
 
 .authx-heading p {
-  margin-top: 0.4rem;
+  margin-top: 0.15rem;
   color: var(--text-secondary);
+}
+
+/* Switches between the two pages */
+.authx-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 1.5rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.authx-tabs a {
+  display: grid;
+  place-items: center;
+  height: 46px;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  color: var(--text-secondary);
+  font-weight: 600;
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.authx-tabs a:hover {
+  color: var(--text-primary);
+}
+
+.authx-tabs a[aria-current="page"] {
+  border-color: var(--accent-strong);
+  color: var(--accent-strong);
 }
 
 /* Form */
@@ -105,24 +143,33 @@
   position: relative;
 }
 
+/* The icon sits in its own cell, joined to the field. */
 .authx-field-icon {
   position: absolute;
-  top: 14px;
-  left: 14px;
-  width: 20px;
-  height: 20px;
-  color: var(--text-secondary);
+  top: 1px;
+  left: 1px;
+  box-sizing: border-box;
+  width: 46px;
+  height: 46px;
+  padding: 13px;
+  border-right: 1px solid var(--authx-line);
+  border-radius: 9px 0 0 9px;
+  background: var(--authx-cell);
+  color: var(--authx-icon);
   pointer-events: none;
-  transition: color 0.2s ease;
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease;
 }
 
 .authx-field:focus-within .authx-field-icon {
+  background: var(--accent-soft);
   color: var(--accent-strong);
 }
 
 .authx-form input {
   height: 48px;
-  padding: 0 0.9rem 0 2.75rem;
+  padding: 0 0.9rem 0 3.7rem;
   border-color: var(--authx-line);
   border-radius: 10px;
 }
@@ -156,8 +203,12 @@
   border-radius: 8px;
   background: transparent;
   box-shadow: none;
-  color: var(--text-secondary);
-  font-size: 1.15rem;
+  color: var(--authx-icon);
+}
+
+.authx-password button svg {
+  width: 20px;
+  height: 20px;
 }
 
 .authx-password button:hover {
@@ -183,11 +234,10 @@
 .authx-form .authx-submit:hover:not(:disabled) {
   transform: none;
   background: #1d4ed8;
-  box-shadow: 0 8px 18px -6px rgba(37, 99, 235, 0.55);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.16);
 }
 
-.authx-form .authx-submit:active:not(:disabled),
-.authx-switch:active {
+.authx-form .authx-submit:active:not(:disabled) {
   transform: scale(0.985);
 }
 
@@ -288,55 +338,25 @@
   }
 }
 
-/* Link to the other page */
-.authx-divider {
-  display: flex;
-  align-items: center;
-  gap: 0.85rem;
-  margin: 1.5rem 0 1rem;
-  color: var(--text-secondary);
-  font-size: 0.88rem;
-}
+/* Clears the site's fixed 58px mobile bar. */
+@media (max-width: 980px) {
+  .main-content.authx-page {
+    padding-top: 58px;
+  }
 
-.authx-divider::before,
-.authx-divider::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--border);
-}
-
-.authx-switch {
-  display: grid;
-  place-items: center;
-  height: 48px;
-  border: 1px solid var(--authx-line);
-  border-radius: 10px;
-  font-family: "Sora", "Plus Jakarta Sans", sans-serif;
-  font-size: 0.95rem;
-  font-weight: 600;
-  transition:
-    border-color 0.2s ease,
-    background-color 0.2s ease,
-    color 0.2s ease,
-    transform 0.2s ease;
-}
-
-.authx-switch:hover {
-  border-color: var(--accent-strong);
-  background: var(--accent-soft);
-  color: var(--accent-strong);
+  .authx {
+    min-height: calc(100dvh - 58px);
+  }
 }
 
 @media (max-width: 600px) {
   .authx {
-    min-height: 0;
-    padding: 0;
-    background: none;
+    place-items: start center;
+    padding: 1rem;
   }
 
   .authx-card {
-    padding: 1.75rem 1.25rem 1.5rem;
+    padding: 1.4rem 1.1rem 1.5rem;
   }
 
   .authx-form.is-grid {

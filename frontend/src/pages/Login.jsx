@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { HiOutlineUser } from "react-icons/hi2";
+import { UserRound } from "lucide-react";
 
 import AuthShell, { PasswordInput, SubmitButton, TextInput } from "../components/AuthShell";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
-import { getNextPath, withNext } from "../utils/nextPath";
+import { getNextPath } from "../utils/nextPath";
 import ksvCrest from "../assets/ksv-logo.webp";
 import "./Login.css";
 
@@ -59,7 +59,7 @@ export default function Login() {
     setLoading(true);
     try {
       const user = await login(form);
-      if (!user?.is_email_verified) {
+      if (user?.needs_email_verification) {
         addToast({
           type: "info",
           message: "Login successful! Please verify your email from your profile.",
@@ -89,10 +89,9 @@ export default function Login() {
     <AuthShell
       notice={apexNotice}
       title="Welcome back"
-      subtitle="Log in to your SIA account"
-      switchText="New to SIA?"
-      switchLabel="Create an account"
-      switchTo={withNext("/signup", next)}
+      subtitle="Log in to continue learning"
+      active="/login"
+      next={next}
     >
       <form className="authx-form" onSubmit={handleSubmit}>
         {formError ? (
@@ -103,7 +102,7 @@ export default function Login() {
         <div>
           <label htmlFor="username">Username or email</label>
           <TextInput
-            icon={HiOutlineUser}
+            icon={UserRound}
             id="username"
             value={form.username}
             onChange={(event) => setForm((prev) => ({ ...prev, username: event.target.value }))}

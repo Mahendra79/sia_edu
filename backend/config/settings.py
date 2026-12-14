@@ -378,6 +378,8 @@ REST_FRAMEWORK = {
         # password is limited by "login_account", whatever address it comes from.
         "login": os.getenv("THROTTLE_LOGIN_RATE", "150/min"),
         "login_account": os.getenv("THROTTLE_LOGIN_ACCOUNT_RATE", "15/min"),
+        # Signup checks the username, email and phone while they are typed, so a class needs many of these.
+        "signup_check": os.getenv("THROTTLE_SIGNUP_CHECK_RATE", "600/min"),
         "payments": os.getenv("THROTTLE_PAYMENTS_RATE", "20/min"),
         "webhook": os.getenv("THROTTLE_WEBHOOK_RATE", "60/min"),
         "chatbot": os.getenv("THROTTLE_CHATBOT_RATE", "30/min"),
@@ -395,6 +397,9 @@ SIMPLE_JWT = {
 
 LESSON_MEDIA_TOKEN_MAX_AGE_SECONDS = int(os.getenv("LESSON_MEDIA_TOKEN_MAX_AGE_SECONDS", str(60 * 60 * 12)))
 
+# Temporarily off: no email is sent and nobody is asked to verify theirs.
+# Set EMAIL_ENABLED=true in the environment to turn it back on.
+EMAIL_ENABLED = os.getenv("EMAIL_ENABLED", "False").lower() == "true"
 EMAIL_BACKEND = os.getenv("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "no-reply@sia-edu.local")
 EMAIL_HOST = os.getenv("EMAIL_HOST", "")

@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from django.core import mail
 from django.test import override_settings
 from django.urls import reverse
@@ -7,7 +9,64 @@ from rest_framework.test import APITestCase
 from accounts.models import EmailVerificationToken, User
 
 
-@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+@override_settings(EMAIL_ENABLED=False)
+class EmailTurnedOffTests(APITestCase):
+    """With email off, accounts work as usual and nothing is sent."""
+
+    @patch("accounts.email_service.requests.post")
+    def test_accounts_work_without_any_email(self, send):
+        details = {
+            "name": "Asha Rao",
+            "username": "asha",
+            "email": "asha@example.com",
+            "phone": "9000000001",
+            "password": "StrongPass123!",
+            "confirm_password": "StrongPass123!",
+        }
+        signup = self.client.post(reverse("signup"), details, format="json")
+        self.assertEqual(signup.status_code, status.HTTP_201_CREATED)
+        self.assertFalse(signup.data["requires_email_verification"])
+        self.assertFalse(User.objects.get().is_email_verified)
+
+        login = self.client.post(
+            reverse("login"), {"username": "asha", "password": "StrongPass123!"}, format="json"
+        )
+        self.assertEqual(login.status_code, status.HTTP_200_OK)
+        self.assertFalse(login.data["user"]["needs_email_verification"])
+
+        for name in ("password-reset-request", "resend-verification"):
+            response = self.client.post(reverse(name), {"email": "asha@example.com"}, format="json")
+            self.assertEqual(response.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
+            self.assertIn("right now", response.data["detail"])
+        send.assert_not_called()
+
+
+class SignupAvailabilityTests(APITestCase):
+    def check(self, field, value):
+        return self.client.post(reverse("signup-check"), {"field": field, "value": value}, format="json")
+
+    def test_used_details_are_reported_whatever_their_case(self):
+        User.objects.create_user("asha", "asha@example.com", "StrongPass123!", name="Asha", phone="9000000001")
+        for field, used in (("username", "ASHA "), ("email", "Asha@Example.com"), ("phone", "9000000001")):
+            data = self.check(field, used).data
+            self.assertFalse(data["available"])
+            self.assertTrue(data["detail"])
+        for field, free in (("username", "asha2"), ("email", "asha2@example.com"), ("phone", "9000000002")):
+            self.assertEqual(self.check(field, free).data, {"available": True})
+        self.assertFalse(self.check("username", "bad name!").data["available"])
+        self.assertEqual(self.check("password", "x").status_code, 400)
+
+    def test_signup_names_the_field_that_is_already_used(self):
+        User.objects.create_user("asha", "asha@example.com", "StrongPass123!", name="Asha", phone="9000000001")
+        other = {"username": "ravi", "email": "ravi@example.com", "phone": "9000000002"}
+        for field, used in (("username", "asha"), ("email", "asha@example.com"), ("phone", "9000000001")):
+            response = self.client.post(reverse("signup"), {**other, field: used}, format="json")
+            self.assertEqual((response.status_code, response.data["field"]), (400, field))
+
+
+@override_settings(
+    EMAIL_ENABLED=True, BREVO_API_KEY="", EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend"
+)
 class AuthVerificationFlowTests(APITestCase):
     def setUp(self):
         self.signup_url = reverse("signup")

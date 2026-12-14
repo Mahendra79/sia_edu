@@ -12,12 +12,14 @@ from accounts.views import (
     ProfileView,
     RefreshTokenView,
     ResendVerificationView,
+    SignupAvailabilityView,
     SignupView,
     VerifyEmailView,
 )
 
 urlpatterns = [
     path("signup/", SignupView.as_view(), name="signup"),
+    path("signup/check/", SignupAvailabilityView.as_view(), name="signup-check"),
     path("login/", LoginView.as_view(), name="login"),
     path("token/refresh/", RefreshTokenView.as_view(), name="token-refresh"),
     path("logout/", LogoutView.as_view(), name="logout"),

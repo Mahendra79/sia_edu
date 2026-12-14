@@ -444,14 +444,14 @@ export default function ProfileTabContent() {
         ) : null}
       </form>
 
-      {user?.is_email_verified ? null : (
+      {user?.needs_email_verification ? (
         <div className="inline-controls profile-verify-row">
           <p className="empty-state">Email not verified.</p>
           <Link to={`/verify-email?email=${encodeURIComponent(user?.email || "")}`} className="btn btn-muted">
             Verify Email
           </Link>
         </div>
-      )}
+      ) : null}
     </section>
   );
 }
