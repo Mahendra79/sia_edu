@@ -728,12 +728,12 @@ select:focus{border-color:var(--cyan);}
 </div>
 
 <!-- DENSITY MATRIX PANEL -->
-<div class="float-panel" id="panel-dm" style="left:280px;top:320px;min-width:220px;">
+<div class="float-panel" id="panel-dm" style="left:min(280px,4vw);top:22vh;width:min(380px,92vw);max-height:74vh;overflow:auto;">
   <div class="float-hdr" onmousedown="dragStart(event,'panel-dm')">
-    <span class="float-title">DENSITY MATRIX |ρ|</span>
+    <span class="float-title">DENSITY MATRIX ρ</span>
     <button class="float-close" onclick="togglePanel('panel-dm')">✕</button>
   </div>
-  <div id="fp-dm" style="display:flex;justify-content:center;padding:4px 0;overflow-x:auto;"></div>
+  <div id="fp-dm" style="display:flex;padding:4px 0;overflow-x:auto;"></div>
 </div>
 
 <!-- STATE VECTOR PANEL -->
@@ -750,16 +750,16 @@ select:focus{border-color:var(--cyan);}
 </div>
 
 <!-- NOISE PANEL -->
-<div class="float-panel" id="panel-noise" style="left:70px;top:160px;min-width:270px;">
+<div class="float-panel" id="panel-noise" style="left:max(2vw,calc(96vw - 350px));top:22vh;width:min(350px,94vw);max-height:74vh;overflow:auto;">
   <div class="float-hdr" onmousedown="dragStart(event,'panel-noise')">
     <span class="float-title">NOISE CHANNELS</span>
     <button class="float-close" onclick="togglePanel('panel-noise')">✕</button>
   </div>
-  <div class="cbox" style="font-size:11px;padding:8px;margin-bottom:10px;">Decoherence shrinks the Bloch vector. Apply to single-qubit sandbox or circuit qubits.</div>
+  <div class="cbox" style="font-size:11px;padding:8px;margin-bottom:10px;">Set p, then click a channel once. Each click adds noise. For independent trials reset and prepare again. Phase-Flip at 0.50 removes coherence, at 1.00 it applies Z.</div>
   <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap;">
     <span style="font-size:11px;color:var(--muted);">Target:</span>
     <select id="noise-target" style="font-size:11px;">
-      <option value="q1">Fundamentals — Q</option>
+      <option value="sandbox">Fundamentals — Q</option>
     </select>
   </div>
   <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;">
@@ -991,6 +991,7 @@ select:focus{border-color:var(--cyan);}
         <button class="btn suc" onclick="circStep()" id="step-btn">STEP</button>
         <button class="btn" onclick="circUndo()">↩ UNDO</button>
         <button class="btn danger" onclick="clearCirc()">CLEAR</button>
+        <button class="btn" onclick="togglePanel('panel-dm')" title="Show Density Matrix">▦ DM</button>
         <button class="btn" onclick="exportPDF()" title="Export circuit report to PDF" style="border-color:var(--gold);color:var(--gold);">⬇ PDF</button>
         <div class="tsep"></div>
         <button class="btn" onclick="shareCircURL()" title="Copy shareable URL" style="border-color:var(--cyan);color:var(--cyan);">↗ SHARE</button>
@@ -1581,27 +1582,26 @@ function renderDM(rho,n,el){
   const d=1<<n;
   if(!el)return;
   if(n>=5){el.innerHTML=`<div style="font-family:var(--font-mono);font-size:10px;color:var(--muted);padding:6px 0;">n=${n}: d=${d} — too large for DM display (only built for n&lt;5)</div>`;return;}
-  if(n>2){
-    const cellSz=n<=3?24:n<=4?18:13;const fSz=Math.max(6,cellSz-16);
-    let h=`<div style="overflow-x:auto;"><div class="dmg">`;
-    for(let i=0;i<d;i++){h+='<div class="dmr">';
-      for(let j=0;j<d;j++){
-        if(!rho){h+=`<div class="dmc" style="width:${cellSz}px;height:${cellSz}px;font-size:${fSz}px;">·</div>`;continue;}
-        const v=Cx.abs(rho[i*d+j]);const re=rho[i*d+j][0],im=rho[i*d+j][1];const a=Math.min(1,v);
-        const bg=i===j?`rgba(0,212,255,${(a*.85).toFixed(2)})`:`rgba(124,58,237,${(a*.6).toFixed(2)})`;
-        const tip=`ρ[${i},${j}]=${re.toFixed(3)}${im>=0?'+':''}${im.toFixed(3)}i`;
-        h+=`<div class="dmc" style="width:${cellSz}px;height:${cellSz}px;font-size:${fSz}px;background:${bg};color:${a>.45?'#000':'rgba(180,210,255,.7)'};border:1px solid ${i===j?'rgba(0,212,255,.35)':'transparent'};" title="${tip}">${v.toFixed(1)}</div>`;}
-      h+='</div>';}
-    el.innerHTML=h+'</div></div>';return;}
-  let h='<div style="overflow-x:auto;"><div class="dmg">';
-  for(let i=0;i<d;i++){h+='<div class="dmr">';
+  if(!rho){el.textContent="Matrix unavailable";return}
+  const fmt=x=>Number(x.toFixed(3)).toString();
+  const val=([x,y])=>+fmt(y)===0?fmt(x):(+fmt(x)===0?'':fmt(x)+(y>0?'+':''))+fmt(y)+'i';
+  let h='<div style="width:100%;font:12px monospace;line-height:1.65"><div style="overflow:auto;max-height:43vh"><table style="width:100%;text-align:center;table-layout:auto"><tr><th>ρ</th>';
+  const lab=i=>i.toString(2).padStart(n,'0');
+  for(let i=0;i<d;i++)h+='<th>'+lab(i)+'</th>';
+  for(let i=0;i<d;i++){
+    h+='</tr><tr><th>'+lab(i)+'</th>';
     for(let j=0;j<d;j++){
-      if(!rho){h+=`<div class="dmc">·</div>`;continue;}
-      const v=Cx.abs(rho[i*d+j]);const re=rho[i*d+j][0],im=rho[i*d+j][1];const a=Math.min(1,v);
-      const bg=i===j?`rgba(0,212,255,${(a*.85).toFixed(2)})`:`rgba(124,58,237,${(a*.65).toFixed(2)})`;
-      h+=`<div class="dmc" style="background:${bg};color:${a>.45?'#000':'rgba(180,210,255,.7)'};border:1px solid ${i===j?'rgba(0,212,255,.4)':'transparent'};" title="ρ[${i},${j}]=${re.toFixed(3)}${im>=0?'+':''}${im.toFixed(3)}i">${v.toFixed(2)}</div>`;}
-    h+='</div>';}
-  el.innerHTML=h+'</div></div>';
+      const z=rho[i*d+j];
+      h+='<td title="ρ['+i+','+j+'] = '+z[0]+' + ('+z[1]+')i" style="padding:9px 6px;text-align:center;white-space:nowrap;font:bold '+(n===1?17:13)+'px monospace;color:white;background:'+(i===j?'#07566c':Cx.abs(z)<.0005?'#283145':'#59388e')+'">'+val(z)+'</td>';
+    }
+  }
+  h+='</tr></table></div>Purity '+purityV(rho,d).toFixed(3);
+  if(n===1){
+    const {x,y,z}=blochVec(rho);
+    const pct=t=>(50*(1+Math.max(-1,Math.min(1,t)))).toFixed(1)+'%';
+    h+=' · Coherence 2|ρ₀₁| '+(2*Cx.abs(rho[1])).toFixed(3)+'<br>Bloch length '+Math.hypot(x,y,z).toFixed(3)+'<br>Predicted + outcomes<br>X '+pct(x)+' · Y '+pct(y)+' · Z '+pct(z);
+  }
+  el.innerHTML=h+'</div>';
 }
 
 function renderHistH(probs,states,wid,color){
@@ -1752,7 +1752,7 @@ function _doUpdateFloating(rho,sv,n){
 function updateSVTable(tbodyId,sv,n,d){
   const svb=document.getElementById(tbodyId);if(!svb)return;
   svb.innerHTML='';
-  if(!sv){svb.innerHTML='<tr><td colspan="5" style="color:var(--muted);text-align:center;">Mixed state</td></tr>';return;}
+  if(!sv){svb.innerHTML='<tr><td colspan="5" style="color:var(--muted);text-align:center;">No single vector displayed. See ρ.</td></tr>';return;}
   const entries=[];
   for(let i=0;i<d;i++){const pr=Cx.abs2(sv[i]);if(pr<0.0005)continue;entries.push({i,pr,a:sv[i]});}
   entries.sort((a,b)=>b.pr-a.pr);
@@ -1791,8 +1791,13 @@ function q1Reset(){prevQ1sv=null;Q1rho=[[1,0],[0,0],[0,0],[0,0]];Q1sv=[[1,0],[0,
 
 function updateNoiseTargetSelect(){
   const sel=document.getElementById('noise-target');if(!sel)return;
-  sel.innerHTML='<option value="q1">Fundamentals — Q</option><option value="all">Circuit — All Qubits</option>';
-  for(let i=0;i<cN;i++)sel.innerHTML+=`<option value="q${i}">Circuit — Q${i}</option>`;
+  const prev=sel.value;
+  if(document.getElementById('page-fundamentals').classList.contains('active')){
+    sel.innerHTML='<option value="sandbox">Fundamentals — Q</option>';return;
+  }
+  sel.innerHTML='<option value="all">Circuit — All Qubits</option>';
+  for(let i=0;i<cN;i++)sel.innerHTML+='<option value="q'+i+'">Circuit — Q'+i+'</option>';
+  sel.value=[...sel.options].some(o=>o.value===prev)?prev:'q0';
 }
 
 // ── PHASE EVENT ANALYSIS ──────────────────────────────────────────
@@ -1944,7 +1949,7 @@ function updQ1(){
   document.getElementById('bm-p1').textContent=p1.toFixed(3);
   let st='|ψ⟩';if(p0>0.999)st='|0⟩';else if(p1>0.999)st='|1⟩';
   else if(Math.abs(p0-.5)<.02&&bv.x>.9)st='|+⟩';else if(Math.abs(p0-.5)<.02&&bv.x<-.9)st='|-⟩';
-  document.getElementById('bm-state').textContent=st;
+  document.getElementById('bm-state').textContent=Q1sv?st:'Mixed';
   if(!Q1sv){ // mixed state: there is no state vector — show ρ instead of inventing amplitudes
     const r01=Q1rho[1];
     document.getElementById('sv-q1').innerHTML=`<tr><td colspan="3" style="color:var(--gold);font-size:10px;padding:4px;">Mixed state — no unique state vector (purity ${purityV(Q1rho,2).toFixed(3)})</td></tr>
@@ -3338,7 +3343,7 @@ function applyKraus(rho,Ks,d){let out=Array.from({length:d*d},()=>[0,0]);
 function applyNoise(type){
   const p=parseFloat(document.getElementById('noise-p').value)/100;
   const target=document.getElementById('noise-target').value;
-  if(target==='q1'){
+  if(target==='sandbox'){
     prevQ1sv=Q1sv?Q1sv.map(a=>[a[0],a[1]]):null;
     Q1rho=applyKraus(Q1rho,krausFor(type,p),2);
     const r=singleQubitPureSV(Q1rho);Q1sv=r.pure?r.sv1:null;
@@ -3404,6 +3409,7 @@ function showPage(name,btn){
   document.getElementById('page-'+name).classList.add('active');if(btn)btn.classList.add('active');
   const demoBtn=document.getElementById('dock-demos');if(demoBtn)demoBtn.style.display=(name==='circuit')?'flex':'none';
   if(name!=='circuit'){const ov=document.getElementById('overlay-demos');if(ov)ov.classList.remove('visible');}
+  updateNoiseTargetSelect();
   if(name==='fundamentals'){updateFloating(Q1rho,Q1sv,1);drawBloch('bloch-main',210,[blochVec(Q1rho)],['#00d4ff']);drawQSphere('qsph-main',Q1sv,1,210);drawPhaseWheel('phase-q1',Q1sv,1);}
   else if(name==='circuit')requestAnimationFrame(()=>runCirc(false));
 }

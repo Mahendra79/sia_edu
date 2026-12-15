@@ -7,7 +7,7 @@ import MainLayout from "../layouts/MainLayout";
 import "./HdqsLab.css";
 
 // Bump when public/hdqs-lab/index.html changes so browsers fetch the new version.
-const LAB_VERSION = "8.3-4";
+const LAB_VERSION = "8.3-5";
 
 export default function HdqsLab() {
   const { theme } = useTheme();
