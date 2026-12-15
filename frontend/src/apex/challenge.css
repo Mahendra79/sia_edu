@@ -17,7 +17,11 @@
   min-height: 100dvh;
   background: var(--bg);
   color: var(--ink);
-  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  font:
+    15px/1.5 system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
 }
 
 [data-theme="dark"] .tq {
@@ -106,7 +110,9 @@
   font-size: 13.5px;
   cursor: pointer;
   transform: none;
-  transition: border-color 0.15s, background-color 0.15s;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
 }
 
 .tq .tq-tools button {
@@ -428,4 +434,71 @@
   height: 100%;
   border: 0;
   background: #060e1b;
+}
+
+/* Leaving a running challenge, as in a quiz. */
+.cl-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(4 10 20 / 0.88);
+}
+
+.cl-box {
+  width: min(480px, 100%);
+  padding: clamp(1.2rem, 4vw, 2rem);
+  border: 1px solid #2a3546;
+  border-radius: 14px;
+  background: #161e2b;
+  color: #e6ebf2;
+  font-family: system-ui, sans-serif;
+}
+
+.cl-wrap .cl-box h2 {
+  margin: 0 0 0.7rem;
+  color: #ffffff;
+  font-size: 1.45rem;
+}
+
+.cl-box p {
+  margin: 0 0 0.6rem;
+  color: #c5d0de;
+  line-height: 1.5;
+}
+
+.cl-box .cl-error {
+  color: #ffa79c;
+  font-weight: 600;
+}
+
+.cl-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.cl-wrap .cl-buttons button {
+  padding: 0.7rem 1.1rem;
+  border: 1px solid #3a4a60;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cl-wrap .cl-buttons .cl-main {
+  border-color: #65d6ff;
+  background: #65d6ff;
+  color: #06121f;
+}
+
+.cl-wrap .cl-buttons button:disabled {
+  opacity: 0.6;
+  cursor: default;
 }

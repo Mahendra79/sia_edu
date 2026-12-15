@@ -1,8 +1,10 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { apexService } from "../services/apexService";
 import { apiMessage } from "./apexUtils";
+import LeaveDialog from "./LeaveDialog";
+import { enterFullscreen, leaveFullscreen, useLeaveGuard } from "./leaveGuard";
 
 const PORTAL_PATH = "/apex-quantum/portal?section=challenges";
 
@@ -12,10 +14,23 @@ const withMessage = (fallback) => (error) => {
 
 // Shows the original Hidden Qubit page full screen. The page asks this one to reach the server,
 // so it uses the site's login, and the answers, scores and clock stay on the server.
+// Leaving works as in a quiz: the first time is a warning, the second finishes the challenge.
 export default function HiddenQubitFrame({ challengeId, userName, onFinished }) {
   const navigate = useNavigate();
+  // The run being played on this page: { id, leaves }.
+  const [run, setRun] = useState(null);
+  const [dialog, setDialog] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  // Reloading the frame makes the page show the results the server now has.
+  const [frameKey, setFrameKey] = useState(0);
 
   useEffect(() => {
+    const stop = () => {
+      setRun(null);
+      setDialog(null);
+      leaveFullscreen();
+    };
     window.hiddenQubit = {
       user: userName,
       load: () =>
@@ -23,17 +38,35 @@ export default function HiddenQubitFrame({ challengeId, userName, onFinished }) 
           .getChallenge(challengeId)
           .then(({ data }) => data)
           .catch(withMessage("The challenge could not be loaded.")),
-      start: () =>
-        apexService
+      // Called from the Start or Resume click, which full screen needs.
+      start: () => {
+        const fullscreen = enterFullscreen();
+        return apexService
           .startChallenge(challengeId)
-          .then(({ data }) => data)
-          .catch(withMessage("The challenge could not be started. Please try again.")),
+          .then(async ({ data }) => {
+            await fullscreen;
+            if (data.finished) stop();
+            else {
+              setRun({ id: data.id, leaves: data.leave_count });
+              // Coming back after closing the page already counted as leaving.
+              setDialog(data.leave_count > 0 ? "warning" : null);
+            }
+            return data;
+          })
+          .catch((requestError) => {
+            leaveFullscreen();
+            return withMessage("The challenge could not be started. Please try again.")(requestError);
+          });
+      },
       play: (attemptId, payload) =>
         apexService
           .playChallenge(attemptId, payload)
           .then(({ data }) => data)
           .catch(withMessage("That was not saved. Please try again.")),
-      finished: onFinished,
+      finished: (result) => {
+        stop();
+        onFinished(result);
+      },
       back: () => navigate(PORTAL_PATH),
     };
     return () => {
@@ -41,5 +74,60 @@ export default function HiddenQubitFrame({ challengeId, userName, onFinished }) 
     };
   }, [challengeId, userName, onFinished, navigate]);
 
-  return <iframe className="hq-frame" title="The Hidden Qubit" src="/apex-games/hidden-qubit.html" />;
+  useEffect(() => leaveFullscreen, []);
+
+  const send = async (payload) => {
+    setBusy(true);
+    setError("");
+    try {
+      const { data } = await apexService.playChallenge(run.id, payload);
+      if (data.finished) {
+        setRun(null);
+        setDialog(null);
+        leaveFullscreen();
+        setFrameKey((key) => key + 1);
+      }
+    } catch (requestError) {
+      setError(apiMessage(requestError, "That was not saved. Please try again."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const allowPrompt = useLeaveGuard({
+    active: Boolean(run),
+    onAway: () => {
+      const leaves = run.leaves + 1;
+      setRun({ ...run, leaves });
+      setDialog("warning");
+      // On the second time the server finishes the challenge.
+      send({ action: "leave", leave_count: leaves });
+    },
+    onAsk: () => setDialog((open) => open || "ask"),
+  });
+
+  return (
+    <>
+      <iframe
+        key={frameKey}
+        className="hq-frame"
+        title="The Hidden Qubit"
+        src="/apex-games/hidden-qubit.html"
+        inert={Boolean(dialog)}
+      />
+      {dialog ? (
+        <LeaveDialog
+          mode={dialog}
+          busy={busy}
+          error={error}
+          onBack={() => {
+            setDialog(null);
+            allowPrompt();
+            enterFullscreen();
+          }}
+          onFinish={() => send({ action: "finish" })}
+        />
+      ) : null}
+    </>
+  );
 }

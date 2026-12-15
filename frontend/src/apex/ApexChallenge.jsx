@@ -13,6 +13,8 @@ import { apiMessage, formatClock } from "./apexUtils";
 import { StageSkeleton } from "./ApexSkeletons";
 import BlochSphere from "./BlochSphere";
 import HiddenQubitFrame from "./HiddenQubitFrame";
+import LeaveDialog from "./LeaveDialog";
+import { enterFullscreen, leaveFullscreen, useLeaveGuard } from "./leaveGuard";
 import { applyGates, describe, GATES, isSameState } from "./qubit";
 import "./challenge.css";
 
@@ -84,6 +86,9 @@ function Game({ initial, onFinished }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [now, setNow] = useState(() => Date.now());
+  const [leaveCount, setLeaveCount] = useState(initial.leave_count);
+  // Coming back after closing the page already counted as leaving, so the warning shows at once.
+  const [dialog, setDialog] = useState(initial.leave_count > 0 ? "warning" : null);
   const busyUntil = useRef(0);
   const timeUp = useRef(false);
 
@@ -93,11 +98,11 @@ function Game({ initial, onFinished }) {
   const left = Math.max(0, Math.ceil((attempt.endsAt - now) / 1000));
   const taskSeconds = task.solved ? task.seconds : Math.max(0, Math.floor((now - attempt.taskStartedAt) / 1000));
 
-  const send = async (action, sentGates = []) => {
+  const send = async (action, extra = {}) => {
     setBusy(true);
     setError("");
     try {
-      const { data } = await apexService.playChallenge(attempt.id, { action, task: task.number, gates: sentGates });
+      const { data } = await apexService.playChallenge(attempt.id, { action, task: task.number, ...extra });
       if (data.finished) {
         if (action === "solve") await new Promise((done) => window.setTimeout(done, LAST_HIT_MS));
         onFinished(data);
@@ -121,7 +126,7 @@ function Game({ initial, onFinished }) {
     const pressed = [...gates, gate];
     setTurn({ gate, from: state });
     setGates(pressed);
-    if (isSameState(applyGates(pressed, task.start), task.target)) send("solve", pressed);
+    if (isSameState(applyGates(pressed, task.start), task.target)) send("solve", { gates: pressed });
   };
 
   const rewindTo = (kept) => {
@@ -142,127 +147,155 @@ function Game({ initial, onFinished }) {
     return () => window.clearInterval(timer);
   }, []);
 
+  const allowPrompt = useLeaveGuard({
+    active: true,
+    onAway: () => {
+      const leaves = leaveCount + 1;
+      setLeaveCount(leaves);
+      setDialog("warning");
+      // On the second time the server finishes the challenge and the results replace this page.
+      send("leave", { leave_count: leaves });
+    },
+    onAsk: () => setDialog((open) => open || "ask"),
+  });
+  const backToGame = () => {
+    setDialog(null);
+    allowPrompt();
+    enterFullscreen();
+  };
+
   const locked = busy || hit || left === 0;
   const showTarget = task.show_target || hit;
   return (
-    <div className="tq-wrap">
-      <div className="tq-stage">
-        <div className="tq-box tq-sphere">
-          <p className="tq-caption">
-            {task.show_target
-              ? "Blue: your qubit · orange: the target"
-              : "Blue: your qubit · the target is hidden: use the numbers"}
-          </p>
-          <BlochSphere
-            state={state}
-            target={showTarget ? task.target : null}
-            turn={turn}
-            label="Your qubit on the sphere. The numbers below describe the same state."
-          />
-          <span className="tq-hint">drag to rotate · pinch or scroll to zoom · double-tap to reset</span>
-        </div>
-        <section className="tq-box tq-card">
-          <header>
-            <div>
-              <h2>
-                Target {task.number} / {attempt.total}
-                {task.show_target ? "" : " · arrow hidden"}
-              </h2>
-              <p className="tq-note">{task.note}</p>
-            </div>
-            <dl>
-              <div>
-                <dt>this target</dt>
-                <dd>{formatClock(taskSeconds)}</dd>
-              </div>
-              <div className={left <= 60 ? "is-low" : ""}>
-                <dt>time left</dt>
-                <dd role="timer">{formatClock(left)}</dd>
-              </div>
-            </dl>
-          </header>
-          <StateLine name="Target" className="is-target" state={task.target} />
-          <StateLine name="Your qubit" className="is-qubit" state={state} />
-          <p className="tq-note">gates so far: {gates.length ? gates.join(" → ") : "—"}</p>
-          <p className="tq-note">
-            score:{" "}
-            <b>
-              {attempt.solved} / {attempt.total}
-            </b>
-          </p>
-          <div role="status">
-            {task.solved ? (
-              <p className="tq-hit">
-                Hit! {formatClock(task.seconds)} · {gates.length} {gates.length === 1 ? "gate" : "gates"} (fewest
-                possible: {task.best})
-              </p>
-            ) : hit ? (
-              <p className="tq-hit">Hit!</p>
-            ) : null}
-            {left === 0 && !error ? <p className="tq-hit">Time is up</p> : null}
-          </div>
-          {error ? (
-            <p className="tq-error" role="alert">
-              {error}{" "}
-              {(hit && !task.solved) || left === 0 ? (
-                <button type="button" onClick={() => (left === 0 ? send("finish") : send("solve", gates))}>
-                  Try again
-                </button>
-              ) : null}
+    <>
+      {dialog ? (
+        <LeaveDialog
+          mode={dialog}
+          busy={busy}
+          error={dialog === "ask" ? error : ""}
+          onBack={backToGame}
+          onFinish={() => send("finish")}
+        />
+      ) : null}
+      <div className="tq-wrap" inert={Boolean(dialog)}>
+        <div className="tq-stage">
+          <div className="tq-box tq-sphere">
+            <p className="tq-caption">
+              {task.show_target
+                ? "Blue: your qubit · orange: the target"
+                : "Blue: your qubit · the target is hidden: use the numbers"}
             </p>
-          ) : null}
-        </section>
-      </div>
+            <BlochSphere
+              state={state}
+              target={showTarget ? task.target : null}
+              turn={turn}
+              label="Your qubit on the sphere. The numbers below describe the same state."
+            />
+            <span className="tq-hint">drag to rotate · pinch or scroll to zoom · double-tap to reset</span>
+          </div>
+          <section className="tq-box tq-card">
+            <header>
+              <div>
+                <h2>
+                  Target {task.number} / {attempt.total}
+                  {task.show_target ? "" : " · arrow hidden"}
+                </h2>
+                <p className="tq-note">{task.note}</p>
+              </div>
+              <dl>
+                <div>
+                  <dt>this target</dt>
+                  <dd>{formatClock(taskSeconds)}</dd>
+                </div>
+                <div className={left <= 60 ? "is-low" : ""}>
+                  <dt>time left</dt>
+                  <dd role="timer">{formatClock(left)}</dd>
+                </div>
+              </dl>
+            </header>
+            <StateLine name="Target" className="is-target" state={task.target} />
+            <StateLine name="Your qubit" className="is-qubit" state={state} />
+            <p className="tq-note">gates so far: {gates.length ? gates.join(" → ") : "—"}</p>
+            <p className="tq-note">
+              score:{" "}
+              <b>
+                {attempt.solved} / {attempt.total}
+              </b>
+            </p>
+            <div role="status">
+              {task.solved ? (
+                <p className="tq-hit">
+                  Hit! {formatClock(task.seconds)} · {gates.length} {gates.length === 1 ? "gate" : "gates"} (fewest
+                  possible: {task.best})
+                </p>
+              ) : hit ? (
+                <p className="tq-hit">Hit!</p>
+              ) : null}
+              {left === 0 && !error ? <p className="tq-hit">Time is up</p> : null}
+            </div>
+            {error ? (
+              <p className="tq-error" role="alert">
+                {error}{" "}
+                {(hit && !task.solved) || left === 0 ? (
+                  <button type="button" onClick={() => (left === 0 ? send("finish") : send("solve", { gates }))}>
+                    Try again
+                  </button>
+                ) : null}
+              </p>
+            ) : null}
+          </section>
+        </div>
 
-      <aside className="tq-box tq-panel">
-        <Section title="Gates">
-          <div className="tq-buttons tq-gates">
-            {GATES.map((gate) => (
-              <button key={gate} type="button" onClick={() => press(gate)} disabled={locked}>
-                {gate}
+        <aside className="tq-box tq-panel">
+          <Section title="Gates">
+            <div className="tq-buttons tq-gates">
+              {GATES.map((gate) => (
+                <button key={gate} type="button" onClick={() => press(gate)} disabled={locked}>
+                  {gate}
+                </button>
+              ))}
+            </div>
+          </Section>
+          <Section title="Help">
+            <div className="tq-buttons">
+              <button type="button" onClick={() => rewindTo(gates.slice(0, -1))} disabled={locked || !gates.length}>
+                undo
               </button>
-            ))}
-          </div>
-        </Section>
-        <Section title="Help">
-          <div className="tq-buttons">
-            <button type="button" onClick={() => rewindTo(gates.slice(0, -1))} disabled={locked || !gates.length}>
-              undo
-            </button>
-            <button type="button" onClick={() => rewindTo([])} disabled={locked || !gates.length}>
-              start again
-            </button>
-            <ConfirmButton
-              key={task.number}
-              confirmText="Press again to skip"
-              onConfirm={() => send("next")}
-              disabled={locked}
-            >
-              skip this one
-            </ConfirmButton>
-          </div>
-        </Section>
-        <Section title="Next">
-          <div className="tq-buttons">
-            <button
-              type="button"
-              className={task.solved ? "is-on" : ""}
-              onClick={() => send("next")}
-              disabled={busy || !task.solved || left === 0}
-            >
-              next target →
-            </button>
-            <ConfirmButton confirmText="Press again to finish" onConfirm={() => send("finish")} disabled={busy}>
-              Finish
-            </ConfirmButton>
-          </div>
-        </Section>
-      </aside>
-    </div>
+              <button type="button" onClick={() => rewindTo([])} disabled={locked || !gates.length}>
+                start again
+              </button>
+              <ConfirmButton
+                key={task.number}
+                confirmText="Press again to skip"
+                onConfirm={() => send("next")}
+                disabled={locked}
+              >
+                skip this one
+              </ConfirmButton>
+            </div>
+          </Section>
+          <Section title="Next">
+            <div className="tq-buttons">
+              <button
+                type="button"
+                className={task.solved ? "is-on" : ""}
+                onClick={() => send("next")}
+                disabled={busy || !task.solved || left === 0}
+              >
+                next target →
+              </button>
+              <ConfirmButton confirmText="Press again to finish" onConfirm={() => send("finish")} disabled={busy}>
+                Finish
+              </ConfirmButton>
+            </div>
+          </Section>
+        </aside>
+      </div>
+    </>
   );
 }
 
-function Ready({ challenge, starting, error, onStart }) {
+function Ready({ challenge, starting, error, onStart, resuming }) {
   return (
     <div className="tq-wrap">
       <div className="tq-box tq-sphere">
@@ -275,16 +308,22 @@ function Ready({ challenge, starting, error, onStart }) {
           <b>{challenge.task_count}</b> targets · <b>{challenge.duration_minutes}</b> minutes
         </p>
         <p className="tq-note">
-          Each target has its own clock, and only the targets you hit count. The time keeps running if you leave the
-          page. You can play once.
+          Each target has its own clock, and only the targets you hit count. You can play once. The challenge opens full
+          screen: switching to another tab, app or window counts as leaving. The first time you get a warning, the
+          second time it finishes.
         </p>
+        {resuming ? (
+          <p className="tq-error">
+            Your challenge is still running. Coming back after closing the page counts as leaving it.
+          </p>
+        ) : null}
         {error ? (
           <p className="tq-error" role="alert">
             {error}
           </p>
         ) : null}
         <button type="button" className="is-on tq-start" onClick={onStart} disabled={starting}>
-          {starting ? "Starting..." : "Start"}
+          {starting ? "Starting..." : resuming ? "Resume" : "Start"}
         </button>
       </aside>
     </div>
@@ -338,6 +377,8 @@ export default function ApexChallenge() {
   const [page, setPage] = useState(null);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState("");
+  // A running challenge continues only after a click here, which also brings back full screen.
+  const [entered, setEntered] = useState(false);
 
   useDocumentMeta({ title: `${page?.challenge.title || "Challenge"} | Apex Quantum` });
 
@@ -354,8 +395,10 @@ export default function ApexChallenge() {
   }, [challengeId, isAuthenticated]);
 
   const finished = page?.attempt?.finished ? page.attempt : null;
+  useEffect(() => leaveFullscreen, []);
   useEffect(() => {
     if (!finished) return;
+    leaveFullscreen();
     const { solved, total, time_seconds } = finished;
     const attemptCard = { finished: true, solved, total, time_seconds };
     patchCachedPortal(userId, (portal) => ({
@@ -374,10 +417,14 @@ export default function ApexChallenge() {
   const handleStart = async () => {
     setStarting(true);
     setError("");
+    const fullscreen = enterFullscreen();
     try {
       const { data } = await apexService.startChallenge(challengeId);
+      await fullscreen;
       setAttempt(withClocks(data));
+      setEntered(true);
     } catch (requestError) {
+      leaveFullscreen();
       setError(apiMessage(requestError, "The challenge could not be started. Please try again."));
     } finally {
       setStarting(false);
@@ -408,8 +455,16 @@ export default function ApexChallenge() {
     ) : (
       <StageSkeleton className="tq-box" />
     );
-  } else if (!page.attempt) {
-    content = <Ready challenge={page.challenge} starting={starting} error={error} onStart={handleStart} />;
+  } else if (!page.attempt || (!page.attempt.finished && !entered)) {
+    content = (
+      <Ready
+        challenge={page.challenge}
+        starting={starting}
+        error={error}
+        onStart={handleStart}
+        resuming={Boolean(page.attempt)}
+      />
+    );
   } else if (page.attempt.finished) {
     content = <Results result={page.attempt} isPreview={page.is_preview} starting={starting} onStart={handleStart} />;
   } else {

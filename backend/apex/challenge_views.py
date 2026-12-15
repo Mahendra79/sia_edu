@@ -15,6 +15,9 @@ from apex.progress import is_unlocked
 from courses.views import _log_admin_action
 
 # The kinds that can be played. Each module makes its own tasks.
+# Opening a running challenge again means its page was closed or reloaded, which counts as
+# leaving. Right after the start it is more likely a repeat of a request that got lost.
+REPEATED_START_SECONDS = 10
 GAMES = {game.KIND: game for game in (qubit_target, hidden_qubit)}
 
 
@@ -53,6 +56,8 @@ def _attempt_payload(attempt) -> dict:
         "solved": attempt.solved,
         "total": len(attempt.tasks),
         "time_seconds": attempt.time_seconds,
+        "leave_count": attempt.leave_count,
+        "max_leaves": attempt.MAX_LEAVES,
     }
     if attempt.finished_at:
         payload["tasks"] = [
@@ -139,6 +144,9 @@ class ChallengeView(APIView):
                     "deadline": now + timedelta(minutes=challenge.duration_minutes),
                 },
             )
+        elif attempt.finished_at is None:
+            if timezone.now() - attempt.started_at > timedelta(seconds=REPEATED_START_SECONDS):
+                attempt.record_leave(attempt.leave_count + 1)
         return Response(_attempt_payload(attempt))
 
     @staticmethod
@@ -167,6 +175,8 @@ class ChallengeAttemptView(APIView):
         if attempt.finished_at is None:
             if action == "finish":
                 attempt.finish()
+            elif action == "leave":
+                attempt.record_leave(request.data.get("leave_count"))
             elif attempt.challenge.kind == hidden_qubit.KIND:
                 if is_current:
                     self._play_hidden_qubit(attempt, action, request.data.get("choice"))
@@ -190,13 +200,6 @@ class ChallengeAttemptView(APIView):
                 attempt.complete()
             else:
                 attempt.save(update_fields=["tasks"])
-        elif action == "hint" and not task["closed"] and not task["hint_used"]:
-            task["hint_used"] = True
-            # The hint also costs time, on the whole challenge and on this case.
-            cost = timedelta(seconds=hidden_qubit.HINT_SECONDS)
-            attempt.deadline -= cost
-            attempt.task_started_at -= cost
-            attempt.save()
         elif action == "next" and task["closed"]:
             attempt.go_next()
 

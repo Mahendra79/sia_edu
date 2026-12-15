@@ -240,6 +240,8 @@ class ApexChallengeAttempt(models.Model):
 
     # Extra seconds accepted after the deadline to absorb network latency.
     GRACE_SECONDS = 5
+    # Leaving the challenge, as in a quiz: the first time is a warning, the second finishes it.
+    MAX_LEAVES = 2
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="apex_challenge_attempts")
     challenge = models.ForeignKey(ApexChallenge, on_delete=models.CASCADE, related_name="attempts")
@@ -250,6 +252,7 @@ class ApexChallengeAttempt(models.Model):
     started_at = models.DateTimeField()
     deadline = models.DateTimeField()
     finished_at = models.DateTimeField(null=True, blank=True)
+    leave_count = models.PositiveSmallIntegerField(default=0, db_default=0)
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["user", "challenge"], name="apex_one_attempt_per_challenge")]
@@ -282,7 +285,17 @@ class ApexChallengeAttempt(models.Model):
 
     def finish(self) -> None:
         self.finished_at = min(timezone.now(), self.deadline)
-        self.save(update_fields=["finished_at"])
+        self.save(update_fields=["finished_at", "leave_count"])
+
+    def record_leave(self, count) -> None:
+        """The page sends its total, not "one more", so a repeated request changes nothing."""
+        if self.finished_at is not None or type(count) is not int:
+            return
+        self.leave_count = max(self.leave_count, min(count, self.MAX_LEAVES))
+        if self.leave_count >= self.MAX_LEAVES:
+            self.finish()
+        else:
+            self.save(update_fields=["leave_count"])
 
     def close_if_expired(self) -> None:
         if self.finished_at is None and timezone.now() > self.deadline + timedelta(seconds=self.GRACE_SECONDS):

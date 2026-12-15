@@ -10,7 +10,6 @@ import random
 
 KIND = "hidden_qubit"
 TASK_COUNT = 10
-HINT_SECONDS = 20
 # How often each lens can be pressed, and how many shots one press fires. The link is sent in
 # blocks of LINK_PHOTONS, enough for every button in the game many times over.
 PRESSES = 100
@@ -242,8 +241,8 @@ def tries_left(task: dict) -> int:
 
 
 def worth(task: dict) -> float:
-    """Points for a right guess now: the second try halves them, and so does the hint."""
-    points = 0.5 ** (len(task["guesses"]) + task["hint_used"])
+    """Points for a right guess now: the second try halves them."""
+    points = 0.5 ** len(task["guesses"])
     return 1 if points == 1 else points
 
 
@@ -270,7 +269,6 @@ def public_task(task: dict) -> dict:
         "difficulty": "Easy" if task["level"] < 4 else "Medium" if task["level"] < 7 else "Hard",
         "worth": worth(task),
         "tries_left": tries_left(task),
-        "hint": task["hint"] if task["hint_used"] else None,
         "closed": task["closed"],
         "answer": task["answer"] if task["closed"] else None,
         "why": task["why"] if task["closed"] else None,
@@ -283,7 +281,6 @@ def review(task: dict) -> dict:
         "name": task["name"],
         "answer": task["options"][task["answer"]],
         "guesses": [task["options"][choice] for choice in task["guesses"]],
-        "hint_used": task["hint_used"],
         "closed": task["closed"],
         "why": task["why"],
     }

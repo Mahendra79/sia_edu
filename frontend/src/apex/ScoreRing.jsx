@@ -37,7 +37,8 @@ export default function ScoreRing({ score, total }) {
         ) : null}
       </svg>
       <p aria-hidden="true">
-        <strong>{Math.round(score * progress)}</strong>
+        {/* The Hidden Qubit gives half and quarter points, so those scores keep their decimals. */}
+        <strong>{Number.isInteger(score) ? Math.round(score * progress) : (score * progress).toFixed(2)}</strong>
         <span>out of {total}</span>
       </p>
     </div>

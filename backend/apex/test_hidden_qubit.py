@@ -95,24 +95,41 @@ class HiddenQubitTests(APITestCase):
     def test_answer_stays_secret_and_bad_moves_change_nothing(self):
         attempt = self.start()
         task = self.client.get(self.url).data["attempt"]["task"]
-        self.assertEqual((task["answer"], task["why"], task["hint"]), (None, None, None))
+        self.assertEqual((task["answer"], task["why"]), (None, None))
+        self.assertNotIn("hint", task)
         for choice in (None, -1, 99, "0", True, [0]):
             self.assertEqual(self.play(attempt, "guess", 1, choice)["task"]["guesses"], [])
         self.assertEqual(self.play(attempt, "next", 1)["task"]["number"], 1)  # no skipping
         self.assertEqual(self.play(attempt, "guess", 5, 0)["task"]["guesses"], [])
         self.assertEqual(self.play(attempt, "solve", 1)["solved"], 0)
 
-    def test_hint_costs_half_the_points_and_twenty_seconds(self):
+    def test_there_is_no_hint(self):
         attempt = self.start()
         before = self.client.get(self.url).data["attempt"]["remaining_seconds"]
         data = self.play(attempt, "hint", 1)
-        self.play(attempt, "hint", 1)  # the second press costs nothing
-        self.assertEqual((data["task"]["hint"], data["task"]["worth"]), (attempt.tasks[0]["hint"], 0.5))
-        after = self.client.get(self.url).data["attempt"]["remaining_seconds"]
-        self.assertAlmostEqual(before - after, 20, delta=3)
-        data = self.play(attempt, "guess", 1, attempt.tasks[0]["answer"])
-        self.assertEqual(data["solved"], 0.5)
-        self.assertGreaterEqual(data["time_seconds"], 20)
+        self.assertEqual(data["task"]["worth"], 1)
+        self.assertAlmostEqual(self.client.get(self.url).data["attempt"]["remaining_seconds"], before, delta=3)
+        self.assertEqual(self.play(attempt, "guess", 1, attempt.tasks[0]["answer"])["solved"], 1)
+
+    def test_leaving_twice_finishes_the_challenge(self):
+        attempt = self.start()
+        data = self.play_leave(attempt, 1)
+        self.assertEqual((data["finished"], data["leave_count"], data["max_leaves"]), (False, 1, 2))
+        self.assertEqual(self.play_leave(attempt, 1)["leave_count"], 1)  # a repeated request counts once
+        data = self.play_leave(attempt, 2)
+        self.assertEqual((data["finished"], data["leave_count"]), (True, 2))
+        self.assertEqual(self.play(attempt, "guess", 1, attempt.tasks[0]["answer"])["solved"], 0)
+
+    def test_reopening_a_running_challenge_counts_as_leaving(self):
+        attempt = self.start()
+        self.assertEqual(self.client.post(self.url).data["leave_count"], 0)  # a repeat right after the start
+        ApexChallengeAttempt.objects.filter(id=attempt.id).update(started_at=timezone.now() - timedelta(minutes=1))
+        self.assertEqual(self.client.post(self.url).data["leave_count"], 1)
+        self.assertEqual(self.client.post(self.url).data["finished"], True)
+
+    def play_leave(self, attempt, count):
+        url = reverse("apex-challenge-attempt", args=[attempt.id])
+        return self.client.post(url, {"action": "leave", "leave_count": count}, format="json").data
 
     def test_full_run_finishes_with_a_review_and_cannot_be_played_again(self):
         attempt = self.start()
@@ -156,9 +173,10 @@ class HiddenQubitTests(APITestCase):
 
     def test_admin_results_show_points(self):
         attempt = self.start()
-        self.play(attempt, "hint", 1)
-        self.play(attempt, "guess", 1, attempt.tasks[0]["answer"])
+        self.skip_to(attempt, 4)  # the fourth case has four options, so a second guess is allowed
+        self.play(attempt, "guess", 4, self.wrong(attempt.tasks[3]))
+        self.play(attempt, "guess", 4, attempt.tasks[3]["answer"])
         self.client.force_authenticate(self.admin)
         row = self.client.get(reverse("apex-admin-challenge-results", args=[self.challenge.id])).data[0]
-        self.assertEqual((row["solved"], row["total"], len(row["tasks"])), (0.5, 10, 10))
-        self.assertEqual(row["tasks"][attempt.tasks[0]["level"]]["points"], 0.5)
+        self.assertEqual((row["solved"], row["total"], len(row["tasks"])), (3.5, 10, 10))
+        self.assertEqual(row["tasks"][attempt.tasks[3]["level"]]["points"], 0.5)

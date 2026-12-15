@@ -34,7 +34,6 @@ input{font:inherit;padding:12px 14px;border-radius:12px;border:1px solid #2a3d57
 .opt:hover:not(:disabled){border-color:#65d6ff}.opt.bad{border-color:#ff6b6b;opacity:.35;text-decoration:line-through}.opt.good{border-color:#85edbc;background:#16402f;opacity:1}
 .opt svg{flex:none}
 #msg{min-height:24px;margin:10px 0 0;color:#ffbf69;font-weight:700}
-.hint{background:#2b2410;border:1px solid #6b5520;color:#ffe2a8;border-radius:14px;padding:10px 14px;margin-top:10px;font-size:16px}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.spread{justify-content:space-between}
 .big{font-size:22px;padding:16px 34px}
 .center{text-align:center}
@@ -63,7 +62,7 @@ const bases=['Z','X','Y'],color=['#65d6ff','#ffbf69','#85edbc'],pct=x=>Math.roun
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const LV=i=>i<4?['EASY','#85edbc']:i<7?['MEDIUM','#ffbf69']:['HARD','#d7aeff'];
 const CHEER=['','Solved!','Nice!','Sharp!','Easy cases cleared!','The coin is unmasked!','Nice estimate!','Noise detective!','State rebuilt!','Diagnosis correct!','ESHA CAUGHT!'];
-const RULES='2 suspects: one guess · more: a second guess is worth ½ · hint −½ and −20 s';
+const RULES='2 suspects: one guess · more: a second guess is worth ½';
 function icon(v){if(!Array.isArray(v))return '';const [x,y,z]=v,L=14;let s='<svg width="38" height="38"><circle cx="19" cy="19" r="16" fill="none" stroke="#5f7894"/>';
 if(Math.abs(x)+Math.abs(z)>0.01)s+=`<line x1="19" y1="19" x2="${19+L*x}" y2="${19-L*z}" stroke="#65d6ff" stroke-width="3" stroke-linecap="round"/>`;
 if(Math.abs(y)>0.3)s+=`<circle cx="19" cy="19" r="${3+3*Math.abs(y)}" fill="${y>0?'#85edbc':'none'}" stroke="#85edbc" stroke-width="2"/>`;
@@ -80,12 +79,12 @@ async function call(action,extra={}){busy=true;try{const d=await lms.play(st.a.i
 
 function home(){clearInterval(clock);st=null;$('stat').textContent='10 CASES · 15:00';$('pips').innerHTML='';
 if(!lms){app.innerHTML='<h1>The Hidden Qubit</h1><p class=sub>Open this challenge from the Apex Quantum page.</p>';return}
-app.innerHTML='<p class=sub>Loading…</p>';lms.load().then(d=>{preview=d.is_preview;const a=d.attempt;if(!a)intro(d.challenge);else if(a.finished)finish(a);else play(a)},fail)}
-function intro(ch){$('stat').textContent=ch.task_count+' CASES · '+fmt(ch.duration_minutes*60);
+app.innerHTML='<p class=sub>Loading…</p>';lms.load().then(d=>{preview=d.is_preview;const a=d.attempt;if(a&&a.finished)finish(a);else intro(d.challenge,a)},fail)}
+function intro(ch,running){$('stat').textContent=ch.task_count+' CASES · '+fmt(ch.duration_minutes*60);
 app.innerHTML=`<h1>The Hidden Qubit</h1><p class=sub>Esha hides a qubit in a box. You cannot open it. Fire photons through three lenses and work out what she hid. Ten cases, each harder than the last.</p>
 <div class=chips>${[['Z lens','Reads 0 for |0⟩, 1 for |1⟩'],['X lens','H first: 0 for |+⟩, 1 for |−⟩'],['Y lens','S† then H: 0 for |+i⟩, 1 for |−i⟩']].map((t,i)=>`<div class=chip style="--c:${color[i]}"><b>${t[0]}</b><div>${t[1]}</div></div>`).join('')}</div>
-<form class=card onsubmit="start();return false"><p style="margin:0">${ch.duration_minutes} minutes for all ten cases. The clock keeps running if you leave the page, and you can play once.</p>
-<div class="row spread" style="margin-top:16px"><small>1 point per case · ${RULES}</small><button class=big id=go>Start ▶</button></div><div id=msg></div></form>`}
+<form class=card onsubmit="start();return false"><p style="margin:0">${ch.duration_minutes} minutes for all ten cases, and you can play once. It opens full screen: switching to another tab, app or window counts as leaving. The first time you get a warning, the second time it finishes.</p>${running?'<p class=sub style="color:#ffbf69;margin:12px 0 0">Your challenge is still running. Coming back after closing the page counts as leaving it.</p>':''}
+<div class="row spread" style="margin-top:16px"><small>1 point per case · ${RULES}</small><button class=big id=go>${running?'Resume ▶':'Start ▶'}</button></div><div id=msg></div></form>`}
 function start(){if(busy)return;busy=true;$('go').disabled=true;lms.start().then(a=>{busy=false;a.finished?finish(a):play(a)},e=>{busy=false;$('go').disabled=false;$('msg').textContent=e.message})}
 
 function play(a){st={a,shown:{},done:false};setEnd(a);clearInterval(clock);clock=setInterval(tick,300);round()}
@@ -101,11 +100,10 @@ function round(){const q=st.a.task,i=q.number-1;st.shown=recall();progress();tic
 app.innerHTML=`<div style="margin-top:18px"><span class=pill style="background:${lc}">CASE ${i+1} · ${lv}</span></div><h2>${esc(q.name)}</h2><p class=sub>${esc(q.story)}</p>
 <div class=stage><div class=card>${boxSvg()}<div id=tools></div><div id=data class=meter></div></div>
 <div class=card><div class="row spread"><b style="font-size:19px">What is in the box?</b><small id=worth></small></div><div class="opts ${q.options.length>4?'two':''}" style="margin-top:12px">${q.options.map((o,j)=>'<button class=opt id=o'+j+' onclick="guess('+j+')">'+icon(q.vectors&&q.vectors[j])+'<span>'+esc(o)+'</span></button>').join('')}</div>
-<div id=msg></div><div id=hb></div><div class=row style="margin-top:14px"><button class=ghost id=help onclick="hint()">💡 Hint −½ · −20 s</button><button class=ghost id=fin onclick="finAsk()">Finish</button></div></div></div>`;
+<div id=msg></div><div class=row style="margin-top:14px"><button class=ghost id=fin onclick="finAsk()">Finish</button></div></div></div>`;
 tools();render();marks();scrollTo(0,0);if(q.closed)result()}
 function marks(){const q=st.a.task;q.guesses.forEach(j=>{if(j!==q.answer){const o=$('o'+j);o.classList.add('bad');o.disabled=true}});
 if(q.closed){q.options.forEach((_,j)=>$('o'+j).disabled=true);if(q.answer!==null)$('o'+q.answer).classList.add('good')}
-if(q.hint){$('hb').innerHTML='<div class=hint>💡 '+esc(q.hint)+'</div>';$('help').disabled=true}
 $('worth').textContent=q.closed?'':(q.tries_left===1&&q.guesses.length===0?'1 guess · ':q.tries_left===1?'last guess · ':'2 guesses · ')+'worth '+q.worth.toFixed(2)}
 function tools(){const q=st.a.task;$('tools').innerHTML=q.samples.link?'<div class=lenses>'+[100,500,2000].map(n=>'<button class="lens lz" onclick="measure(\'link\','+n+')">+'+n+'<small>PHOTONS</small></button>').join('')+'</div>'
 :'<div class=lenses>'+bases.map(b=>'<button class="lens l'+b.toLowerCase()+'" onclick="measure(\''+b+'\')">'+b+'<small>×'+q.shots+' SHOTS</small></button>').join('')+'</div>'}
@@ -116,7 +114,6 @@ $('data').innerHTML=bases.map((b,i)=>{let [a,c]=counts(b),n=a+c;return `<div cla
 function measure(b,n){if(!st||st.done||st.a.task.closed)return;const q=st.a.task,presses=b==='link'?n/q.shots:1,have=q.samples[b].length-(st.shown[b]||0);
 if(have<presses){$('msg').textContent='That is all the photons for this case. You have plenty of evidence.';return}
 st.shown[b]=(st.shown[b]||0)+presses;remember();render();burst(b==='link'?'Z':b)}
-function hint(){if(!st||st.done||busy||st.a.task.closed||st.a.task.hint)return;call('hint').then(d=>{if(d.finished)return finish(d);st.a=d;setEnd(d);marks();tick()},()=>{})}
 function guess(i){if(!st||st.done||busy||st.a.task.closed)return;const shots=Object.values(st.shown).some(Boolean);
 if(!shots){$('msg').textContent='Fire some photons first. Detectives need evidence.';return}
 const number=st.a.task.number,options=st.a.task.options;
@@ -134,9 +131,9 @@ call('next').then(d=>{$('win').style.display='none';if(d.finished)return finish(
 let arm=false;function finAsk(){if(busy)return;if(arm)return call('finish').then(finish,()=>{});arm=true;$('fin').textContent='Press again to finish';setTimeout(()=>{arm=false;const f=$('fin');if(f)f.textContent='Finish'},3000)}
 function finish(r){clearInterval(clock);if(st)st.done=true;$('win').style.display='none';const solved=r.tasks.filter(t=>t.solved).length,closed=r.tasks.filter(t=>t.closed).length;
 $('pips').innerHTML=r.tasks.map(t=>'<div class="pip '+(t.solved?'ok':'')+'"></div>').join('');$('stat').textContent='FINISHED';if(solved===r.total)celebrate(12);
-const rows=r.tasks.map((t,i)=>({t:(i+1)+'. '+t.name+' — '+t.answer,s:t.closed?Number(t.points).toFixed(2)+' pts'+(t.solved?' · '+fmt(t.seconds):'')+(t.guesses.length>1||!t.solved?' · guessed '+t.guesses.join(', then '):'')+(t.hint_used?' · hint':''):'unsolved',w:t.why}));
+const rows=r.tasks.map((t,i)=>({t:(i+1)+'. '+t.name+' — '+t.answer,s:t.closed?Number(t.points).toFixed(2)+' pts'+(t.solved?' · '+fmt(t.seconds):'')+(t.guesses.length>1||!t.solved?' · guessed '+t.guesses.join(', then '):''):'unsolved',w:t.why}));
 const name=lms.user||'Player';st={review:[name,r.solved.toFixed(2)+' / '+r.total,fmt(r.time_seconds)].join(' · ')+'\n\n'+rows.map(x=>x.t+' · '+x.s+'\n'+x.w).join('\n\n'),done:true};
-app.innerHTML=`<h1>${solved===r.total?'All ten solved! 🏆':closed<r.total?'Time is up':'Investigation closed'}</h1><p class=sub>${esc(name)} · ${solved}/${r.total} cases · ${r.solved.toFixed(2)} points · ${fmt(r.time_seconds)}</p>
+app.innerHTML=`<h1>${solved===r.total?'All ten solved! 🏆':r.leave_count>=r.max_leaves?'Finished: you left the challenge twice':closed<r.total?'Time is up':'Investigation closed'}</h1><p class=sub>${esc(name)} · ${solved}/${r.total} cases · ${r.solved.toFixed(2)} points · ${fmt(r.time_seconds)}</p>
 <div class="card row spread"><div><small>YOUR RESULT IS SAVED</small><div class=code>${r.solved.toFixed(2)} / ${r.total}</div></div><div class=row><button onclick="saveReview()">Save review</button>${backButton()}${preview?'<button class=ghost onclick="replay()">Play again (admin only)</button>':''}</div></div>
 <div class=card style="margin-top:14px">${rows.map(x=>`<div class=rev><b>${esc(x.t)}</b> <small>${esc(x.s)}</small><br><small>${esc(x.w)}</small></div>`).join('')}</div>`;scrollTo(0,0);lms.finished(r)}
 function replay(){lms.start().then(play,e=>alert(e.message))}
@@ -146,5 +143,8 @@ const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function celebrate(n){if(calm)return;const k=n>=10?420:n>=8?260:n>=5?150:70;for(let i=0;i<k;i++)parts.push({x:innerWidth/2+(Math.random()-.5)*200,y:innerHeight*.4,vx:(Math.random()-.5)*(7+n),vy:-Math.random()*(7+n)-2,c:['#65d6ff','#ffbf69','#85edbc','#ffd166','#d7aeff'][i%5],l:90+Math.random()*80});loop()}
 function burst(b){if(calm)return;const col=b=='X'?'#ffbf69':b=='Y'?'#85edbc':'#65d6ff';const r=$('tools').getBoundingClientRect();for(let i=0;i<16;i++)parts.push({x:r.left+r.width/2,y:r.top,vx:(Math.random()-.5)*6,vy:-Math.random()*5,c:col,l:28});loop()}
 let running=false;function loop(){if(running)return;running=true;(function f(){cx.clearRect(0,0,cv.width,cv.height);parts=parts.filter(p=>p.l-->0);for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=.2;cx.fillStyle=p.c;cx.fillRect(p.x,p.y,7,7)}if(parts.length)requestAnimationFrame(f);else{running=false;cx.clearRect(0,0,cv.width,cv.height)}})()}
+// Shortcut keys and the right-click menu are off during the challenge, as in a quiz.
+addEventListener('keydown',e=>{if(e.ctrlKey||e.altKey||e.metaKey||/^F\d+$/.test(e.key))e.preventDefault()});
+addEventListener('contextmenu',e=>e.preventDefault());
 home();
 </script></body></html>
