@@ -15,14 +15,18 @@ from accounts.models import User
 from accounts.permissions import IsAdminUserRole
 from apex.challenge_views import challenge_card
 from apex.models import ApexChallenge, ApexChallengeAttempt, ApexExplore, ApexExploreOpen, ApexRegistration, ApexTeam
+from apex.permissions import IsAdminOrMonitor
 from apex.progress import (
     all_explores,
     is_assigned,
+    explore_day,
+    is_explore_visible,
     is_open,
     led_team_ids,
     opened_explore_ids,
     participant_progress,
     performance_key,
+    today,
 )
 from apex.serializers import (
     ApexChallengeSerializer,
@@ -48,12 +52,17 @@ def team_sections(registration, request, content) -> dict:
 
     An admin without a registration gets a preview with everything open.
     """
-    explores = content.explores
+    explores = [explore for explore in content.explores if is_explore_visible(explore)]
     runs = {run.challenge_id: run for run in ApexChallengeAttempt.objects.filter(user=request.user)}
     for run in runs.values():
         run.close_if_expired()
     is_preview = registration is None
-    challenges = [challenge_card(challenge, runs.get(challenge.id), is_preview) for challenge in content.challenges]
+    current_day = today()
+    challenges = [
+        challenge_card(challenge, runs.get(challenge.id), is_preview)
+        for challenge in content.challenges
+        if challenge.date is None or challenge.date <= current_day
+    ]
     if is_preview:
         return {
             "role": "admin",
@@ -92,6 +101,8 @@ def _explore_card(explore, available, opened, request):
         "title": explore.title,
         "description": explore.description,
         "opens_at": explore.opens_at,
+        # Shown under this day of the program; without one, in the Explore section.
+        "date": explore_day(explore),
         "available": available or opened,
         "opened": opened,
         "url": explore_url(explore, request.user, request) if available or opened else "",
@@ -169,13 +180,15 @@ class ExploreOpenView(APIView):
 
 
 class AdminPeopleView(APIView):
-    permission_classes = [IsAdminUserRole]
+    permission_classes = [IsAdminOrMonitor]
 
     def get(self, request):
         registrations = list(ApexRegistration.objects.select_related("user"))
         progress = participant_progress(registrations)
         rows = ApexRegistrationSerializer(registrations, many=True).data
-        return Response([{**row, **progress[row["id"]]} for row in rows])
+        # Contact details stay with the admin.
+        hidden = {} if request.user.is_admin else {"email": "", "mobile": "", "username": ""}
+        return Response([{**row, **hidden, **progress[row["id"]]} for row in rows])
 
 
 class AdminPersonView(APIView):
@@ -183,7 +196,7 @@ class AdminPersonView(APIView):
 
     @transaction.atomic
     def patch(self, request, registration_id):
-        """Move someone to a team, or make them its leader. A team has one leader at a time."""
+        """Move someone to a team, make them its leader, or make them a monitor. A team has one leader at a time."""
         registration = get_object_or_404(ApexRegistration.objects.select_for_update(), id=registration_id)
         serializer = TeamAssignmentSerializer(data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
@@ -197,13 +210,14 @@ class AdminPersonView(APIView):
             if data["is_leader"]:
                 ApexRegistration.objects.filter(team_id=registration.team_id, is_leader=True).update(is_leader=False)
             registration.is_leader = data["is_leader"]
-        registration.save(update_fields=["team", "is_leader"])
+        registration.is_monitor = data.get("is_monitor", registration.is_monitor)
+        registration.save(update_fields=["team", "is_leader", "is_monitor"])
         _log_admin_action(
             request.user,
             "assign_apex_team",
             "ApexRegistration",
             str(registration.id),
-            f"team={registration.team_id} leader={registration.is_leader}",
+            f"team={registration.team_id} leader={registration.is_leader} monitor={registration.is_monitor}",
         )
         return Response(ApexRegistrationSerializer(registration).data)
 
@@ -219,7 +233,7 @@ class AdminPersonView(APIView):
 class _AdminListView(APIView):
     """List and create for one model; subclasses name the model and serializer."""
 
-    permission_classes = [IsAdminUserRole]
+    permission_classes = [IsAdminOrMonitor]
     serializer_class = None
     target = ""
 

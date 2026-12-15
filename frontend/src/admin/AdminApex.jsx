@@ -4,11 +4,13 @@ import { Download, Plus, Trash2, Upload } from "lucide-react";
 
 import { apiMessage, formatBytes, formatClock, plural, todayInIndia } from "../apex/apexUtils";
 import ConfirmModal from "../components/ConfirmModal";
+import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import AdminLayout from "../layouts/AdminLayout";
 import { apexService } from "../services/apexService";
 import { downloadCsv } from "../utils/export";
 import { dateTime, exportRows, shortDate, useList } from "./apexAdminUtils";
+import ApexLoading from "./ApexLoading";
 import { ChallengesTab, ExploresTab } from "./ApexContent";
 import { parseQuestionsCsv } from "./apexCsv";
 import OverviewTab from "./ApexOverview";
@@ -28,6 +30,8 @@ const TABS = [
   { id: "challenges", label: "Challenges" },
   { id: "performance", label: "Performance" },
 ];
+// The program tab is only a form, so there is nothing in it for a monitor.
+const MONITOR_TABS = TABS.filter(({ id }) => id !== "program");
 const KINDS = {
   ppt: { label: "PPT", accept: ".ppt,.pptx" },
   pdf: { label: "PDF", accept: ".pdf" },
@@ -49,35 +53,34 @@ const blankQuestion = () => ({ key: crypto.randomUUID(), text: "", options: ["",
 
 function ProgramTab() {
   const { addToast } = useToast();
-  const [form, setForm] = useState(null);
+  const [program, reload, setProgram, error] = useList(apexService.getProgram, "Could not load the program.");
+  const [edits, setEdits] = useState({});
   const [saving, setSaving] = useState(false);
+  const form = program && {
+    title: program.title,
+    tagline: program.tagline,
+    venue: program.venue,
+    start_date: program.start_date || "",
+    end_date: program.end_date || "",
+    ...edits,
+  };
 
-  useEffect(() => {
-    apexService
-      .getProgram()
-      .then(({ data }) =>
-        setForm({
-          title: data.title,
-          tagline: data.tagline,
-          venue: data.venue,
-          start_date: data.start_date || "",
-          end_date: data.end_date || "",
-        }),
-      )
-      .catch((error) => addToast({ type: "error", message: apiMessage(error, "Could not load the program.") }));
-  }, [addToast]);
-
-  const update = (field) => (event) => setForm((prev) => ({ ...prev, [field]: event.target.value }));
+  const update = (field) => (event) => {
+    const { value } = event.target;
+    setEdits((prev) => ({ ...prev, [field]: value }));
+  };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
     setSaving(true);
     try {
-      await apexService.updateProgram({
+      const { data } = await apexService.updateProgram({
         ...form,
         start_date: form.start_date || null,
         end_date: form.end_date || null,
       });
+      setProgram(data);
+      setEdits({});
       addToast({ type: "success", message: "Program saved." });
     } catch (error) {
       addToast({ type: "error", message: apiMessage(error, "Could not save the program.") });
@@ -86,7 +89,7 @@ function ProgramTab() {
     }
   };
 
-  if (!form) return <p className="meta-note">Loading...</p>;
+  if (!form) return <ApexLoading shape="form" panel error={error} onRetry={reload} />;
   return (
     <form className="panel-card apex-admin-form" onSubmit={handleSubmit}>
       <div className="apex-admin-row">
@@ -328,9 +331,10 @@ function QuizEditor({ quiz, onSaved, onCancel }) {
 }
 
 function QuizResults({ quiz, askConfirm, onClose }) {
+  const { isAdmin } = useAuth();
   const { addToast } = useToast();
   const request = useCallback(() => apexService.getQuizResults(quiz.id), [quiz.id]);
-  const [rows, reload] = useList(request, "Could not load the results.");
+  const [rows, reload, , error] = useList(request, "Could not load the results.", `quiz-results-${quiz.id}`);
 
   const handleExport = () =>
     exportRows(
@@ -381,7 +385,7 @@ function QuizResults({ quiz, askConfirm, onClose }) {
         </div>
       </div>
       {!rows ? (
-        <p className="meta-note">Loading...</p>
+        <ApexLoading shape="table" error={error} onRetry={reload} />
       ) : rows.length ? (
         <div className="apex-admin-table">
           <table>
@@ -416,9 +420,11 @@ function QuizResults({ quiz, askConfirm, onClose }) {
                   </td>
                   <td>{row.submitted_at ? dateTime(row.submitted_at) : "In progress"}</td>
                   <td>
-                    <button type="button" className="btn btn-muted" onClick={() => handleReset(row)}>
-                      Allow retake
-                    </button>
+                    {isAdmin ? (
+                      <button type="button" className="btn btn-muted" onClick={() => handleReset(row)}>
+                        Allow retake
+                      </button>
+                    ) : null}
                   </td>
                 </tr>
               ))}
@@ -433,9 +439,11 @@ function QuizResults({ quiz, askConfirm, onClose }) {
 }
 
 function QuizzesTab({ askConfirm }) {
+  const { isAdmin } = useAuth();
   const { addToast } = useToast();
-  const [quizzes, reload] = useList(apexService.getAdminQuizzes, "Could not load the quizzes.");
+  const [quizzes, reload, , error] = useList(apexService.getAdminQuizzes, "Could not load the quizzes.");
   const [view, setView] = useState({ name: "list" });
+  const [switching, setSwitching] = useState(null);
   const showList = () => setView({ name: "list" });
 
   if (view.name === "edit") {
@@ -453,6 +461,22 @@ function QuizzesTab({ askConfirm }) {
   if (view.name === "results") {
     return <QuizResults quiz={view.quiz} askConfirm={askConfirm} onClose={showList} />;
   }
+
+  const handleShowAnswers = async (quiz, show) => {
+    setSwitching(quiz.id);
+    try {
+      await apexService.saveQuiz(quiz.id, { show_answers: show });
+      addToast({
+        type: "success",
+        message: show ? "Participants can see the answers." : "The answers are hidden from participants.",
+      });
+      await reload();
+    } catch (requestError) {
+      addToast({ type: "error", message: apiMessage(requestError, "Could not change the quiz.") });
+    } finally {
+      setSwitching(null);
+    }
+  };
 
   const handleDelete = (quiz) =>
     askConfirm({
@@ -472,12 +496,14 @@ function QuizzesTab({ askConfirm }) {
     <section className="panel-card">
       <div className="apex-admin-head">
         <h2>Daily quizzes</h2>
-        <button type="button" className="btn btn-primary btn-icon" onClick={() => setView({ name: "edit" })}>
-          <Plus size={16} /> New quiz
-        </button>
+        {isAdmin ? (
+          <button type="button" className="btn btn-primary btn-icon" onClick={() => setView({ name: "edit" })}>
+            <Plus size={16} /> New quiz
+          </button>
+        ) : null}
       </div>
       {!quizzes ? (
-        <p className="meta-note">Loading...</p>
+        <ApexLoading error={error} onRetry={reload} />
       ) : quizzes.length ? (
         <ul className="apex-admin-list">
           {quizzes.map((quiz) => (
@@ -488,20 +514,33 @@ function QuizzesTab({ askConfirm }) {
                   {quiz.is_published ? "Published" : "Draft"}
                 </span>
                 <p className="meta-note">
-                  {shortDate(quiz.date)}, {quiz.duration_minutes} min, {plural(quiz.questions.length, "question")},{" "}
+                  {shortDate(quiz.date)}, {quiz.duration_minutes} min, {plural(quiz.question_count, "question")},{" "}
                   {plural(quiz.attempt_count, "attempt")}
                 </p>
+                <label className="toggle-row">
+                  <input
+                    type="checkbox"
+                    checked={quiz.show_answers}
+                    disabled={!isAdmin || switching === quiz.id}
+                    onChange={(event) => handleShowAnswers(quiz, event.target.checked)}
+                  />
+                  Show answers to participants who finished
+                </label>
               </div>
               <div className="apex-admin-actions">
                 <button type="button" className="btn btn-muted" onClick={() => setView({ name: "results", quiz })}>
                   Results
                 </button>
-                <button type="button" className="btn btn-muted" onClick={() => setView({ name: "edit", quiz })}>
-                  Edit
-                </button>
-                <button type="button" className="btn btn-danger" onClick={() => handleDelete(quiz)}>
-                  Delete
-                </button>
+                {isAdmin ? (
+                  <>
+                    <button type="button" className="btn btn-muted" onClick={() => setView({ name: "edit", quiz })}>
+                      Edit
+                    </button>
+                    <button type="button" className="btn btn-danger" onClick={() => handleDelete(quiz)}>
+                      Delete
+                    </button>
+                  </>
+                ) : null}
               </div>
             </li>
           ))}
@@ -635,8 +674,9 @@ function ActivityForm({ activity, onSaved, onCancel }) {
 }
 
 function ActivitiesTab({ askConfirm }) {
+  const { isAdmin } = useAuth();
   const { addToast } = useToast();
-  const [activities, reload] = useList(apexService.getAdminActivities, "Could not load the activities.");
+  const [activities, reload, , error] = useList(apexService.getAdminActivities, "Could not load the activities.");
   const [editing, setEditing] = useState(null);
 
   if (editing) {
@@ -668,12 +708,14 @@ function ActivitiesTab({ askConfirm }) {
     <section className="panel-card">
       <div className="apex-admin-head">
         <h2>Daily activities</h2>
-        <button type="button" className="btn btn-primary btn-icon" onClick={() => setEditing({})}>
-          <Plus size={16} /> New activity
-        </button>
+        {isAdmin ? (
+          <button type="button" className="btn btn-primary btn-icon" onClick={() => setEditing({})}>
+            <Plus size={16} /> New activity
+          </button>
+        ) : null}
       </div>
       {!activities ? (
-        <p className="meta-note">Loading...</p>
+        <ApexLoading error={error} onRetry={reload} />
       ) : activities.length ? (
         <ul className="apex-admin-list">
           {activities.map((activity) => (
@@ -686,14 +728,16 @@ function ActivitiesTab({ askConfirm }) {
                   {activity.file_name ? `${activity.file_name} (${formatBytes(activity.file_size)})` : activity.link}
                 </p>
               </div>
-              <div className="apex-admin-actions">
-                <button type="button" className="btn btn-muted" onClick={() => setEditing({ activity })}>
-                  Edit
-                </button>
-                <button type="button" className="btn btn-danger" onClick={() => handleDelete(activity)}>
-                  Delete
-                </button>
-              </div>
+              {isAdmin ? (
+                <div className="apex-admin-actions">
+                  <button type="button" className="btn btn-muted" onClick={() => setEditing({ activity })}>
+                    Edit
+                  </button>
+                  <button type="button" className="btn btn-danger" onClick={() => handleDelete(activity)}>
+                    Delete
+                  </button>
+                </div>
+              ) : null}
             </li>
           ))}
         </ul>
@@ -705,9 +749,11 @@ function ActivitiesTab({ askConfirm }) {
 }
 
 export default function AdminApex() {
+  const { isAdmin } = useAuth();
   const { addToast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
-  const tab = TABS.find(({ id }) => id === searchParams.get("tab"))?.id || "overview";
+  const tabs = isAdmin ? TABS : MONITOR_TABS;
+  const tab = tabs.find(({ id }) => id === searchParams.get("tab"))?.id || "overview";
   const tabRef = useRef(null);
   useEffect(() => {
     // On a phone the tabs scroll sideways; keep the open one in view.
@@ -735,19 +781,25 @@ export default function AdminApex() {
         <div className="page-top apex-admin-head">
           <div>
             <h1>Apex Quantum</h1>
-            <p className="meta-note">Run the program: people, teams, daily content and results.</p>
+            <p className="meta-note">
+              {isAdmin
+                ? "Run the program: people, teams, daily content and results."
+                : "You are a monitor: you can view this page, but only an admin can make changes."}
+            </p>
           </div>
-          <div className="apex-admin-actions">
-            <Link to="/apex-quantum?preview=1" className="btn btn-outline-accent">
-              Preview public page
-            </Link>
-            <Link to="/apex-quantum/portal" className="btn btn-outline-accent">
-              Preview participant page
-            </Link>
-          </div>
+          {isAdmin ? (
+            <div className="apex-admin-actions">
+              <Link to="/apex-quantum?preview=1" className="btn btn-outline-accent">
+                Preview public page
+              </Link>
+              <Link to="/apex-quantum/portal" className="btn btn-outline-accent">
+                Preview participant page
+              </Link>
+            </div>
+          ) : null}
         </div>
         <div className="apex-admin-tabs" role="group" aria-label="Sections">
-          {TABS.map((item) => (
+          {tabs.map((item) => (
             <button
               key={item.id}
               type="button"

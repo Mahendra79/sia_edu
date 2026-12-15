@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { apiMessage, formatDateTime, formatDay } from "../apex/apexUtils";
 import { useToast } from "../context/ToastContext";
 import { downloadCsv } from "../utils/export";
+import { getCached, hasCached, setCached } from "../utils/sessionCache";
 
 export const shortDate = (value) =>
   formatDay(value, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
@@ -20,22 +21,41 @@ export function exportRows(filename, headers, rows) {
   });
 }
 
-export function useList(request, fallback) {
+// Shows what was loaded last time at once, while the newest version is on its way.
+export function useList(request, fallback, cacheKey = request) {
   const { addToast } = useToast();
-  const [items, setItems] = useState(null);
+  const [items, setItems] = useState(() => getCached(cacheKey) ?? null);
+  const [error, setError] = useState("");
+  const latest = useRef(0);
   const load = useCallback(async () => {
+    latest.current += 1;
+    const turn = latest.current;
+    setError("");
     try {
-      const response = await request();
-      setItems(response.data);
-    } catch (error) {
-      addToast({ type: "error", message: apiMessage(error, fallback) });
+      const { data } = await request();
+      if (turn !== latest.current) return;
+      setCached(cacheKey, data);
+      setItems(data);
+    } catch (requestError) {
+      if (turn !== latest.current) return;
+      const message = apiMessage(requestError, fallback);
+      if (hasCached(cacheKey)) addToast({ type: "error", message });
+      else setError(message);
     }
-  }, [request, fallback, addToast]);
+  }, [request, fallback, cacheKey, addToast]);
+  // For a change made on this page. An answer already on its way is older than the change, so it is ignored.
+  const change = useCallback(
+    (update) => {
+      latest.current += 1;
+      setItems((prev) => setCached(cacheKey, typeof update === "function" ? update(prev) : update));
+    },
+    [cacheKey],
+  );
   useEffect(() => {
     const timer = window.setTimeout(load, 0);
     return () => window.clearTimeout(timer);
   }, [load]);
-  return [items, load, setItems];
+  return [items, load, change, error];
 }
 
 // <input type="datetime-local"> has no time zone; admins always mean Indian time.

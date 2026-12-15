@@ -142,6 +142,22 @@ class TeamTests(APITestCase):
         explore.save()
         self.assertTrue(self.portal(self.people[0])["explores"][0]["available"])
 
+    def test_scheduled_explore_stays_under_its_day_and_is_hidden_before_it(self):
+        self.add_explore(opens_at=(timezone.now() + timedelta(days=2)).isoformat())
+        self.assertEqual(self.portal(self.people[0])["explores"], [])
+
+        explore = ApexExplore.objects.get()
+        explore.opens_at = timezone.now() - timedelta(days=2)
+        explore.save()
+        portal = self.portal(self.people[0])
+        [card] = portal["explores"]
+        self.assertEqual(card["date"], today() - timedelta(days=2))
+        self.assertTrue(card["available"])
+        self.assertIn(card["date"], [day["date"] for day in portal["days"]])
+        # It can still be read on a later day.
+        self.client.force_authenticate(None)
+        self.assertEqual(self.client.get(card["url"]).status_code, 200)
+
     def test_explore_for_one_team_is_hidden_from_others_and_can_be_edited(self):
         team = ApexTeam.objects.create(name="Alpha")
         self.assign(self.people[0], team=team.id, is_leader=True)

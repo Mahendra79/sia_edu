@@ -8,24 +8,31 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.permissions import IsActiveAuthenticated, IsAdminUserRole
-from apex import qubit_target
+from apex import hidden_qubit, qubit_target
 from apex.models import ApexChallenge, ApexChallengeAttempt, ApexRegistration
+from apex.permissions import IsAdminOrMonitor
+from apex.progress import is_unlocked
 from courses.views import _log_admin_action
+
+# The kinds that can be played. Each module makes its own tasks.
+GAMES = {game.KIND: game for game in (qubit_target, hidden_qubit)}
 
 
 def challenge_card(challenge, attempt, is_preview=False) -> dict:
-    playable = challenge.kind == qubit_target.KIND
+    game = GAMES.get(challenge.kind)
     # Whoever has started keeps their run and result, even if it is locked again.
-    available = challenge.is_active or attempt is not None or is_preview
+    available = is_unlocked(challenge) or attempt is not None or is_preview
     return {
         "id": challenge.id,
         "title": challenge.title,
+        "kind": challenge.kind,
+        "date": challenge.date,
         # What it is about stays hidden until it is unlocked.
         "description": challenge.description if available else "",
         "available": available,
-        "playable": playable,
-        "duration_minutes": challenge.duration_minutes if playable else None,
-        "task_count": qubit_target.TASK_COUNT if playable else None,
+        "playable": game is not None,
+        "duration_minutes": challenge.duration_minutes if game else None,
+        "task_count": game.TASK_COUNT if game else None,
         "attempt": {
             "finished": attempt.finished_at is not None,
             "solved": attempt.solved,
@@ -38,7 +45,8 @@ def challenge_card(challenge, attempt, is_preview=False) -> dict:
 
 
 def _attempt_payload(attempt) -> dict:
-    """Attempt as the participant sees it. Never includes the gates that solve a task."""
+    """Attempt as the participant sees it. Never includes the answer to a task still being played."""
+    is_hidden_qubit = attempt.challenge.kind == hidden_qubit.KIND
     payload = {
         "id": attempt.id,
         "finished": attempt.finished_at is not None,
@@ -47,39 +55,55 @@ def _attempt_payload(attempt) -> dict:
         "time_seconds": attempt.time_seconds,
     }
     if attempt.finished_at:
-        payload["tasks"] = [{"solved": task["solved"], "seconds": task["seconds"]} for task in attempt.tasks]
+        payload["tasks"] = [
+            {**_task_result(task), **(hidden_qubit.review(task) if is_hidden_qubit else {})} for task in attempt.tasks
+        ]
         return payload
     now = timezone.now()
     task = attempt.tasks[attempt.current]
-    level = qubit_target.LEVELS[task["level"]]
     # Sent as durations, not times, so a wrong clock on the participant's device cannot matter.
     payload["remaining_seconds"] = max(0.0, (attempt.deadline - now).total_seconds())
     payload["task"] = {
         "number": attempt.current + 1,
+        "solved": task["solved"],
+        "seconds": task["seconds"] or (now - attempt.task_started_at).total_seconds(),
+        **(hidden_qubit.public_task(task) if is_hidden_qubit else _target_task(task)),
+    }
+    if is_hidden_qubit:
+        # Points of the cases played so far, for the progress bar.
+        payload["done"] = [task["points"] for task in attempt.tasks[: attempt.current]]
+    return payload
+
+
+def _task_result(task) -> dict:
+    return {"solved": task["solved"], "points": task.get("points", int(task["solved"])), "seconds": task["seconds"]}
+
+
+def _target_task(task) -> dict:
+    level = qubit_target.LEVELS[task["level"]]
+    return {
         "start": task["start"],
         "target": task["target"],
         "show_target": level["show"],
         "note": level["note"],
-        "solved": task["solved"],
         "gates": task["gates"],
         "best": len(task["path"]) if task["solved"] else None,
-        "seconds": task["seconds"] if task["solved"] else (now - attempt.task_started_at).total_seconds(),
     }
-    return payload
 
 
 class ChallengeView(APIView):
     permission_classes = [IsActiveAuthenticated]
 
     def _load(self, request, challenge_id):
-        challenge = get_object_or_404(ApexChallenge, id=challenge_id, kind=qubit_target.KIND)
-        attempt = ApexChallengeAttempt.objects.filter(user=request.user, challenge=challenge).first()
+        challenge = get_object_or_404(ApexChallenge, id=challenge_id, kind__in=GAMES)
+        attempts = ApexChallengeAttempt.objects.select_related("challenge")
+        attempt = attempts.filter(user=request.user, challenge=challenge).first()
         if attempt:
             attempt.close_if_expired()
         registration = ApexRegistration.objects.filter(user=request.user).first()
         # An admin who is not registered is only trying it out, as often as they like.
         is_preview = registration is None and request.user.is_admin
-        allowed = bool(attempt) or is_preview or bool(registration and challenge.is_active)
+        allowed = bool(attempt) or is_preview or bool(registration and is_unlocked(challenge))
         return challenge, attempt, is_preview, allowed
 
     def get(self, request, challenge_id):
@@ -103,7 +127,7 @@ class ChallengeView(APIView):
             attempt.delete()
             attempt = None
         if attempt is None:
-            tasks = qubit_target.make_tasks()
+            tasks = GAMES[challenge.kind].make_tasks()
             now = timezone.now()
             attempt, _ = ApexChallengeAttempt.objects.get_or_create(
                 user=request.user,
@@ -132,7 +156,9 @@ class ChallengeAttemptView(APIView):
     @transaction.atomic
     def post(self, request, attempt_id):
         attempt = get_object_or_404(
-            ApexChallengeAttempt.objects.select_for_update(), id=attempt_id, user=request.user
+            ApexChallengeAttempt.objects.select_for_update(of=("self",)).select_related("challenge"),
+            id=attempt_id,
+            user=request.user,
         )
         attempt.close_if_expired()
         action = request.data.get("action")
@@ -141,6 +167,9 @@ class ChallengeAttemptView(APIView):
         if attempt.finished_at is None:
             if action == "finish":
                 attempt.finish()
+            elif attempt.challenge.kind == hidden_qubit.KIND:
+                if is_current:
+                    self._play_hidden_qubit(attempt, action, request.data.get("choice"))
             elif action == "solve" and is_current:
                 if not attempt.tasks[attempt.current]["solved"]:
                     gates = request.data.get("gates")
@@ -148,14 +177,32 @@ class ChallengeAttemptView(APIView):
                         return Response(
                             {"detail": "The qubit is not on the target."}, status=status.HTTP_400_BAD_REQUEST
                         )
-                    attempt.solve(gates)
+                    attempt.complete(solved=True, gates=gates)
             elif action == "next" and is_current:
                 attempt.go_next()
         return Response(_attempt_payload(attempt))
 
+    @staticmethod
+    def _play_hidden_qubit(attempt, action, choice):
+        task = attempt.tasks[attempt.current]
+        if action == "guess" and hidden_qubit.guess(task, choice):
+            if task["closed"]:
+                attempt.complete()
+            else:
+                attempt.save(update_fields=["tasks"])
+        elif action == "hint" and not task["closed"] and not task["hint_used"]:
+            task["hint_used"] = True
+            # The hint also costs time, on the whole challenge and on this case.
+            cost = timedelta(seconds=hidden_qubit.HINT_SECONDS)
+            attempt.deadline -= cost
+            attempt.task_started_at -= cost
+            attempt.save()
+        elif action == "next" and task["closed"]:
+            attempt.go_next()
+
 
 class AdminChallengeResultsView(APIView):
-    permission_classes = [IsAdminUserRole]
+    permission_classes = [IsAdminOrMonitor]
 
     def get(self, request, challenge_id):
         challenge = get_object_or_404(ApexChallenge, id=challenge_id)
@@ -177,8 +224,7 @@ class AdminChallengeResultsView(APIView):
                     "started_at": attempt.started_at,
                     # Everyone plays in a different order, so list the tasks by level to compare them.
                     "tasks": [
-                        {"solved": task["solved"], "seconds": task["seconds"]}
-                        for task in sorted(attempt.tasks, key=lambda task: task["level"])
+                        _task_result(task) for task in sorted(attempt.tasks, key=lambda task: task["level"])
                     ],
                 }
             )

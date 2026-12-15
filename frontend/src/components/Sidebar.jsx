@@ -49,7 +49,7 @@ function resolveAvatarUrl(avatarPath) {
 export default function Sidebar({ extra }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { isAuthenticated, isAdmin, logout, user } = useAuth();
+  const { isAuthenticated, isAdmin, isApexMonitor, logout, user } = useAuth();
   const { chatbotEnabled } = useSiteSettings();
   const { theme, toggleTheme } = useTheme();
   const [isOpen, setIsOpen] = useState(false);
@@ -201,6 +201,13 @@ export default function Sidebar({ extra }) {
             <Atom />
             {!effectiveCollapsed && <span>Apex Quantum</span>}
           </NavLink>
+
+          {isApexMonitor ? (
+            <NavLink to="/admin/apex" className="app-sidebar-link" onClick={closeSidebar} onMouseEnter={(event) => showTooltip(event, "Apex Monitor")} onMouseLeave={hideTooltip} onFocus={(event) => showTooltip(event, "Apex Monitor")} onBlur={hideTooltip} aria-label={effectiveCollapsed ? "Apex Monitor" : undefined}>
+              <HiOutlineChartBar />
+              {!effectiveCollapsed && <span>Apex Monitor</span>}
+            </NavLink>
+          ) : null}
 
           <NavLink to="/hdqs-visual-lab" className="app-sidebar-link" onClick={closeSidebar} onMouseEnter={(event) => showTooltip(event, "HDQS Quantum Visual Lab")} onMouseLeave={hideTooltip} onFocus={(event) => showTooltip(event, "HDQS Quantum Visual Lab")} onBlur={hideTooltip} aria-label={effectiveCollapsed ? "HDQS Quantum Visual Lab" : undefined}>
             <Orbit />

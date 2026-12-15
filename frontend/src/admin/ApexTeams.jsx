@@ -2,9 +2,11 @@ import { useState } from "react";
 import { Check, Crown, Pencil, Plus, Trash2, Users } from "lucide-react";
 
 import { apiMessage, plural } from "../apex/apexUtils";
+import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { apexService } from "../services/apexService";
 import { percentOf, useList } from "./apexAdminUtils";
+import ApexLoading from "./ApexLoading";
 
 const METHODS = [
   { id: "balanced", label: "Balanced: mix strong and weak scores" },
@@ -94,10 +96,11 @@ function AutoTeams({ waiting, onFormed }) {
 }
 
 function PersonCard({ person, teams, onMove, onLeader }) {
+  const { isAdmin } = useAuth();
   return (
     <li
       className="apex-person"
-      draggable
+      draggable={isAdmin}
       onDragStart={(event) => {
         event.dataTransfer.setData("text/plain", String(person.id));
         event.dataTransfer.effectAllowed = "move";
@@ -110,7 +113,7 @@ function PersonCard({ person, teams, onMove, onLeader }) {
           {person.quizzes_taken ? `, ${Math.round(percentOf(person.score, person.possible))}%` : ""}
         </p>
       </div>
-      {person.team ? (
+      {person.team && isAdmin ? (
         <button
           type="button"
           className="apex-icon"
@@ -121,24 +124,29 @@ function PersonCard({ person, teams, onMove, onLeader }) {
         >
           <Crown size={19} />
         </button>
+      ) : person.is_leader ? (
+        <span className="apex-admin-state is-live">Leader</span>
       ) : null}
-      <select
-        aria-label={`Move ${person.full_name}`}
-        value={person.team || ""}
-        onChange={(event) => onMove(person, event.target.value ? Number(event.target.value) : null)}
-      >
-        <option value="">Not in a team</option>
-        {teams.map((team) => (
-          <option key={team.id} value={team.id}>
-            {team.name}
-          </option>
-        ))}
-      </select>
+      {isAdmin ? (
+        <select
+          aria-label={`Move ${person.full_name}`}
+          value={person.team || ""}
+          onChange={(event) => onMove(person, event.target.value ? Number(event.target.value) : null)}
+        >
+          <option value="">Not in a team</option>
+          {teams.map((team) => (
+            <option key={team.id} value={team.id}>
+              {team.name}
+            </option>
+          ))}
+        </select>
+      ) : null}
     </li>
   );
 }
 
 function TeamColumn({ team, people, total, teams, onMove, onLeader, onDropPerson, onRename, onDelete }) {
+  const { isAdmin } = useAuth();
   const [over, setOver] = useState(false);
   const [name, setName] = useState(null);
 
@@ -147,6 +155,7 @@ function TeamColumn({ team, people, total, teams, onMove, onLeader, onDropPerson
       className={`apex-team ${team ? "" : "is-unassigned"} ${over ? "is-over" : ""}`.trim()}
       aria-label={team ? team.name : "Not in a team"}
       onDragOver={(event) => {
+        if (!isAdmin) return;
         event.preventDefault();
         setOver(true);
       }}
@@ -156,7 +165,7 @@ function TeamColumn({ team, people, total, teams, onMove, onLeader, onDropPerson
       onDrop={(event) => {
         event.preventDefault();
         setOver(false);
-        onDropPerson(Number(event.dataTransfer.getData("text/plain")), team?.id ?? null);
+        if (isAdmin) onDropPerson(Number(event.dataTransfer.getData("text/plain")), team?.id ?? null);
       }}
     >
       <div className="apex-team-head">
@@ -191,7 +200,7 @@ function TeamColumn({ team, people, total, teams, onMove, onLeader, onDropPerson
             </button>
           </form>
         )}
-        {team && name === null ? (
+        {team && name === null && isAdmin ? (
           <div className="apex-admin-actions">
             <button
               type="button"
@@ -219,21 +228,26 @@ function TeamColumn({ team, people, total, teams, onMove, onLeader, onDropPerson
           ))}
         </ul>
       ) : (
-        <p className="apex-drop-hint">{total ? "No match in this team" : "Drop people here"}</p>
+        <p className="apex-drop-hint">
+          {total ? "No match in this team" : isAdmin ? "Drop people here" : "No one yet"}
+        </p>
       )}
     </section>
   );
 }
 
 export default function TeamsTab({ askConfirm }) {
+  const { isAdmin } = useAuth();
   const { addToast } = useToast();
-  const [people, reloadPeople, setPeople] = useList(apexService.getRegistrations, "Could not load the participants.");
-  const [teams, reloadTeams] = useList(apexService.getTeams, "Could not load the teams.");
+  const [people, reloadPeople, setPeople, peopleError] = useList(
+    apexService.getRegistrations,
+    "Could not load the participants.",
+  );
+  const [teams, reloadTeams, , teamsError] = useList(apexService.getTeams, "Could not load the teams.");
   const [newName, setNewName] = useState("");
   const [search, setSearch] = useState("");
-  if (!people || !teams) return <p className="meta-note">Loading...</p>;
-
   const reload = () => Promise.all([reloadPeople(), reloadTeams()]);
+  if (!people || !teams) return <ApexLoading shape="board" error={peopleError || teamsError} onRetry={reload} />;
 
   // The board changes at once; if the server refuses, reloading puts everything back.
   const save = async (person, payload, apply) => {
@@ -298,27 +312,29 @@ export default function TeamsTab({ askConfirm }) {
 
   return (
     <>
-      <AutoTeams waiting={columns[0].total} onFormed={reload} />
+      {isAdmin ? <AutoTeams waiting={columns[0].total} onFormed={reload} /> : null}
       <div className="apex-admin-head">
-        <form
-          className="apex-add-team"
-          onSubmit={async (event) => {
-            event.preventDefault();
-            if (await handleSaveName(null, newName.trim())) setNewName("");
-          }}
-        >
-          <input
-            aria-label="New team name"
-            placeholder="New team name"
-            value={newName}
-            maxLength={80}
-            onChange={(event) => setNewName(event.target.value)}
-            required
-          />
-          <button type="submit" className="btn btn-outline-accent btn-icon">
-            <Plus size={16} /> Add team
-          </button>
-        </form>
+        {isAdmin ? (
+          <form
+            className="apex-add-team"
+            onSubmit={async (event) => {
+              event.preventDefault();
+              if (await handleSaveName(null, newName.trim())) setNewName("");
+            }}
+          >
+            <input
+              aria-label="New team name"
+              placeholder="New team name"
+              value={newName}
+              maxLength={80}
+              onChange={(event) => setNewName(event.target.value)}
+              required
+            />
+            <button type="submit" className="btn btn-outline-accent btn-icon">
+              <Plus size={16} /> Add team
+            </button>
+          </form>
+        ) : null}
         <div>
           <input
             type="search"
@@ -329,9 +345,11 @@ export default function TeamsTab({ askConfirm }) {
           />
         </div>
       </div>
-      <p className="meta-note">
-        Drag people between teams, or use the list on each card. The crown marks the team leader.
-      </p>
+      {isAdmin ? (
+        <p className="meta-note">
+          Drag people between teams, or use the list on each card. The crown marks the team leader.
+        </p>
+      ) : null}
       <div className="apex-board">
         {columns.map((column) => (
           <TeamColumn

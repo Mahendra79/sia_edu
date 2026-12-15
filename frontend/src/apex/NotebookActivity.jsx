@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Copy } from "lucide-react";
 
+import { SkeletonBlock, SkeletonText } from "../components/Skeleton";
+
 /** Turns a notebook into headings, notes and code blocks, in the order they appear. */
 function readNotebook(notebook) {
   return notebook.cells.flatMap((cell) => {
@@ -91,7 +93,11 @@ export default function NotebookActivity({ activity }) {
         {failed ? (
           <p role="alert">Could not load the codes. Reload the page and try again.</p>
         ) : !blocks ? (
-          <p role="status">Loading codes...</p>
+          <div role="status" aria-label="Loading codes">
+            <SkeletonText width="40%" style={{ height: "1.3rem" }} />
+            <SkeletonBlock height="150px" radius="12px" style={{ marginTop: "0.9rem" }} />
+            <SkeletonBlock height="150px" radius="12px" style={{ marginTop: "0.9rem" }} />
+          </div>
         ) : (
           blocks.map((block, index) => {
             if (block.type === "code") {

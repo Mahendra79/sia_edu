@@ -62,10 +62,11 @@ class ApexRegistrationSerializer(serializers.ModelSerializer):
             "mobile",
             "team",
             "is_leader",
+            "is_monitor",
             "created_at",
         )
-        # Teams and leaders are set by the admin, never by the registration form.
-        read_only_fields = ("id", "team", "is_leader", "created_at")
+        # Teams, leaders and monitors are set by the admin, never by the registration form.
+        read_only_fields = ("id", "team", "is_leader", "is_monitor", "created_at")
         extra_kwargs = {"qualification": {"required": True, "allow_blank": False}}
 
     def validate_mobile(self, value):
@@ -88,10 +89,21 @@ class QuestionSerializer(serializers.Serializer):
 
 class ApexQuizAdminSerializer(serializers.ModelSerializer):
     attempt_count = serializers.IntegerField(read_only=True, default=0)
+    question_count = serializers.IntegerField(read_only=True)
 
     class Meta:
         model = ApexQuiz
-        fields = ("id", "title", "date", "duration_minutes", "questions", "is_published", "attempt_count")
+        fields = (
+            "id",
+            "title",
+            "date",
+            "duration_minutes",
+            "questions",
+            "question_count",
+            "is_published",
+            "show_answers",
+            "attempt_count",
+        )
         read_only_fields = ("id",)
 
     def validate_questions(self, value):
@@ -178,6 +190,7 @@ class ApexTeamSerializer(serializers.ModelSerializer):
 class TeamAssignmentSerializer(serializers.Serializer):
     team = serializers.PrimaryKeyRelatedField(queryset=ApexTeam.objects.all(), allow_null=True)
     is_leader = serializers.BooleanField()
+    is_monitor = serializers.BooleanField()
 
 
 class AutoTeamsSerializer(serializers.Serializer):
@@ -228,7 +241,7 @@ class ApexExploreAdminSerializer(serializers.ModelSerializer):
 class ApexChallengeSerializer(serializers.ModelSerializer):
     class Meta:
         model = ApexChallenge
-        fields = ("id", "title", "description", "kind", "duration_minutes", "is_active")
+        fields = ("id", "title", "description", "kind", "duration_minutes", "is_active", "date")
 
     def update(self, instance, validated_data):
         # Results belong to the kind they were played as.

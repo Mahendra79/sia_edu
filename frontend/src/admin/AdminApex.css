@@ -207,7 +207,9 @@
   border: 1px solid var(--border);
   border-radius: 14px;
   background: var(--surface);
-  transition: border-color 0.15s, background-color 0.15s;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
 }
 
 .apex-team.is-over {
@@ -407,4 +409,51 @@
   flex-wrap: wrap;
   align-items: center;
   row-gap: 0.4rem;
+}
+
+/* Waits a moment before showing, so a quick answer does not flash grey shapes. */
+.apex-loading {
+  animation: apex-loading-in 0.2s ease-out 0.15s backwards;
+}
+
+@keyframes apex-loading-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.apex-loading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  padding: 0.95rem 0;
+}
+
+.apex-loading-row > div {
+  flex: 1;
+}
+
+.apex-loading-row > .skeleton-block {
+  flex: none;
+}
+
+.apex-loading-row + .apex-loading-row,
+.apex-loading-cells + .apex-loading-cells {
+  border-top: 1px solid var(--soft-border);
+}
+
+.apex-loading-cells {
+  display: grid;
+  grid-template-columns: 2fr repeat(3, 1fr);
+  gap: 1rem;
+  padding: 1rem 0;
+}
+
+.apex-load-error {
+  display: grid;
+  justify-items: center;
+  gap: 0.9rem;
+  padding: 2rem 1rem;
+  text-align: center;
 }

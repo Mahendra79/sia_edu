@@ -33,6 +33,7 @@ def shared_content() -> SimpleNamespace:
                     date=quiz.date,
                     duration_minutes=quiz.duration_minutes,
                     question_count=quiz.question_count,
+                    show_answers=quiz.show_answers,
                 )
                 for quiz in ApexQuiz.objects.filter(is_published=True)
             ],

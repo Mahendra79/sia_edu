@@ -17,7 +17,8 @@ from rest_framework.views import APIView
 from accounts.permissions import IsActiveAuthenticated, IsAdminUserRole
 from apex.models import ApexActivity, ApexActivityChunk, ApexProgram, ApexQuiz, ApexQuizAttempt, ApexRegistration
 from apex.content import shared_content
-from apex.progress import today as _today
+from apex.permissions import IsAdminOrMonitor
+from apex.progress import explore_day, today as _today
 from apex.serializers import (
     ApexActivityAdminSerializer,
     ApexProgramSerializer,
@@ -67,6 +68,7 @@ def _quiz_card(quiz, attempt, today, is_admin):
         "question_count": quiz.question_count,
         "can_start": quiz.date == today or is_admin,
         "attempt": summary,
+        "show_answers": quiz.show_answers,
     }
 
 
@@ -87,7 +89,8 @@ def _activity_card(activity, request):
 
 
 def _attempt_payload(attempt):
-    """Attempt as the participant sees it. Never includes the correct options."""
+    """Attempt as the participant sees it. The correct options are included only
+    after submitting, and only when the admin shows the answers of this quiz."""
     submitted = attempt.submitted_at is not None
     payload = {
         "id": attempt.id,
@@ -103,6 +106,16 @@ def _attempt_payload(attempt):
             answered=len(attempt.answers),
             time_taken_seconds=attempt.time_taken_seconds,
         )
+        if attempt.quiz.show_answers:
+            payload["review"] = [
+                {
+                    "text": question["text"],
+                    "options": question["options"],
+                    "correct": question["correct"],
+                    "chosen": attempt.answers.get(str(index)),
+                }
+                for index, question in enumerate(attempt.questions)
+            ]
     else:
         payload.update(
             questions=[{"text": q["text"], "options": q["options"]} for q in attempt.questions],
@@ -176,6 +189,9 @@ class PortalView(APIView):
         if program.start_date:
             end = program.end_date or program.start_date
             dates.update(program.start_date + timedelta(days=n) for n in range((end - program.start_date).days + 1))
+        # Dated explores and challenges show under their day, so that day is listed too.
+        dates.update(day for day in map(explore_day, content.explores) if day and day <= today)
+        dates.update(challenge.date for challenge in content.challenges if challenge.date and challenge.date <= today)
         if not dates:
             dates.add(today)
 
@@ -330,11 +346,15 @@ class AdminProgramView(APIView):
 
 
 class AdminQuizzesView(APIView):
-    permission_classes = [IsAdminUserRole]
+    permission_classes = [IsAdminOrMonitor]
 
     def get(self, request):
         quizzes = ApexQuiz.objects.annotate(attempt_count=Count("attempts")).order_by("date", "id")
-        return Response(ApexQuizAdminSerializer(quizzes, many=True).data)
+        rows = ApexQuizAdminSerializer(quizzes, many=True).data
+        if not request.user.is_admin:
+            # A monitor may also take these quizzes, so the questions and answers stay hidden.
+            rows = [{**row, "questions": []} for row in rows]
+        return Response(rows)
 
     def post(self, request):
         serializer = ApexQuizAdminSerializer(data=request.data)
@@ -363,7 +383,7 @@ class AdminQuizDetailView(APIView):
 
 
 class AdminQuizResultsView(APIView):
-    permission_classes = [IsAdminUserRole]
+    permission_classes = [IsAdminOrMonitor]
 
     def get(self, request, quiz_id):
         quiz = get_object_or_404(ApexQuiz, id=quiz_id)
@@ -404,7 +424,7 @@ class AdminAttemptDetailView(APIView):
 
 
 class AdminActivitiesView(APIView):
-    permission_classes = [IsAdminUserRole]
+    permission_classes = [IsAdminOrMonitor]
 
     def get(self, request):
         return Response(ApexActivityAdminSerializer(ApexActivity.objects.all(), many=True).data)

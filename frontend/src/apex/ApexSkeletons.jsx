@@ -1,16 +1,8 @@
-import { useEffect, useState } from "react";
-
 import { SkeletonBlock, SkeletonText } from "../components/Skeleton";
+import { useSlowServer } from "./useSlowServer";
 
-const SLOW_MS = 7000;
-
-// The server sleeps when nobody uses it, and the first visit waits for it to start.
 function SlowNote() {
-  const [isSlow, setIsSlow] = useState(false);
-  useEffect(() => {
-    const timer = window.setTimeout(() => setIsSlow(true), SLOW_MS);
-    return () => window.clearTimeout(timer);
-  }, []);
+  const isSlow = useSlowServer();
   return (
     <p className="ax-slow" role="status">
       {isSlow ? "Starting the server. This can take up to a minute." : <span className="ax-sr">Loading</span>}

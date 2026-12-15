@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Check, Clock, Lock } from "lucide-react";
 
-import { formatClock, formatDateTime, plural } from "./apexUtils";
+import { formatClock, formatDateTime, formatDay, plural } from "./apexUtils";
 import EmptyState from "./EmptyState";
 import ScoreRing from "./ScoreRing";
 
@@ -54,7 +54,7 @@ function ExploreCard({ explore, hasTeam, onOpened }) {
   );
 }
 
-export function ExploreSection({ explores, hasTeam, onOpened }) {
+export function ExploreSection({ explores, hasTeam, onOpened, empty }) {
   const opened = explores.filter((explore) => explore.opened).length;
   return (
     <section className="ax-section">
@@ -81,20 +81,21 @@ export function ExploreSection({ explores, hasTeam, onOpened }) {
           </ul>
         </>
       ) : (
-        <EmptyState title="Nothing to explore yet" text="Pages will appear here once they are assigned to you." />
+        <EmptyState {...empty} />
       )}
     </section>
   );
 }
 
-function ChallengeCard({ challenge }) {
+function ChallengeCard({ challenge, today }) {
   const { attempt } = challenge;
   if (challenge.available === false) {
     return (
       <li className="is-locked">
         <h3>{challenge.title}</h3>
         <span className="ax-explore-state">
-          <Lock size={18} aria-hidden="true" /> Locked
+          <Lock size={18} aria-hidden="true" /> {challenge.date && challenge.date < today ? "Closed" : "Locked"}
+          {challenge.date ? ` · ${formatDay(challenge.date, { day: "numeric", month: "long" })}` : ""}
         </span>
       </li>
     );
@@ -116,11 +117,11 @@ function ChallengeCard({ challenge }) {
         <div className="ax-quiz-facts">
           <strong>{challenge.duration_minutes}</strong> min
           <i aria-hidden="true" />
-          <strong>{challenge.task_count}</strong> targets
+          <strong>{challenge.task_count}</strong> {challenge.kind === "hidden_qubit" ? "cases" : "targets"}
           {attempt?.finished ? (
             <>
               <i aria-hidden="true" />
-              solved in <strong>{formatClock(attempt.time_seconds)}</strong>
+              time <strong>{formatClock(attempt.time_seconds)}</strong>
             </>
           ) : null}
         </div>
@@ -133,18 +134,18 @@ function ChallengeCard({ challenge }) {
   );
 }
 
-export function ChallengesSection({ challenges }) {
+export function ChallengesSection({ challenges, today, empty }) {
   return (
     <section className="ax-section">
       <h2>Challenges</h2>
       {challenges.items.length ? (
         <ul className="ax-challenges">
           {challenges.items.map((challenge) => (
-            <ChallengeCard key={challenge.id} challenge={challenge} />
+            <ChallengeCard key={challenge.id} challenge={challenge} today={today} />
           ))}
         </ul>
       ) : (
-        <EmptyState title="No challenges yet" text="They will appear here once they are added." />
+        <EmptyState {...empty} />
       )}
     </section>
   );

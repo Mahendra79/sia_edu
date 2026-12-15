@@ -149,6 +149,50 @@ function Intro({ quiz, starting, error, onStart }) {
   );
 }
 
+// Sent by the server only when the admin shows the answers of this quiz.
+function Review({ questions }) {
+  return (
+    <div className="ax-review">
+      <h2>Questions and answers</h2>
+      <ol>
+        {questions.map((question, index) => {
+          const isRight = question.chosen === question.correct;
+          const isSkipped = question.chosen === null;
+          return (
+            <li key={index}>
+              <p className={`ax-review-mark ${isRight ? "is-right" : "is-wrong"}`}>
+                Question {index + 1}: {isRight ? "Correct" : isSkipped ? "Not answered" : "Wrong"}
+              </p>
+              <h3>{question.text}</h3>
+              <ul>
+                {question.options.map((option, position) => {
+                  const isCorrect = position === question.correct;
+                  const isChosen = position === question.chosen;
+                  return (
+                    <li key={position} className={isCorrect ? "is-right" : isChosen ? "is-wrong" : ""}>
+                      <b>{LETTERS[position]}</b>
+                      <span>{option}</span>
+                      {isCorrect || isChosen ? (
+                        <em>
+                          {isCorrect && isChosen
+                            ? "Your answer, correct"
+                            : isCorrect
+                              ? "Correct answer"
+                              : "Your answer"}
+                        </em>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
 function Result({ quiz, result }) {
   const ringRef = useRef(null);
   return (
@@ -177,6 +221,7 @@ function Result({ quiz, result }) {
       <Link className="ax-btn ax-btn-flame ax-btn-lg" to={PORTAL_PATH} replace>
         Back to program
       </Link>
+      {result.review ? <Review questions={result.review} /> : null}
     </section>
   );
 }

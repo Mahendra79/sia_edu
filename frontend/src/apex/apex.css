@@ -1476,6 +1476,87 @@ html:has(.ax-stage) {
   font-weight: 700;
 }
 
+.ax-review {
+  width: min(760px, 100%);
+  margin-top: 2rem;
+  text-align: left;
+}
+
+.ax-review h2 {
+  font-size: 1.6rem;
+}
+
+.ax-review ol,
+.ax-review ul {
+  display: grid;
+  gap: 1rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ax-review ul {
+  gap: 0.5rem;
+}
+
+.ax-review ol > li {
+  padding: 1.1rem;
+  border: 2px solid var(--ax-outline);
+  border-radius: 14px;
+  background: var(--ax-card);
+  color: var(--ax-text);
+}
+
+.ax-review h3 {
+  margin-top: 0.3rem;
+  font-size: 1.1rem;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.ax-review-mark {
+  margin: 0;
+  font-weight: 700;
+}
+
+.ax-review-mark.is-right {
+  color: var(--ax-done);
+}
+
+.ax-review-mark.is-wrong {
+  color: var(--ax-danger);
+}
+
+.ax-review ul > li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.7rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--ax-hairline);
+  border-radius: 10px;
+}
+
+.ax-review ul > li.is-right {
+  border-color: var(--ax-done);
+  background: var(--ax-done-tint);
+}
+
+.ax-review ul > li.is-wrong {
+  border-color: var(--ax-danger);
+}
+
+.ax-review ul span {
+  flex: 1;
+  min-width: 55%;
+  overflow-wrap: anywhere;
+}
+
+.ax-review em {
+  font-size: 0.9rem;
+  font-style: normal;
+  font-weight: 700;
+}
+
 @keyframes ax-rise {
   from { opacity: 0; transform: translateY(18px); }
 }

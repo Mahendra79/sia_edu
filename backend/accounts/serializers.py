@@ -70,6 +70,7 @@ class UserValidationMixin:
 
 class UserSerializer(UserValidationMixin, serializers.ModelSerializer):
     is_admin = serializers.BooleanField(read_only=True)
+    is_apex_monitor = serializers.BooleanField(read_only=True)
     needs_email_verification = serializers.SerializerMethodField()
 
     class Meta:
@@ -83,11 +84,12 @@ class UserSerializer(UserValidationMixin, serializers.ModelSerializer):
             "avatar",
             "needs_email_verification",
             "is_admin",
+            "is_apex_monitor",
             "is_active",
             "is_email_verified",
             "created_at",
         )
-        read_only_fields = ("id", "is_admin", "is_active", "is_email_verified", "created_at")
+        read_only_fields = ("id", "is_admin", "is_apex_monitor", "is_active", "is_email_verified", "created_at")
         extra_kwargs = {
             "username": {"validators": []},
             "email": {"validators": []},

@@ -176,7 +176,7 @@ export default function App() {
         <Route
           path="/admin/apex"
           element={
-            <ProtectedRoute adminOnly>
+            <ProtectedRoute adminOnly allowMonitor>
               <AdminApex />
             </ProtectedRoute>
           }

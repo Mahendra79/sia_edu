@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { Download } from "lucide-react";
 
-import { apiMessage, formatClock } from "../apex/apexUtils";
+import { apiMessage, daysBetween, formatClock, formatDay, todayInIndia } from "../apex/apexUtils";
+import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { apexService } from "../services/apexService";
 import { dateTime, exportRows, percentOf, rankBy, useList } from "./apexAdminUtils";
+import ApexLoading from "./ApexLoading";
 
 const GROUPS = [
   { id: "top", label: "Top: 75% and above", test: (percent) => percent >= 75 },
@@ -17,13 +19,48 @@ const SOURCES = [
   { id: "quizzes", label: "Quizzes only", quizzes: true },
   { id: "challenges", label: "Challenges only", challenges: true },
 ];
+const EMPTY_DAY = {
+  score: 0,
+  possible: 0,
+  quizzes_taken: 0,
+  quizzes_total: 0,
+  time_seconds: 0,
+  challenge_solved: 0,
+  challenge_possible: 0,
+  challenge_time_seconds: 0,
+};
+
+// Every program day up to today, plus any other day that has a quiz or a played challenge.
+function daysToShow(program, people) {
+  const today = todayInIndia();
+  const { start_date: start, end_date: end } = program;
+  const inProgram = (date) => Boolean(start) && date >= start && date <= (end || start);
+  const dates = new Set(people.flatMap((person) => Object.keys(person.days)));
+  const last = start ? daysBetween(start, end && end < today ? end : today) : -1;
+  for (let offset = 0; offset <= last; offset += 1) {
+    const date = new Date(Date.parse(start) + offset * 86400000).toISOString().slice(0, 10);
+    if (inProgram(date)) dates.add(date);
+  }
+  return [...dates].sort().map((date) => ({
+    date,
+    label: `${inProgram(date) ? `Day ${daysBetween(start, date) + 1}` : "Extra day"}: ${formatDay(date, {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+    })}`,
+  }));
+}
+
 const sum = (rows, key) => rows.reduce((total, row) => total + row[key], 0);
 
 function RegistrationSwitch() {
   const { addToast } = useToast();
-  const [program, , setProgram] = useList(apexService.getProgram, "Could not load the registration status.");
+  const [program, reload, setProgram, error] = useList(
+    apexService.getProgram,
+    "Could not load the registration status.",
+  );
   const [saving, setSaving] = useState(false);
-  if (!program) return null;
+  if (!program) return <ApexLoading shape="switch" panel error={error} onRetry={reload} />;
   const open = program.registration_open;
 
   const handleToggle = async () => {
@@ -69,13 +106,17 @@ function RegistrationSwitch() {
 }
 
 export function RegistrationsTab({ askConfirm }) {
+  const { isAdmin } = useAuth();
   const { addToast } = useToast();
-  const [rows, reload] = useList(apexService.getRegistrations, "Could not load the registrations.");
-  const [teams] = useList(apexService.getTeams, "Could not load the teams.");
+  const [rows, reload, , rowsError] = useList(apexService.getRegistrations, "Could not load the registrations.");
+  const [teams, reloadTeams, , teamsError] = useList(apexService.getTeams, "Could not load the teams.");
   const [search, setSearch] = useState("");
   const [organization, setOrganization] = useState("");
   const [team, setTeam] = useState("");
-  if (!rows || !teams) return <p className="meta-note">Loading...</p>;
+  if (!rows || !teams) {
+    const retry = () => Promise.all([reload(), reloadTeams()]);
+    return <ApexLoading shape="table" panel error={rowsError || teamsError} onRetry={retry} />;
+  }
 
   const teamName = (id) => teams.find((item) => item.id === id)?.name || "";
   const isKsv = (row) => row.organization.trim().toLowerCase() === "ksv";
@@ -99,6 +140,20 @@ export function RegistrationsTab({ askConfirm }) {
     }
     reload();
   };
+
+  const handleMonitor = (row) =>
+    askConfirm({
+      title: row.is_monitor ? `Stop ${row.full_name} from monitoring?` : `Make ${row.full_name} a monitor?`,
+      message: row.is_monitor
+        ? "They will no longer see the Apex Monitor page. They stay registered."
+        : "They can see the teams, quizzes, content, results and performance of everyone in Apex Quantum. They can't change anything, and they can't see contact details, quiz questions or other admin pages.",
+      confirmText: row.is_monitor ? "Remove monitor" : "Make monitor",
+      action: async () => {
+        await apexService.updateRegistration(row.id, { is_monitor: !row.is_monitor });
+        addToast({ type: "success", message: row.is_monitor ? "Monitor removed." : "Monitor added." });
+        reload();
+      },
+    });
 
   const handleExport = () =>
     exportRows(
@@ -138,22 +193,24 @@ export function RegistrationsTab({ askConfirm }) {
 
   return (
     <>
-      <RegistrationSwitch />
+      {isAdmin ? <RegistrationSwitch /> : null}
       <section className="panel-card">
         <div className="apex-admin-head">
           <h2>
             {shown.length === rows.length ? `${rows.length} registered` : `${shown.length} of ${rows.length} shown`}
           </h2>
-          <button type="button" className="btn btn-muted btn-icon" onClick={handleExport} disabled={!shown.length}>
-            <Download size={16} /> Export CSV
-          </button>
+          {isAdmin ? (
+            <button type="button" className="btn btn-muted btn-icon" onClick={handleExport} disabled={!shown.length}>
+              <Download size={16} /> Export CSV
+            </button>
+          ) : null}
         </div>
         {rows.length ? (
           <>
             <div className="apex-admin-filters">
               <input
                 type="search"
-                placeholder="Search name, contact, designation"
+                placeholder={isAdmin ? "Search name, contact, designation" : "Search name, designation"}
                 aria-label="Search registrations"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
@@ -185,10 +242,10 @@ export function RegistrationsTab({ askConfirm }) {
                     <th>Designation</th>
                     <th>Qualification</th>
                     <th>Organization</th>
-                    <th>Contact</th>
+                    {isAdmin ? <th>Contact</th> : null}
                     <th>Team</th>
                     <th>Registered</th>
-                    <th aria-label="Actions" />
+                    {isAdmin ? <th aria-label="Actions" /> : null}
                   </tr>
                 </thead>
                 <tbody>
@@ -197,35 +254,49 @@ export function RegistrationsTab({ askConfirm }) {
                       <td>
                         <strong>{row.full_name}</strong>
                         {row.is_leader ? <span className="apex-admin-state is-live">Leader</span> : null}
+                        {row.is_monitor ? <span className="apex-admin-state is-live">Monitor</span> : null}
                       </td>
                       <td>{row.designation}</td>
                       <td>{row.qualification}</td>
                       <td>{row.organization}</td>
+                      {isAdmin ? (
+                        <td>
+                          {row.email}
+                          {row.email && row.mobile ? <br /> : null}
+                          {row.mobile}
+                        </td>
+                      ) : null}
                       <td>
-                        {row.email}
-                        {row.email && row.mobile ? <br /> : null}
-                        {row.mobile}
-                      </td>
-                      <td>
-                        <select
-                          aria-label={`Team for ${row.full_name}`}
-                          value={row.team || ""}
-                          onChange={(event) => handleTeam(row, event.target.value)}
-                        >
-                          <option value="">Not in a team</option>
-                          {teams.map((item) => (
-                            <option key={item.id} value={item.id}>
-                              {item.name}
-                            </option>
-                          ))}
-                        </select>
+                        {isAdmin ? (
+                          <select
+                            aria-label={`Team for ${row.full_name}`}
+                            value={row.team || ""}
+                            onChange={(event) => handleTeam(row, event.target.value)}
+                          >
+                            <option value="">Not in a team</option>
+                            {teams.map((item) => (
+                              <option key={item.id} value={item.id}>
+                                {item.name}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          teamName(row.team) || "Not in a team"
+                        )}
                       </td>
                       <td>{dateTime(row.created_at)}</td>
-                      <td>
-                        <button type="button" className="btn btn-muted" onClick={() => handleDelete(row)}>
-                          Remove
-                        </button>
-                      </td>
+                      {isAdmin ? (
+                        <td>
+                          <div className="apex-admin-actions">
+                            <button type="button" className="btn btn-muted" onClick={() => handleMonitor(row)}>
+                              {row.is_monitor ? "Remove monitor" : "Make monitor"}
+                            </button>
+                            <button type="button" className="btn btn-muted" onClick={() => handleDelete(row)}>
+                              Remove
+                            </button>
+                          </div>
+                        </td>
+                      ) : null}
                     </tr>
                   ))}
                 </tbody>
@@ -242,16 +313,23 @@ export function RegistrationsTab({ askConfirm }) {
 }
 
 export function PerformanceTab() {
-  const [people] = useList(apexService.getRegistrations, "Could not load the results.");
-  const [teams] = useList(apexService.getTeams, "Could not load the teams.");
+  const [people, reloadPeople, , peopleError] = useList(apexService.getRegistrations, "Could not load the results.");
+  const [teams, reloadTeams, , teamsError] = useList(apexService.getTeams, "Could not load the teams.");
+  const [program, reloadProgram, , programError] = useList(apexService.getProgram, "Could not load the program days.");
   const [view, setView] = useState("teams");
+  const [day, setDay] = useState("");
   const [sourceId, setSourceId] = useState("all");
-  if (!people || !teams) return <p className="meta-note">Loading...</p>;
+  if (!people || !teams || !program) {
+    const retry = () => Promise.all([reloadPeople(), reloadTeams(), reloadProgram()]);
+    return <ApexLoading shape="table" panel error={peopleError || teamsError || programError} onRetry={retry} />;
+  }
 
   const teamName = (id) => teams.find((item) => item.id === id)?.name || "";
   const isTeams = view === "teams";
   const source = SOURCES.find((item) => item.id === sourceId);
-  const rated = people.map((person) => ({
+  const days = daysToShow(program, people);
+  const counted = day ? people.map((person) => ({ ...person, ...EMPTY_DAY, ...person.days[day] })) : people;
+  const rated = counted.map((person) => ({
     ...person,
     points: (source.quizzes ? person.score : 0) + (source.challenges ? person.challenge_solved : 0),
     out_of: (source.quizzes ? person.possible : 0) + (source.challenges ? person.challenge_possible : 0),
@@ -295,7 +373,7 @@ export function PerformanceTab() {
 
   const handleExport = () =>
     exportRows(
-      `apex-${view}-performance.csv`,
+      `apex-${view}-performance${day ? `-${day}` : ""}.csv`,
       [
         { key: "rank", label: "Rank" },
         { key: "name", label: isTeams ? "Team" : "Name" },
@@ -307,8 +385,13 @@ export function PerformanceTab() {
         { key: "quizzes_total", label: "Quizzes held" },
         { key: "challenge_solved", label: "Challenge targets solved" },
         { key: "challenge_possible", label: "Challenge targets held" },
-        { key: "explores_opened", label: "Explores opened" },
-        { key: "explores_total", label: "Explores assigned" },
+        // Explore pages do not belong to a day.
+        ...(day
+          ? []
+          : [
+              { key: "explores_opened", label: "Explores opened" },
+              { key: "explores_total", label: "Explores assigned" },
+            ]),
       ],
       ranked.map((row) => ({
         ...row,
@@ -339,6 +422,14 @@ export function PerformanceTab() {
         </button>
       </div>
       <div className="apex-admin-filters">
+        <select aria-label="Day" value={day} onChange={(event) => setDay(event.target.value)}>
+          <option value="">All days</option>
+          {days.map((item) => (
+            <option key={item.date} value={item.date}>
+              {item.label}
+            </option>
+          ))}
+        </select>
         <select aria-label="Count results from" value={sourceId} onChange={(event) => setSourceId(event.target.value)}>
           {SOURCES.map((item) => (
             <option key={item.id} value={item.id}>
@@ -348,12 +439,15 @@ export function PerformanceTab() {
         </select>
       </div>
       {!hasResults ? (
-        <p className="meta-note">Rankings appear here after the first result.</p>
+        <p className="meta-note">{day ? "No results on this day." : "Rankings appear here after the first result."}</p>
       ) : !ranked.length ? (
         <p className="meta-note">No teams have members yet. Form them in the Teams tab.</p>
       ) : (
         <>
-          <p className="meta-note">Ranked by score, then by less time. A missed quiz or challenge counts as zero.</p>
+          <p className="meta-note">
+            Ranked by score, then by less time. A missed quiz or challenge counts as zero.
+            {day ? " A challenge counts on the day the person played it." : ""}
+          </p>
           {GROUPS.map((group) => {
             const rows = ranked.filter((row) => group.test(row.percent));
             if (!rows.length) return null;
@@ -370,7 +464,7 @@ export function PerformanceTab() {
                       <th>{timeLabel}</th>
                       <th>Quizzes taken</th>
                       <th>Targets solved</th>
-                      <th>Explores opened</th>
+                      {day ? null : <th>Explores opened</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -396,9 +490,11 @@ export function PerformanceTab() {
                         <td>
                           {row.challenge_solved} of {row.challenge_possible}
                         </td>
-                        <td>
-                          {row.explores_opened} of {row.explores_total}
-                        </td>
+                        {day ? null : (
+                          <td>
+                            {row.explores_opened} of {row.explores_total}
+                          </td>
+                        )}
                       </tr>
                     ))}
                   </tbody>

@@ -39,7 +39,7 @@ export const apexService = {
     return api.patch("/apex/admin/program/", payload);
   },
   getRegistrations() {
-    return api.get("/apex/admin/registrations/");
+    return api.get("/apex/admin/registrations/", { timeout: WAKE_TIMEOUT_MS });
   },
   deleteRegistration(id) {
     return api.delete(`/apex/admin/registrations/${id}/`);
@@ -48,7 +48,7 @@ export const apexService = {
     return api.patch(`/apex/admin/registrations/${id}/`, payload);
   },
   getTeams() {
-    return api.get("/apex/admin/teams/");
+    return api.get("/apex/admin/teams/", { timeout: WAKE_TIMEOUT_MS });
   },
   saveTeam(id, payload) {
     return id ? api.patch(`/apex/admin/teams/${id}/`, payload) : api.post("/apex/admin/teams/", payload);
@@ -60,7 +60,7 @@ export const apexService = {
     return api.post("/apex/admin/teams/auto/", payload);
   },
   getExplores() {
-    return api.get("/apex/admin/explores/");
+    return api.get("/apex/admin/explores/", { timeout: WAKE_TIMEOUT_MS });
   },
   createExplore(formData) {
     return api.post("/apex/admin/explores/", formData, { timeout: UPLOAD_TIMEOUT_MS });
@@ -72,13 +72,13 @@ export const apexService = {
     return api.delete(`/apex/admin/explores/${id}/`);
   },
   getChallenges() {
-    return api.get("/apex/admin/challenges/");
+    return api.get("/apex/admin/challenges/", { timeout: WAKE_TIMEOUT_MS });
   },
   saveChallenge(id, payload) {
     return id ? api.patch(`/apex/admin/challenges/${id}/`, payload) : api.post("/apex/admin/challenges/", payload);
   },
   getChallengeResults(id) {
-    return api.get(`/apex/admin/challenges/${id}/results/`);
+    return api.get(`/apex/admin/challenges/${id}/results/`, { timeout: WAKE_TIMEOUT_MS });
   },
   resetChallengeAttempt(id) {
     return api.delete(`/apex/admin/challenge-attempts/${id}/`);
@@ -87,7 +87,7 @@ export const apexService = {
     return api.delete(`/apex/admin/challenges/${id}/`);
   },
   getAdminQuizzes() {
-    return api.get("/apex/admin/quizzes/");
+    return api.get("/apex/admin/quizzes/", { timeout: WAKE_TIMEOUT_MS });
   },
   saveQuiz(id, payload) {
     return id ? api.patch(`/apex/admin/quizzes/${id}/`, payload) : api.post("/apex/admin/quizzes/", payload);
@@ -96,13 +96,13 @@ export const apexService = {
     return api.delete(`/apex/admin/quizzes/${id}/`);
   },
   getQuizResults(id) {
-    return api.get(`/apex/admin/quizzes/${id}/results/`);
+    return api.get(`/apex/admin/quizzes/${id}/results/`, { timeout: WAKE_TIMEOUT_MS });
   },
   resetAttempt(id) {
     return api.delete(`/apex/admin/attempts/${id}/`);
   },
   getAdminActivities() {
-    return api.get("/apex/admin/activities/");
+    return api.get("/apex/admin/activities/", { timeout: WAKE_TIMEOUT_MS });
   },
   createActivity(formData, onUploadProgress) {
     return api.post("/apex/admin/activities/", formData, { timeout: UPLOAD_TIMEOUT_MS, onUploadProgress });

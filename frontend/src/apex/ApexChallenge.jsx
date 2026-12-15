@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { Contrast } from "lucide-react";
 
@@ -12,6 +12,7 @@ import { withNext } from "../utils/nextPath";
 import { apiMessage, formatClock } from "./apexUtils";
 import { StageSkeleton } from "./ApexSkeletons";
 import BlochSphere from "./BlochSphere";
+import HiddenQubitFrame from "./HiddenQubitFrame";
 import { applyGates, describe, GATES, isSameState } from "./qubit";
 import "./challenge.css";
 
@@ -368,7 +369,7 @@ export default function ApexChallenge() {
     }));
   }, [finished, challengeId, userId]);
 
-  const setAttempt = (attempt) => setPage((prev) => ({ ...prev, attempt }));
+  const setAttempt = useCallback((attempt) => setPage((prev) => ({ ...prev, attempt })), []);
 
   const handleStart = async () => {
     setStarting(true);
@@ -385,6 +386,11 @@ export default function ApexChallenge() {
 
   if (!authLoading && !isAuthenticated) {
     return <Navigate to={withNext("/login", `/apex-quantum/challenge/${challengeId}`)} replace />;
+  }
+
+  // The Hidden Qubit keeps its own page and look, shown full screen.
+  if (page?.challenge.kind === "hidden_qubit") {
+    return <HiddenQubitFrame challengeId={challengeId} userName={user?.name} onFinished={setAttempt} />;
   }
 
   let content;

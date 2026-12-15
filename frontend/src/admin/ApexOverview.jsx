@@ -1,35 +1,34 @@
 import { CircleCheck, CircleDashed } from "lucide-react";
 
 import { plural } from "../apex/apexUtils";
+import { useAuth } from "../context/AuthContext";
 import { apexService } from "../services/apexService";
+import { setCached } from "../utils/sessionCache";
 import { shortDate, useList } from "./apexAdminUtils";
+import ApexLoading from "./ApexLoading";
 
+const PARTS = {
+  program: apexService.getProgram,
+  people: apexService.getRegistrations,
+  teams: apexService.getTeams,
+  quizzes: apexService.getAdminQuizzes,
+  activities: apexService.getAdminActivities,
+  explores: apexService.getExplores,
+  challenges: apexService.getChallenges,
+};
+
+// Each answer is also kept for its own tab, so the tabs open at once afterwards.
 const loadAll = async () => {
-  const [program, people, teams, quizzes, activities, explores, challenges] = await Promise.all([
-    apexService.getProgram(),
-    apexService.getRegistrations(),
-    apexService.getTeams(),
-    apexService.getAdminQuizzes(),
-    apexService.getAdminActivities(),
-    apexService.getExplores(),
-    apexService.getChallenges(),
-  ]);
-  return {
-    data: {
-      program: program.data,
-      people: people.data,
-      teams: teams.data,
-      quizzes: quizzes.data,
-      activities: activities.data,
-      explores: explores.data,
-      challenges: challenges.data,
-    },
-  };
+  const parts = await Promise.all(
+    Object.entries(PARTS).map(async ([name, request]) => [name, setCached(request, (await request()).data)]),
+  );
+  return { data: Object.fromEntries(parts) };
 };
 
 export default function OverviewTab({ onOpen }) {
-  const [data] = useList(loadAll, "Could not load the overview.");
-  if (!data) return <p className="meta-note">Loading...</p>;
+  const { isAdmin } = useAuth();
+  const [data, reload, , error] = useList(loadAll, "Could not load the overview.");
+  if (!data) return <ApexLoading panel error={error} onRetry={reload} />;
 
   const { program, people, teams, quizzes, activities, explores, challenges } = data;
   const teamless = people.filter((person) => !person.team).length;
@@ -127,13 +126,15 @@ export default function OverviewTab({ onOpen }) {
                 <strong>{step.title}</strong>
                 <p className="meta-note">{step.text}</p>
               </div>
-              <button
-                type="button"
-                className={`btn ${step.done ? "btn-muted" : "btn-primary"}`}
-                onClick={() => onOpen(step.tab)}
-              >
-                {step.action}
-              </button>
+              {isAdmin || step.tab !== "program" ? (
+                <button
+                  type="button"
+                  className={`btn ${step.done ? "btn-muted" : "btn-primary"}`}
+                  onClick={() => onOpen(step.tab)}
+                >
+                  {step.action}
+                </button>
+              ) : null}
             </li>
           );
         })}

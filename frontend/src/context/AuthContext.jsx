@@ -111,6 +111,8 @@ export function AuthProvider({ children }) {
       loading,
       isAuthenticated: Boolean(user),
       isAdmin: Boolean(user?.is_admin),
+      // Can look at the Apex Quantum admin page, and nothing else in the admin panel.
+      isApexMonitor: Boolean(user?.is_apex_monitor) && !user?.is_admin,
       login,
       signup,
       logout,

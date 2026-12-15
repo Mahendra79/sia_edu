@@ -37,7 +37,14 @@ function QuizCard({ quiz }) {
           <strong>{quiz.question_count}</strong> {quiz.question_count === 1 ? "question" : "questions"}
         </p>
         {attempt?.submitted ? (
-          <p className="ax-muted">You have completed this quiz.</p>
+          <>
+            <p className="ax-muted">You have completed this quiz.</p>
+            {quiz.show_answers ? (
+              <Link className="ax-btn ax-btn-ink" to={path}>
+                View answers
+              </Link>
+            ) : null}
+          </>
         ) : attempt ? (
           <Link className="ax-btn ax-btn-flame ax-btn-lg" to={path}>
             Resume quiz
@@ -81,7 +88,7 @@ function ActivityRow({ activity }) {
 
 export default function ApexPortal() {
   useDocumentMeta({ title: "My program | Apex Quantum", path: "/apex-quantum/portal" });
-  const { isAuthenticated, isAdmin, loading: authLoading, user } = useAuth();
+  const { isAuthenticated, isAdmin, isApexMonitor, loading: authLoading, user } = useAuth();
   const userId = user?.id;
   const [portal, setPortal] = useState(() => readApexCache("portal", userId));
   const [error, setError] = useState("");
@@ -175,7 +182,16 @@ export default function ApexPortal() {
     { id: "activity", label: "Activity", count: selected.activities.length },
   ];
 
-  const { explores, challenges, team, role } = portal;
+  const { team, role } = portal;
+  // Explore pages and challenges with a date belong to that day; those without one show on every day.
+  const onSelectedDay = (item) => !item.date || item.date === selectedDate;
+  const explores = portal.explores.filter(onSelectedDay);
+  const challengeItems = portal.challenges.items.filter(onSelectedDay);
+  const challenges = { items: challengeItems, unlocked: challengeItems.some((item) => item.available) };
+  const emptyDay = (what) =>
+    isFuture
+      ? { title: "This day has not started", text: opensOn }
+      : { title: `No ${what} on this day`, text: `Pick another day to see its ${what}.` };
   const openedCount = explores.filter((explore) => explore.opened).length;
   const sections = [
     { id: "program", label: "Daily program", note: plural(days.length, "day") },
@@ -185,7 +201,11 @@ export default function ApexPortal() {
       note: explores.length ? `${openedCount} of ${explores.length} read` : "Nothing yet",
       done: explores.length > 0 && openedCount === explores.length,
     },
-    { id: "challenges", label: "Challenges", note: challenges.unlocked ? "Unlocked" : "Locked" },
+    {
+      id: "challenges",
+      label: "Challenges",
+      note: challenges.items.length ? (challenges.unlocked ? "Unlocked" : "Locked") : "Nothing yet",
+    },
     { id: "team", label: "My team", note: team ? team.name : "Not formed yet" },
   ];
 
@@ -209,9 +229,9 @@ export default function ApexPortal() {
               <span>{programStatus({ ...program, today })}</span>
             </p>
             {role === "leader" ? <p className="ax-role">Team leader, {team.name}</p> : null}
-            {isAdmin ? (
+            {isAdmin || isApexMonitor ? (
               <Link className="ax-btn ax-btn-line ax-banner-admin" to="/admin/apex">
-                Back to admin panel
+                {isAdmin ? "Back to admin panel" : "Open monitor page"}
               </Link>
             ) : null}
           </div>
@@ -235,32 +255,43 @@ export default function ApexPortal() {
           ))}
         </nav>
 
-        {section === "explore" ? <ExploreSection explores={explores} hasTeam={Boolean(team)} onOpened={load} /> : null}
-        {section === "challenges" ? <ChallengesSection challenges={challenges} /> : null}
+        {section !== "team" ? (
+          <nav aria-label="Program days">
+            <ol className="ax-days">
+              {days.map((day) => (
+                <li key={day.date}>
+                  <button
+                    type="button"
+                    ref={day.date === selectedDate ? selectedRef : null}
+                    className={`ax-day ${day.date === today ? "is-today" : ""} ${day.date > today ? "is-future" : ""}`.trim()}
+                    aria-current={day.date === selectedDate ? "date" : undefined}
+                    onClick={() => setPickedDate(day.date)}
+                  >
+                    <span>{day.date === today ? "Today" : formatDay(day.date, { weekday: "short" })}</span>
+                    <strong>{formatDay(day.date, { day: "numeric" })}</strong>
+                    <span>{formatDay(day.date, { month: "short" })}</span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        ) : null}
+
+        {section === "explore" ? (
+          <ExploreSection
+            explores={explores}
+            hasTeam={Boolean(team)}
+            onOpened={load}
+            empty={emptyDay("explore pages")}
+          />
+        ) : null}
+        {section === "challenges" ? (
+          <ChallengesSection challenges={challenges} today={today} empty={emptyDay("challenges")} />
+        ) : null}
         {section === "team" ? <TeamSection team={team} /> : null}
 
         {section === "program" ? (
           <>
-            <nav aria-label="Program days">
-              <ol className="ax-days">
-                {days.map((day) => (
-                  <li key={day.date}>
-                    <button
-                      type="button"
-                      ref={day.date === selectedDate ? selectedRef : null}
-                      className={`ax-day ${day.date === today ? "is-today" : ""} ${day.date > today ? "is-future" : ""}`.trim()}
-                      aria-current={day.date === selectedDate ? "date" : undefined}
-                      onClick={() => setPickedDate(day.date)}
-                    >
-                      <span>{day.date === today ? "Today" : formatDay(day.date, { weekday: "short" })}</span>
-                      <strong>{formatDay(day.date, { day: "numeric" })}</strong>
-                      <span>{formatDay(day.date, { month: "short" })}</span>
-                    </button>
-                  </li>
-                ))}
-              </ol>
-            </nav>
-
             <section className="ax-day-panel">
               <div className="ax-day-head">
                 <h2>{dayLabel(selectedDate)}</h2>

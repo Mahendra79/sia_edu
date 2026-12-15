@@ -1,10 +1,12 @@
 import { useCallback, useState } from "react";
 import { Download, ExternalLink, Plus } from "lucide-react";
 
-import { apiMessage, formatClock } from "../apex/apexUtils";
+import { apiMessage, formatClock, formatDay } from "../apex/apexUtils";
+import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { apexService } from "../services/apexService";
 import { dateTime, exportRows, fromIndiaInput, toIndiaInput, useList } from "./apexAdminUtils";
+import ApexLoading from "./ApexLoading";
 
 function ExploreForm({ explore, teams, onSaved, onCancel }) {
   const { addToast } = useToast();
@@ -150,11 +152,15 @@ function ExploreForm({ explore, teams, onSaved, onCancel }) {
 }
 
 export function ExploresTab({ askConfirm }) {
+  const { isAdmin } = useAuth();
   const { addToast } = useToast();
-  const [explores, reload] = useList(apexService.getExplores, "Could not load the explore pages.");
-  const [teams] = useList(apexService.getTeams, "Could not load the teams.");
+  const [explores, reload, , exploresError] = useList(apexService.getExplores, "Could not load the explore pages.");
+  const [teams, reloadTeams, , teamsError] = useList(apexService.getTeams, "Could not load the teams.");
   const [editing, setEditing] = useState(null);
-  if (!explores || !teams) return <p className="meta-note">Loading...</p>;
+  if (!explores || !teams) {
+    const retry = () => Promise.all([reload(), reloadTeams()]);
+    return <ApexLoading panel error={exploresError || teamsError} onRetry={retry} />;
+  }
 
   if (editing) {
     return (
@@ -194,9 +200,11 @@ export function ExploresTab({ askConfirm }) {
     <section className="panel-card">
       <div className="apex-admin-head">
         <h2>Explore pages</h2>
-        <button type="button" className="btn btn-primary btn-icon" onClick={() => setEditing({})}>
-          <Plus size={16} /> New explore page
-        </button>
+        {isAdmin ? (
+          <button type="button" className="btn btn-primary btn-icon" onClick={() => setEditing({})}>
+            <Plus size={16} /> New explore page
+          </button>
+        ) : null}
       </div>
       {explores.length ? (
         <ul className="apex-admin-list">
@@ -210,17 +218,19 @@ export function ExploresTab({ askConfirm }) {
                   {explore.file_name || explore.link}
                 </p>
               </div>
-              <div className="apex-admin-actions">
-                <a className="btn btn-muted btn-icon" href={explore.url} target="_blank" rel="noopener noreferrer">
-                  <ExternalLink size={16} /> View
-                </a>
-                <button type="button" className="btn btn-muted" onClick={() => setEditing({ explore })}>
-                  Edit
-                </button>
-                <button type="button" className="btn btn-danger" onClick={() => handleDelete(explore)}>
-                  Delete
-                </button>
-              </div>
+              {isAdmin ? (
+                <div className="apex-admin-actions">
+                  <a className="btn btn-muted btn-icon" href={explore.url} target="_blank" rel="noopener noreferrer">
+                    <ExternalLink size={16} /> View
+                  </a>
+                  <button type="button" className="btn btn-muted" onClick={() => setEditing({ explore })}>
+                    Edit
+                  </button>
+                  <button type="button" className="btn btn-danger" onClick={() => handleDelete(explore)}>
+                    Delete
+                  </button>
+                </div>
+              ) : null}
             </li>
           ))}
         </ul>
@@ -231,14 +241,27 @@ export function ExploresTab({ askConfirm }) {
   );
 }
 
-// Same values as ApexChallenge.KIND_CHOICES on the server.
+// Same values as ApexChallenge.KIND_CHOICES on the server. Results list the tasks by
+// difficulty, since everyone plays them in a different order.
 const PLAYABLE = "qubit_target";
-const CHALLENGE_KINDS = [
-  { id: PLAYABLE, label: "Target the qubit state (7 targets, timed)" },
-  { id: "text", label: "Text only" },
-];
-// Results list the targets by difficulty, since everyone plays them in a different order.
-const TARGET_LABELS = ["Easy 1", "Easy 2", "Easy 3", "Hard 1", "Hard 2", "Hard 3", "Hard 4"];
+const GAMES = {
+  [PLAYABLE]: {
+    label: "Target the qubit state (7 targets, timed)",
+    unit: "targets",
+    columns: ["Easy 1", "Easy 2", "Easy 3", "Hard 1", "Hard 2", "Hard 3", "Hard 4"],
+  },
+  hidden_qubit: {
+    label: "The hidden qubit (10 cases, timed)",
+    unit: "cases",
+    columns: ["Poles", "Sign", "Quarter turn", "Four suspects", "Tilt", "Mixture", "Phase flips", "Angles", "Noise", "BB84"],
+  },
+};
+const CHALLENGE_KINDS = [...Object.entries(GAMES).map(([id, game]) => ({ id, label: game.label })), { id: "text", label: "Text only" }];
+const isPlayable = (kind) => kind in GAMES;
+
+// Partly solved tasks keep their points, such as 0.5 for a right second try.
+const taskCell = (task) =>
+  task.solved ? `${formatClock(task.seconds)}${task.points < 1 ? ` (${task.points} point)` : ""}` : "Not complete";
 
 function ChallengeForm({ challenge, onSaved, onCancel }) {
   const { addToast } = useToast();
@@ -248,6 +271,7 @@ function ChallengeForm({ challenge, onSaved, onCancel }) {
     kind: challenge?.kind || PLAYABLE,
     duration_minutes: challenge?.duration_minutes || 15,
     is_active: challenge?.is_active || false,
+    date: challenge?.date || "",
   });
   const [saving, setSaving] = useState(false);
   const update = (field) => (event) => setForm((prev) => ({ ...prev, [field]: event.target.value }));
@@ -256,7 +280,7 @@ function ChallengeForm({ challenge, onSaved, onCancel }) {
     event.preventDefault();
     setSaving(true);
     try {
-      await apexService.saveChallenge(challenge?.id, form);
+      await apexService.saveChallenge(challenge?.id, { ...form, date: form.date || null });
       addToast({ type: "success", message: challenge ? "Challenge updated." : "Challenge added." });
       onSaved();
     } catch (error) {
@@ -281,7 +305,11 @@ function ChallengeForm({ challenge, onSaved, onCancel }) {
             </select>
           </label>
         )}
-        {form.kind === PLAYABLE ? (
+        <label>
+          Day (optional: locked before this date)
+          <input type="date" value={form.date} onChange={update("date")} />
+        </label>
+        {isPlayable(form.kind) ? (
           <label>
             Total time (minutes)
             <input
@@ -324,9 +352,11 @@ function ChallengeForm({ challenge, onSaved, onCancel }) {
 }
 
 function ChallengeResults({ challenge, askConfirm, onClose }) {
+  const { columns } = GAMES[challenge.kind];
+  const { isAdmin } = useAuth();
   const { addToast } = useToast();
   const request = useCallback(() => apexService.getChallengeResults(challenge.id), [challenge.id]);
-  const [rows, reload] = useList(request, "Could not load the results.");
+  const [rows, reload, , error] = useList(request, "Could not load the results.", `challenge-results-${challenge.id}`);
 
   const handleExport = () =>
     exportRows(
@@ -336,10 +366,10 @@ function ChallengeResults({ challenge, askConfirm, onClose }) {
         { key: "full_name", label: "Full name" },
         { key: "team", label: "Team" },
         { key: "organization", label: "Organization" },
-        { key: "solved", label: "Solved" },
+        { key: "solved", label: "Score" },
         { key: "total", label: "Out of" },
-        { key: "time", label: "Time on solved targets" },
-        ...TARGET_LABELS.map((label) => ({ key: label, label })),
+        { key: "time", label: "Time on solved tasks" },
+        ...columns.map((label) => ({ key: label, label })),
         { key: "status", label: "Status" },
       ],
       rows.map((row, index) => ({
@@ -348,10 +378,7 @@ function ChallengeResults({ challenge, askConfirm, onClose }) {
         time: formatClock(row.time_seconds),
         status: row.finished ? "Finished" : "Playing now",
         ...Object.fromEntries(
-          row.tasks.map((task, position) => [
-            TARGET_LABELS[position],
-            task.solved ? formatClock(task.seconds) : "Not complete",
-          ]),
+          row.tasks.map((task, position) => [columns[position], taskCell(task)]),
         ),
       })),
     );
@@ -385,11 +412,11 @@ function ChallengeResults({ challenge, askConfirm, onClose }) {
         </div>
       </div>
       {!rows ? (
-        <p className="meta-note">Loading...</p>
+        <ApexLoading shape="table" error={error} onRetry={reload} />
       ) : rows.length ? (
         <>
           <p className="meta-note">
-            Ranked by targets solved, then by less time. The time adds up solved targets only.
+            Ranked by score, then by less time. The time adds up solved {GAMES[challenge.kind].unit} only.
           </p>
           <div className="apex-admin-table">
             <table>
@@ -399,7 +426,7 @@ function ChallengeResults({ challenge, askConfirm, onClose }) {
                   <th>Name</th>
                   <th>Score</th>
                   <th>Time</th>
-                  {TARGET_LABELS.map((label) => (
+                  {columns.map((label) => (
                     <th key={label}>{label}</th>
                   ))}
                   <th aria-label="Actions" />
@@ -423,16 +450,18 @@ function ChallengeResults({ challenge, askConfirm, onClose }) {
                     {row.tasks.map((task, position) => (
                       <td key={position}>
                         {task.solved ? (
-                          <span className="apex-solved">{formatClock(task.seconds)}</span>
+                          <span className="apex-solved">{taskCell(task)}</span>
                         ) : (
                           <span className="meta-note">Not complete</span>
                         )}
                       </td>
                     ))}
                     <td>
-                      <button type="button" className="btn btn-muted" onClick={() => handleReset(row)}>
-                        Allow retake
-                      </button>
+                      {isAdmin ? (
+                        <button type="button" className="btn btn-muted" onClick={() => handleReset(row)}>
+                          Allow retake
+                        </button>
+                      ) : null}
                     </td>
                   </tr>
                 ))}
@@ -448,12 +477,13 @@ function ChallengeResults({ challenge, askConfirm, onClose }) {
 }
 
 export function ChallengesTab({ askConfirm }) {
+  const { isAdmin } = useAuth();
   const { addToast } = useToast();
-  const [challenges, reload] = useList(apexService.getChallenges, "Could not load the challenges.");
+  const [challenges, reload, , error] = useList(apexService.getChallenges, "Could not load the challenges.");
   const [editing, setEditing] = useState(null);
   const [resultsFor, setResultsFor] = useState(null);
   const [switching, setSwitching] = useState(null);
-  if (!challenges) return <p className="meta-note">Loading...</p>;
+  if (!challenges) return <ApexLoading panel error={error} onRetry={reload} />;
 
   if (resultsFor) {
     return <ChallengeResults challenge={resultsFor} askConfirm={askConfirm} onClose={() => setResultsFor(null)} />;
@@ -489,7 +519,7 @@ export function ChallengesTab({ askConfirm }) {
     askConfirm({
       title: `Delete "${challenge.title}"?`,
       message:
-        challenge.kind === PLAYABLE
+        isPlayable(challenge.kind)
           ? "Participants will no longer see it, and all its results are deleted."
           : "Participants will no longer see it.",
       confirmText: "Delete challenge",
@@ -504,9 +534,11 @@ export function ChallengesTab({ askConfirm }) {
     <section className="panel-card">
       <div className="apex-admin-head">
         <h2>Challenges</h2>
-        <button type="button" className="btn btn-primary btn-icon" onClick={() => setEditing({})}>
-          <Plus size={16} /> New challenge
-        </button>
+        {isAdmin ? (
+          <button type="button" className="btn btn-primary btn-icon" onClick={() => setEditing({})}>
+            <Plus size={16} /> New challenge
+          </button>
+        ) : null}
       </div>
       {challenges.length ? (
         <ul className="apex-admin-list">
@@ -514,42 +546,53 @@ export function ChallengesTab({ askConfirm }) {
             <li key={challenge.id}>
               <div>
                 <strong>{challenge.title}</strong>
-                {challenge.kind === PLAYABLE ? (
-                  <span className="apex-admin-state">7 targets, {challenge.duration_minutes} min</span>
+                {isPlayable(challenge.kind) ? (
+                  <span className="apex-admin-state">
+                    {GAMES[challenge.kind].columns.length} {GAMES[challenge.kind].unit}, {challenge.duration_minutes} min
+                  </span>
+                ) : null}
+                {challenge.date ? (
+                  <span className="apex-admin-state">{formatDay(challenge.date, { day: "numeric", month: "long" })}</span>
                 ) : null}
                 {challenge.description ? <p className="meta-note">{challenge.description}</p> : null}
                 <label className="toggle-row">
                   <input
                     type="checkbox"
                     checked={challenge.is_active}
-                    disabled={switching === challenge.id}
+                    disabled={!isAdmin || switching === challenge.id}
                     onChange={(event) => handleActive(challenge, event.target.checked)}
                   />
                   Active ({challenge.is_active ? "unlocked for everyone" : "locked"})
                 </label>
               </div>
               <div className="apex-admin-actions">
-                {challenge.kind === PLAYABLE ? (
+                {isPlayable(challenge.kind) ? (
                   <>
                     <button type="button" className="btn btn-muted" onClick={() => setResultsFor(challenge)}>
                       Results
                     </button>
-                    <a
-                      className="btn btn-muted btn-icon"
-                      href={`/apex-quantum/challenge/${challenge.id}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <ExternalLink size={16} /> Try it
-                    </a>
+                    {isAdmin ? (
+                      <a
+                        className="btn btn-muted btn-icon"
+                        href={`/apex-quantum/challenge/${challenge.id}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <ExternalLink size={16} /> Try it
+                      </a>
+                    ) : null}
                   </>
                 ) : null}
-                <button type="button" className="btn btn-muted" onClick={() => setEditing({ challenge })}>
-                  Edit
-                </button>
-                <button type="button" className="btn btn-danger" onClick={() => handleDelete(challenge)}>
-                  Delete
-                </button>
+                {isAdmin ? (
+                  <>
+                    <button type="button" className="btn btn-muted" onClick={() => setEditing({ challenge })}>
+                      Edit
+                    </button>
+                    <button type="button" className="btn btn-danger" onClick={() => handleDelete(challenge)}>
+                      Delete
+                    </button>
+                  </>
+                ) : null}
               </div>
             </li>
           ))}

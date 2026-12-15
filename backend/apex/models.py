@@ -7,7 +7,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
 
-from apex import qubit_target
+from apex import hidden_qubit, qubit_target
 
 
 class ApexProgram(models.Model):
@@ -52,6 +52,9 @@ class ApexRegistration(models.Model):
     mobile = models.CharField(max_length=20, blank=True, default="")
     team = models.ForeignKey(ApexTeam, on_delete=models.SET_NULL, null=True, blank=True, related_name="members")
     is_leader = models.BooleanField(default=False)
+    # A monitor can look at the Apex admin page but change nothing. The database default lets
+    # an older version of the site keep saving registrations while a new one is being deployed.
+    is_monitor = models.BooleanField(default=False, db_default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -75,6 +78,8 @@ class ApexQuiz(models.Model):
     # [{"text": str, "options": [str, ...], "correct": int}, ...]
     questions = models.JSONField(default=list, blank=True)
     is_published = models.BooleanField(default=False, db_index=True)
+    # People who submitted can see each question, their choice and the correct option.
+    show_answers = models.BooleanField(default=False, db_default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -204,12 +209,18 @@ class ApexExploreOpen(models.Model):
 
 class ApexChallenge(models.Model):
     KIND_TEXT = "text"
-    KIND_CHOICES = ((KIND_TEXT, "Text only"), (qubit_target.KIND, "Target the qubit state"))
+    KIND_CHOICES = (
+        (KIND_TEXT, "Text only"),
+        (qubit_target.KIND, "Target the qubit state"),
+        (hidden_qubit.KIND, "The hidden qubit"),
+    )
 
     title = models.CharField(max_length=200)
     description = models.TextField(max_length=5000, blank=True, default="")
     # Switched by the admin: unlocked for everyone, or locked.
     is_active = models.BooleanField(default=False)
+    # The program day it belongs to. It stays locked before that day. Empty: any day.
+    date = models.DateField(null=True, blank=True)
     kind = models.CharField(max_length=20, choices=KIND_CHOICES, default=KIND_TEXT)
     # Used by the playable kinds only.
     duration_minutes = models.PositiveSmallIntegerField(
@@ -232,7 +243,7 @@ class ApexChallengeAttempt(models.Model):
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="apex_challenge_attempts")
     challenge = models.ForeignKey(ApexChallenge, on_delete=models.CASCADE, related_name="attempts")
-    # In the order this participant plays them; see qubit_target.make_tasks.
+    # In the order this participant plays them; see make_tasks in qubit_target and hidden_qubit.
     tasks = models.JSONField()
     current = models.PositiveSmallIntegerField(default=0)
     task_started_at = models.DateTimeField()
@@ -244,16 +255,18 @@ class ApexChallengeAttempt(models.Model):
         constraints = [models.UniqueConstraint(fields=["user", "challenge"], name="apex_one_attempt_per_challenge")]
 
     @property
-    def solved(self) -> int:
-        return sum(task["solved"] for task in self.tasks)
+    def solved(self) -> float:
+        """The score. A hidden qubit case can be worth part of a point."""
+        return sum(task.get("points", task["solved"]) for task in self.tasks)
 
     @property
     def time_seconds(self) -> int:
         return sum(task["seconds"] for task in self.tasks if task["solved"])
 
-    def solve(self, gates) -> None:
+    def complete(self, **result) -> None:
+        """The current task is over: store its result and how long it took."""
         seconds = (min(timezone.now(), self.deadline) - self.task_started_at).total_seconds()
-        self.tasks[self.current].update(solved=True, gates=gates, seconds=max(1, round(seconds)))
+        self.tasks[self.current].update(seconds=max(1, round(seconds)), **result)
         if self.current == len(self.tasks) - 1:
             self.finished_at = min(timezone.now(), self.deadline)
         self.save()

@@ -42,6 +42,12 @@ class User(AbstractUser):
     def is_admin(self) -> bool:
         return self.is_staff or self.is_superuser
 
+    @property
+    def is_apex_monitor(self) -> bool:
+        # Reading a missing registration raises an AttributeError, so getattr covers it.
+        registration = getattr(self, "apex_registration", None)
+        return registration is not None and registration.is_monitor
+
     def soft_delete(self):
         self.is_deleted = True
         self.is_active = False

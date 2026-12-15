@@ -393,7 +393,7 @@ class AdminUsersView(generics.ListAPIView):
     def get_queryset(self):
         scope = self.request.query_params.get("scope", "all").strip().lower()
         payment_status = self.request.query_params.get("payment_status", "").strip().lower()
-        queryset = User.objects.filter(is_deleted=False)
+        queryset = User.objects.filter(is_deleted=False).select_related("apex_registration")
 
         if scope == "verified":
             queryset = queryset.filter(is_email_verified=True)

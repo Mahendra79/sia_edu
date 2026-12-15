@@ -5,8 +5,8 @@ from zoneinfo import ZoneInfo
 
 from django.utils import timezone
 
-from apex import qubit_target
 from apex.models import (
+    ApexChallenge,
     ApexChallengeAttempt,
     ApexExplore,
     ApexExploreOpen,
@@ -17,6 +17,19 @@ from apex.models import (
 
 # Participants are in India, while the server clock is UTC: "today" must follow them.
 PROGRAM_TIMEZONE = ZoneInfo("Asia/Kolkata")
+
+
+# The numbers kept for each day. Their sum over all days is a person's overall result.
+DAY_KEYS = (
+    "score",
+    "possible",
+    "quizzes_taken",
+    "quizzes_total",
+    "time_seconds",
+    "challenge_solved",
+    "challenge_possible",
+    "challenge_time_seconds",
+)
 
 
 def today():
@@ -38,11 +51,27 @@ def is_assigned(explore: ApexExplore, registration: ApexRegistration) -> bool:
     return not team_ids or registration.team_id in team_ids
 
 
+def explore_day(explore: ApexExplore):
+    """A scheduled explore belongs to the India-calendar day it opens. Unscheduled ones have no day."""
+    return timezone.localtime(explore.opens_at, PROGRAM_TIMEZONE).date() if explore.opens_at else None
+
+
+def is_explore_visible(explore: ApexExplore) -> bool:
+    """A scheduled explore stays hidden before its day, then stays under that day of the program."""
+    day = explore_day(explore)
+    return day is None or day <= today()
+
+
 def is_open(explore: ApexExplore, registration: ApexRegistration, led_teams: set[int]) -> bool:
     """Scheduled explores open at their time, the others once the team has a leader."""
     if explore.opens_at:
         return timezone.now() >= explore.opens_at
     return registration.team_id in led_teams
+
+
+def is_unlocked(challenge: ApexChallenge) -> bool:
+    # A dated challenge can be played on its day only. Its result stays under that day afterwards.
+    return challenge.is_active and (challenge.date is None or challenge.date == today())
 
 
 def opened_explore_ids(registration: ApexRegistration) -> set[int]:
@@ -55,6 +84,10 @@ def participant_progress(registrations) -> dict[int, dict]:
     A quiz someone missed counts as zero, so skipping quizzes cannot raise a percentage.
     A challenge counts the same way, but only once a participant has started it, so adding
     one does not lower everyone's percentage before anyone could play.
+
+    "days" holds the same numbers per date. A quiz or challenge belongs to its own date. A
+    challenge without a date belongs to the day the person played it, or if they never did, to
+    the day it was first played by anyone.
     """
     registrations = list(registrations)
     quizzes = list(ApexQuiz.objects.filter(is_published=True, date__lte=today()))
@@ -64,12 +97,16 @@ def participant_progress(registrations) -> dict[int, dict]:
         attempt.close_if_expired()
         if attempt.submitted_at:
             attempts[attempt.user_id][attempt.quiz_id] = attempt
-    runs = defaultdict(list)
-    held = set()
-    for run in ApexChallengeAttempt.objects.filter(user__apex_registration__isnull=False):
+    runs = defaultdict(dict)
+    held = {}
+    totals = {}
+    played = ApexChallengeAttempt.objects.filter(user__apex_registration__isnull=False)
+    for run in played.select_related("challenge"):
         run.close_if_expired()
-        held.add(run.challenge_id)
-        runs[run.user_id].append(run)
+        day = run.challenge.date or timezone.localdate(run.started_at, PROGRAM_TIMEZONE)
+        held[run.challenge_id] = min(day, held.get(run.challenge_id, day))
+        totals[run.challenge_id] = len(run.tasks)
+        runs[run.user_id][run.challenge_id] = (day, run)
     explores = all_explores()
     opened = defaultdict(set)
     for registration_id, explore_id in ApexExploreOpen.objects.values_list("registration_id", "explore_id"):
@@ -77,19 +114,27 @@ def participant_progress(registrations) -> dict[int, dict]:
 
     progress = {}
     for registration in registrations:
-        taken = attempts[registration.user_id]
-        score = sum(attempt.score for attempt in taken.values())
-        possible = sum(taken[quiz.id].total if quiz.id in taken else len(quiz.questions) for quiz in quizzes)
+        days = defaultdict(lambda: dict.fromkeys(DAY_KEYS, 0))
+        for quiz in quizzes:
+            day = days[quiz.date.isoformat()]
+            attempt = attempts[registration.user_id].get(quiz.id)
+            day["quizzes_total"] += 1
+            day["possible"] += attempt.total if attempt else len(quiz.questions)
+            if attempt:
+                day["quizzes_taken"] += 1
+                day["score"] += attempt.score
+                day["time_seconds"] += attempt.time_taken_seconds
+        for challenge_id, first_day in held.items():
+            date, run = runs[registration.user_id].get(challenge_id, (first_day, None))
+            day = days[date.isoformat()]
+            day["challenge_possible"] += totals[challenge_id]
+            if run:
+                day["challenge_solved"] += run.solved
+                day["challenge_time_seconds"] += run.time_seconds
         assigned = [explore.id for explore in explores if is_assigned(explore, registration)]
         progress[registration.id] = {
-            "score": score,
-            "possible": possible,
-            "quizzes_taken": len(taken),
-            "quizzes_total": len(quizzes),
-            "time_seconds": sum(attempt.time_taken_seconds for attempt in taken.values()),
-            "challenge_solved": sum(run.solved for run in runs[registration.user_id]),
-            "challenge_possible": len(held) * qubit_target.TASK_COUNT,
-            "challenge_time_seconds": sum(run.time_seconds for run in runs[registration.user_id]),
+            **{key: sum(day[key] for day in days.values()) for key in DAY_KEYS},
+            "days": dict(days),
             "explores_opened": len(opened[registration.id].intersection(assigned)),
             "explores_total": len(assigned),
         }
