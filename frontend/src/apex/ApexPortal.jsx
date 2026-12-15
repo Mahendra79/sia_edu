@@ -191,7 +191,9 @@ export default function ApexPortal() {
   const emptyDay = (what) =>
     isFuture
       ? { title: "This day has not started", text: opensOn }
-      : { title: `No ${what} on this day`, text: `Pick another day to see its ${what}.` };
+      : isToday
+        ? { title: `No ${what} yet`, text: "They will appear here as soon as they open." }
+        : { title: `No ${what} on this day`, text: `Pick another day to see its ${what}.` };
   const openedCount = explores.filter((explore) => explore.opened).length;
   const sections = [
     { id: "program", label: "Daily program", note: plural(days.length, "day") },

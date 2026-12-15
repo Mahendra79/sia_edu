@@ -5,6 +5,7 @@ from django.db import transaction
 from django.http import HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny
@@ -78,10 +79,12 @@ def team_sections(registration, request, content) -> dict:
     # Only this person's own team matters here.
     led_teams = {registration.team_id} if any(member.is_leader for member in members) else set()
     opened = opened_explore_ids(registration)
+    now = timezone.now()
     cards = [
         _explore_card(explore, is_open(explore, registration, led_teams), explore.id in opened, request)
         for explore in explores
-        if is_assigned(explore, registration)
+        # A scheduled page is not shown at all before its time, so nobody sees it waiting locked.
+        if is_assigned(explore, registration) and (explore.opens_at is None or explore.opens_at <= now)
     ]
     return {
         "role": "leader" if registration.is_leader and registration.team_id else "participant",

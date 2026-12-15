@@ -134,9 +134,9 @@ class TeamTests(APITestCase):
         self.assertTrue(data["explores"][0]["opened"])
         self.assertFalse(self.portal(self.people[1])["explores"][0]["opened"])
 
-    def test_scheduled_explore_opens_at_its_time_without_a_leader(self):
+    def test_scheduled_explore_is_hidden_until_its_time_then_opens_without_a_leader(self):
         self.add_explore(opens_at=(timezone.now() + timedelta(hours=1)).isoformat())
-        self.assertFalse(self.portal(self.people[0])["explores"][0]["available"])
+        self.assertEqual(self.portal(self.people[0])["explores"], [])
         explore = ApexExplore.objects.get()
         explore.opens_at = timezone.now() - timedelta(minutes=1)
         explore.save()
