@@ -63,11 +63,15 @@ function QuizCard({ quiz }) {
 }
 
 function ActivityRow({ activity }) {
-  const downloads = activity.file_name && activity.kind !== "pdf";
+  // A PPT link outside Google (for example a storage link) is a file: it downloads in place,
+  // without an empty new tab. Google Drive and Slides links open to view in a new tab.
+  const isFileLink = activity.kind === "ppt" && !activity.file_name && !/\.google\.com\//.test(activity.url);
+  const downloads = (activity.file_name && activity.kind !== "pdf") || isFileLink;
   const Icon = downloads ? Download : ArrowUpRight;
+  const tab = isFileLink ? {} : { target: "_blank", rel: "noopener noreferrer" };
   return (
     <li>
-      <a className="ax-activity" href={activity.url} target="_blank" rel="noopener noreferrer">
+      <a className="ax-activity" href={activity.url} {...tab}>
         <span className={`ax-kind is-${activity.kind}`}>{KIND_LABEL[activity.kind]}</span>
         <span className="ax-activity-text">
           <strong>{activity.title}</strong>

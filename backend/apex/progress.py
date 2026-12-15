@@ -5,6 +5,7 @@ from zoneinfo import ZoneInfo
 
 from django.utils import timezone
 
+from apex import hidden_qubit, qubit_target
 from apex.models import (
     ApexChallenge,
     ApexChallengeAttempt,
@@ -17,6 +18,8 @@ from apex.models import (
 
 # Participants are in India, while the server clock is UTC: "today" must follow them.
 PROGRAM_TIMEZONE = ZoneInfo("Asia/Kolkata")
+# How many tasks each kind of challenge has.
+TASK_COUNTS = {game.KIND: game.TASK_COUNT for game in (hidden_qubit, qubit_target)}
 
 
 # The numbers kept for each day. Their sum over all days is a person's overall result.
@@ -100,11 +103,19 @@ def participant_progress(registrations) -> dict[int, dict]:
     runs = defaultdict(dict)
     held = {}
     totals = {}
-    played = ApexChallengeAttempt.objects.filter(user__apex_registration__isnull=False)
-    for run in played.select_related("challenge"):
+    # A challenge counts for everyone once anyone has played it. That is read without the runs
+    # themselves, which are large: a team leader's portal asks for this on every refresh.
+    everyone = ApexChallengeAttempt.objects.filter(user__apex_registration__isnull=False)
+    for challenge_id, date, kind, started_at in everyone.values_list(
+        "challenge_id", "challenge__date", "challenge__kind", "started_at"
+    ):
+        day = date or timezone.localdate(started_at, PROGRAM_TIMEZONE)
+        held[challenge_id] = min(day, held.get(challenge_id, day))
+        totals.setdefault(challenge_id, TASK_COUNTS.get(kind, 0))
+    # Only the runs of the people asked about are loaded.
+    for run in ApexChallengeAttempt.objects.filter(user_id__in=user_ids).select_related("challenge"):
         run.close_if_expired()
         day = run.challenge.date or timezone.localdate(run.started_at, PROGRAM_TIMEZONE)
-        held[run.challenge_id] = min(day, held.get(run.challenge_id, day))
         totals[run.challenge_id] = len(run.tasks)
         runs[run.user_id][run.challenge_id] = (day, run)
     explores = all_explores()
