@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { apexService } from "../services/apexService";
@@ -24,9 +24,13 @@ export default function HiddenQubitFrame({ challengeId, userName, onFinished }) 
   const [error, setError] = useState("");
   // Reloading the frame makes the page show the results the server now has.
   const [frameKey, setFrameKey] = useState(0);
+  // Set as soon as the run ends. Leaving full screen at the end can be noticed before the page
+  // has updated, and must not ask whether to leave.
+  const ended = useRef(false);
 
   useEffect(() => {
     const stop = () => {
+      ended.current = true;
       setRun(null);
       setDialog(null);
       leaveFullscreen();
@@ -47,6 +51,7 @@ export default function HiddenQubitFrame({ challengeId, userName, onFinished }) 
             await fullscreen;
             if (data.finished) stop();
             else {
+              ended.current = false;
               setRun({ id: data.id, leaves: data.leave_count });
               // Coming back after closing the page already counted as leaving.
               setDialog(data.leave_count > 0 ? "warning" : null);
@@ -82,6 +87,7 @@ export default function HiddenQubitFrame({ challengeId, userName, onFinished }) 
     try {
       const { data } = await apexService.playChallenge(run.id, payload);
       if (data.finished) {
+        ended.current = true;
         setRun(null);
         setDialog(null);
         leaveFullscreen();
@@ -97,13 +103,16 @@ export default function HiddenQubitFrame({ challengeId, userName, onFinished }) 
   const allowPrompt = useLeaveGuard({
     active: Boolean(run),
     onAway: () => {
+      if (ended.current) return;
       const leaves = run.leaves + 1;
       setRun({ ...run, leaves });
       setDialog("warning");
       // On the second time the server finishes the challenge.
       send({ action: "leave", leave_count: leaves });
     },
-    onAsk: () => setDialog((open) => open || "ask"),
+    onAsk: () => {
+      if (!ended.current) setDialog((open) => open || "ask");
+    },
   });
 
   return (
