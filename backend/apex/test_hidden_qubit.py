@@ -80,7 +80,7 @@ class HiddenQubitTests(APITestCase):
 
         task = attempt.tasks[3]
         data = self.play(attempt, "guess", 4, self.wrong(task))["task"]
-        self.assertEqual((data["closed"], data["tries_left"], data["worth"], data["answer"]), (False, 1, 0.5, None))
+        self.assertEqual((data["closed"], data["tries_left"], data["worth"]), (False, 1, 0.5))
         # Sending the same guess again, as after a lost reply, does not use the second try.
         self.assertEqual(self.play(attempt, "guess", 4, self.wrong(task))["task"]["tries_left"], 1)
         data = self.play(attempt, "guess", 4, task["answer"])
@@ -92,10 +92,13 @@ class HiddenQubitTests(APITestCase):
         data = self.play(attempt, "guess", 5, self.wrong(task, 1))
         self.assertEqual((data["solved"], data["task"]["closed"], data["task"]["points"]), (2.5, True, 0))
 
-    def test_answer_stays_secret_and_bad_moves_change_nothing(self):
+    def test_only_the_current_answer_is_sent_and_bad_moves_change_nothing(self):
         attempt = self.start()
-        task = self.client.get(self.url).data["attempt"]["task"]
-        self.assertEqual((task["answer"], task["why"]), (None, None))
+        data = self.client.get(self.url).data["attempt"]
+        task = data["task"]
+        # The page marks guesses itself, so it gets the answer, but only for the case in play.
+        self.assertEqual(task["answer"], attempt.tasks[0]["answer"])
+        self.assertNotIn("tasks", data)
         self.assertNotIn("hint", task)
         for choice in (None, -1, 99, "0", True, [0]):
             self.assertEqual(self.play(attempt, "guess", 1, choice)["task"]["guesses"], [])

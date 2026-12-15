@@ -34,6 +34,7 @@ input{font:inherit;padding:12px 14px;border-radius:12px;border:1px solid #2a3d57
 .opt:hover:not(:disabled){border-color:#65d6ff}.opt.bad{border-color:#ff6b6b;opacity:.35;text-decoration:line-through}.opt.good{border-color:#85edbc;background:#16402f;opacity:1}
 .opt svg{flex:none}
 #msg{min-height:24px;margin:10px 0 0;color:#ffbf69;font-weight:700}
+.hint{background:#2b2410;border:1px solid #6b5520;color:#ffe2a8;border-radius:14px;padding:10px 14px;margin-top:10px;font-size:16px}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.spread{justify-content:space-between}
 .big{font-size:22px;padding:16px 34px}
 .center{text-align:center}
@@ -43,94 +44,135 @@ input{font:inherit;padding:12px 14px;border-radius:12px;border:1px solid #2a3d57
 #win{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#040a14cc;z-index:8}
 #win .card{max-width:560px;text-align:center;padding:30px;animation:pop .35s}
 #win h2{font-size:42px;color:#85edbc}
-#win h2.miss{color:#ff8f8f}
 @keyframes pop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
 @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}.shake{animation:shake .25s 2}
 .code{font:800 28px monospace;color:#85edbc;letter-spacing:2px}
 .rev{border-bottom:1px solid #1e3049;padding:10px 0}.rev small{color:#a9bdd3}
 small{color:#7f93aa}details summary{cursor:pointer;color:#7fd8ff}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:9}
+main{max-width:1080px}body{font-size:16px}.card{min-width:0}.top{position:sticky;top:0;z-index:4;background:#09192bf7;border-bottom:1px solid #304862;padding:12px 0;flex-wrap:wrap}.brand{margin-right:auto}.pips{justify-content:center}.step{padding:6px 0;flex:1;max-width:35px;font:600 14px monospace;background:#1e354d;color:white;border-radius:8px}.step.ok{color:#88efc0;background:#123c3a}.step.current{outline:2px solid #ffc46c}.stat{font-size:15px}#fin{color:#ffd099;border-color:#916043}.lens{font-size:16px;padding:11px 4px}.lenses{margin:6px 0 14px}.mrow{grid-template-columns:18px 10px minmax(50px,1fr) 10px 48px;gap:8px}.mrow strong{text-align:right}.mrow small{text-align:right}.track{height:11px}.guide{display:grid;gap:12px;font-size:16px;color:#cedff1;padding-bottom:18px;border-bottom:1px solid #284058}h3{margin:14px 0 6px}p{margin:6px 0}.sub{font-size:16px}small{color:#a9bdd3}.opt.chosen{border-color:#65d6ff;background:#154467}.opt.chosen:after{content:'✓';margin-left:auto}.opt.good:disabled{opacity:1}.opt{font-size:16px;justify-content:center}.actions{margin-top:12px}.actions button{flex:1}.actions #next{background:#85edbc}#msg{font-size:15px;font-weight:500}button:focus-visible{outline:3px solid #ffa859;outline-offset:3px}#next:disabled,#submit:disabled{background:#283c56;color:#b9c9de;opacity:.65}.top [hidden]{display:none}.code{overflow-wrap:anywhere}
+@media(max-width:890px){.pips{order:5;flex-basis:100%}.pips:empty{display:none}.top{gap:8px}.step{max-width:none}.brand{font-size:11px;letter-spacing:.4px}.stat{font-size:12px}main{padding:10px}.card{padding:12px}.lens{font-size:14px}.lenses{gap:6px}.mrow{font-size:14px}.stage{gap:11px}.opts.two button{padding:9px 5px;font-size:14px}#fin{padding:7px 9px}h2{font-size:24px}.step{min-height:32px}}
 </style></head><body><canvas id=fx></canvas><div id=win></div><main>
-<div class=top><span class=brand>◈ THE HIDDEN QUBIT</span><div id=pips class=pips></div><span id=stat class=stat></span></div>
+<div class=top><span class=brand>◈ THE HIDDEN QUBIT</span><div id=pips class=pips></div><span id=stat class=stat></span><button class=ghost id=fin onclick="finAsk()" hidden>Finish</button></div>
 <div id=app></div><p class=center><small>Sia Software Innovations · HDQS</small></p></main>
 <script>
-// The LMS page around this frame talks to the server: it holds the answers, the scores and the clock.
+// The LMS page around this frame talks to the server: it makes the cases, keeps the clock and saves
+// every guess. The page gets the answer of the case in play, so a guess is marked at once.
 const lms=(()=>{try{return parent!==window&&parent.hiddenQubit}catch{return null}})();
 const $=id=>document.getElementById(id),app=$('app');
 const fmt=s=>{s=Math.max(0,Math.round(s));return String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
-const bases=['Z','X','Y'],color=['#65d6ff','#ffbf69','#85edbc'],pct=x=>Math.round(100*x)+'%';
+const bases=['Z','X','Y'],keys=['|0⟩','|1⟩','|+⟩','|−⟩','|+i⟩','|−i⟩'],color=['#65d6ff','#ffbf69','#85edbc'],pct=x=>Math.round(100*x)+'%';
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const LV=i=>i<4?['EASY','#85edbc']:i<7?['MEDIUM','#ffbf69']:['HARD','#d7aeff'];
 const CHEER=['','Solved!','Nice!','Sharp!','Easy cases cleared!','The coin is unmasked!','Nice estimate!','Noise detective!','State rebuilt!','Diagnosis correct!','ESHA CAUGHT!'];
 const RULES='2 suspects: one guess · more: a second guess is worth ½';
-function icon(v){if(!Array.isArray(v))return '';const [x,y,z]=v,L=14;let s='<svg width="38" height="38"><circle cx="19" cy="19" r="16" fill="none" stroke="#5f7894"/>';
-if(Math.abs(x)+Math.abs(z)>0.01)s+=`<line x1="19" y1="19" x2="${19+L*x}" y2="${19-L*z}" stroke="#65d6ff" stroke-width="3" stroke-linecap="round"/>`;
-if(Math.abs(y)>0.3)s+=`<circle cx="19" cy="19" r="${3+3*Math.abs(y)}" fill="${y>0?'#85edbc':'none'}" stroke="#85edbc" stroke-width="2"/>`;
-if(Math.abs(x)+Math.abs(y)+Math.abs(z)<0.01)s+='<circle cx="19" cy="19" r="4" fill="#ffbf69"/>';return s+'</svg>'}
 function boxSvg(){return `<svg width="100%" height="120" viewBox="0 0 300 120"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#1f3a5c"/><stop offset="1" stop-color="#3a2462"/></linearGradient></defs>
 <path d="M20 60H105" stroke="#ffd166" stroke-width="3" stroke-dasharray="5 6"><animate attributeName="stroke-dashoffset" from="22" to="0" dur="1s" repeatCount="indefinite"/></path>
 <rect x="105" y="10" width="100" height="100" rx="18" fill="url(#g)" stroke="#65d6ff" stroke-width="2.5"/><text x="155" y="78" font-size="56" text-anchor="middle" fill="#ffbf69" font-weight="800">?</text>
 <path d="M205 60H260" stroke="#65d6ff" stroke-width="3"/><rect x="260" y="40" width="22" height="40" rx="6" fill="#65d6ff"/></svg>`}
+function sphere(active=''){
+let svg='<svg role="img" aria-label="Bloch sphere. Z zero and one, X plus and minus, Y plus i and minus i. Each first state gives bit zero, the second gives bit one." viewBox="0 0 460 298" style="width:100%;max-height:280px;display:block"><defs><radialGradient id="ball" cx=".37" cy=".32" r=".7"><stop stop-color="#26527c"/><stop offset="1" stop-color="#071628"/></radialGradient></defs><g transform="translate(230 149)"><circle r="113" fill="url(#ball)" stroke="#4b7298"/><ellipse rx="113" ry="46" fill="none" stroke="#5683a5"/><ellipse rx="56" ry="113" fill="none" stroke="#457093" transform="rotate(18)"/></g>';
+for(let i=0;i<3;i++){
+let [x,y]=[[0,-103],[88,29],[71,-36]][i],c=color[i],a=bases[i];
+svg+='<g stroke="'+c+'" stroke-width="'+(active===a?3:1.5)+'"><path d="M230 149l'+x+' '+y+'"/><path stroke-dasharray="4 4" d="M230 149l'+(-x)+' '+(-y)+'"/></g>';
+for(let j=0;j<2;j++){
+let f=j?-1:1,u=230+x*f,v=149+y*f,l=i?230+165*f:230,t=i?149+(i===1?49:-55)*f:149-130*f;
+svg+='<path d="M'+u+' '+v+'L'+l+' '+t+'" stroke="'+c+'" opacity=".6"/><circle cx="'+u+'" cy="'+v+'" r="5" fill="'+c+'"/><rect x="'+(l-60)+'" y="'+(t-17)+'" width="120" height="34" rx="10" fill="#091728" stroke="'+c+'" stroke-opacity="'+(active===a?1:.38)+'"/><text x="'+l+'" y="'+(t+6)+'" text-anchor="middle" font-family="system-ui" font-size="17" font-weight="700" fill="'+c+'">'+a+'  '+keys[2*i+j]+' → '+j+'</text>'
+}}
+return svg+'<circle cx="230" cy="149" r="4" fill="white"/></svg>'}
+const tip=['Z reads populations directly.','X reveals the relative sign. Apply H before readout.','Y probes imaginary coherence. Apply S† then H.'];
 
-let st=null,clock,preview=false,busy=false;
+// st: the running attempt from the server. view: the case on screen (the demo, the case in play
+// or an earlier case looked at again). cache: the cases seen in this visit, by index.
+let st=null,clock,preview=false,busy=false,ch=null,view=null,cache=[];
 function backButton(){return '<button class=ghost onclick="lms.back()">Back to program</button>'}
 function fail(e){busy=false;const m=$('msg');if(m&&st&&!st.done)m.textContent=e.message;else app.innerHTML=`<h1>Not available</h1><p class=sub>${esc(e.message)}</p>${lms?backButton():''}`}
 async function call(action,extra={}){busy=true;try{const d=await lms.play(st.a.id,{action,task:st.a.task.number,...extra});busy=false;return d}catch(e){fail(e);throw e}}
+// Guesses are saved one after another in the background, so the server gets them in order.
+let saving=Promise.resolve();
+async function send(id,payload){for(let n=1;;n++){try{return await lms.play(id,payload)}catch(e){if(n>=3)throw e;await new Promise(r=>setTimeout(r,800*n))}}}
+function save(payload){const id=st.a.id,p=saving.then(()=>send(id,payload));saving=p.catch(()=>{});return p}
 
-function home(){clearInterval(clock);st=null;$('stat').textContent='10 CASES · 15:00';$('pips').innerHTML='';
+function home(){clearInterval(clock);st=null;$('fin').hidden=true;$('pips').innerHTML='';$('stat').textContent='10 CASES';
 if(!lms){app.innerHTML='<h1>The Hidden Qubit</h1><p class=sub>Open this challenge from the Apex Quantum page.</p>';return}
-app.innerHTML='<p class=sub>Loading…</p>';lms.load().then(d=>{preview=d.is_preview;const a=d.attempt;if(a&&a.finished)finish(a);else intro(d.challenge,a)},fail)}
-function intro(ch,running){$('stat').textContent=ch.task_count+' CASES · '+fmt(ch.duration_minutes*60);
-app.innerHTML=`<h1>The Hidden Qubit</h1><p class=sub>Esha hides a qubit in a box. You cannot open it. Fire photons through three lenses and work out what she hid. Ten cases, each harder than the last.</p>
-<div class=chips>${[['Z lens','Reads 0 for |0⟩, 1 for |1⟩'],['X lens','H first: 0 for |+⟩, 1 for |−⟩'],['Y lens','S† then H: 0 for |+i⟩, 1 for |−i⟩']].map((t,i)=>`<div class=chip style="--c:${color[i]}"><b>${t[0]}</b><div>${t[1]}</div></div>`).join('')}</div>
+app.innerHTML='<p class=sub>Loading…</p>';lms.load().then(d=>{preview=d.is_preview;ch=d.challenge;const a=d.attempt;if(a&&a.finished)finish(a);else if(a)intro(a);else demo()},fail)}
+
+// The demo is played here only and is not scored.
+function demo(){clearInterval(clock);st=null;
+const zeros=p=>Array.from({length:60},()=>{let z=0;for(let j=0;j<100;j++)if(Math.random()<p)z++;return z});
+show({demo:true,i:0,shown:{},active:'',selected:-1,q:{name:'Demo problem',story:'Esha prepared either |+⟩ or |−⟩. Try Z, then X. Choose the state that fits the evidence.',options:keys.slice(2,4),answer:1,why:'Z cannot reveal the sign. An X readout gives bit 1 every time for |−⟩.',shots:100,samples:{Z:zeros(.5),X:zeros(0),Y:zeros(.5)},guesses:[],closed:false,solved:false}})}
+
+function intro(running){view=null;$('fin').hidden=true;$('pips').innerHTML='';$('stat').textContent=ch.task_count+' CASES · '+fmt(ch.duration_minutes*60);
+app.innerHTML=`<h1>The Hidden Qubit</h1><p class=sub>Four easy cases, three medium and three hard. Each measurement uses fresh copies of the same preparation.</p>
 <form class=card onsubmit="start();return false"><p style="margin:0">${ch.duration_minutes} minutes for all ten cases, and you can play once. It opens full screen: switching to another tab, app or window counts as leaving. The first time you get a warning, the second time it finishes.</p>${running?'<p class=sub style="color:#ffbf69;margin:12px 0 0">Your challenge is still running. Coming back after closing the page counts as leaving it.</p>':''}
-<div class="row spread" style="margin-top:16px"><small>1 point per case · ${RULES}</small><button class=big id=go>${running?'Resume ▶':'Start ▶'}</button></div><div id=msg></div></form>`}
+<div class="row spread" style="margin-top:16px"><small>1 point per case · ${RULES}</small><button class=big id=go>${running?'Resume →':'Start game →'}</button></div><div id=msg></div></form><p><button class=ghost onclick="demo()">Replay demo</button></p>`;scrollTo(0,0)}
 function start(){if(busy)return;busy=true;$('go').disabled=true;lms.start().then(a=>{busy=false;a.finished?finish(a):play(a)},e=>{busy=false;$('go').disabled=false;$('msg').textContent=e.message})}
 
-function play(a){st={a,shown:{},done:false};setEnd(a);clearInterval(clock);clock=setInterval(tick,300);round()}
+function play(a){st={a,done:false};cache=[];setEnd(a);clearInterval(clock);clock=setInterval(tick,300);show(current())}
 function setEnd(a){st.end=Date.now()+a.remaining_seconds*1000}
-// What was measured is kept for the case, so a refresh does not throw the evidence away.
-const memory=()=>'hidden-qubit-'+st.a.id+'-'+st.a.task.number;
-function remember(){try{sessionStorage.setItem(memory(),JSON.stringify(st.shown))}catch{}}
-function recall(){try{return JSON.parse(sessionStorage.getItem(memory()))||{}}catch{return {}}}
-function tick(){if(!st||st.done)return;const left=(st.end-Date.now())/1000;$('stat').textContent=fmt(left)+' · '+st.a.solved.toFixed(2);
-if(left<=0&&!busy&&!st.timeUp){st.timeUp=true;call('finish').then(finish,()=>{st.timeUp=false})}}
-function progress(){const done=st.a.done||[],n=st.a.task.number-1;$('pips').innerHTML=Array.from({length:st.a.total},(_,i)=>'<div class="pip '+(i<n&&done[i]>0?'ok':i===n&&!st.done?'now':'')+'"></div>').join('')}
-function round(){const q=st.a.task,i=q.number-1;st.shown=recall();progress();tick();const [lv,lc]=LV(i);
-app.innerHTML=`<div style="margin-top:18px"><span class=pill style="background:${lc}">CASE ${i+1} · ${lv}</span></div><h2>${esc(q.name)}</h2><p class=sub>${esc(q.story)}</p>
-<div class=stage><div class=card>${boxSvg()}<div id=tools></div><div id=data class=meter></div></div>
-<div class=card><div class="row spread"><b style="font-size:19px">What is in the box?</b><small id=worth></small></div><div class="opts ${q.options.length>4?'two':''}" style="margin-top:12px">${q.options.map((o,j)=>'<button class=opt id=o'+j+' onclick="guess('+j+')">'+icon(q.vectors&&q.vectors[j])+'<span>'+esc(o)+'</span></button>').join('')}</div>
-<div id=msg></div><div class=row style="margin-top:14px"><button class=ghost id=fin onclick="finAsk()">Finish</button></div></div></div>`;
-tools();render();marks();scrollTo(0,0);if(q.closed)result()}
-function marks(){const q=st.a.task;q.guesses.forEach(j=>{if(j!==q.answer){const o=$('o'+j);o.classList.add('bad');o.disabled=true}});
-if(q.closed){q.options.forEach((_,j)=>$('o'+j).disabled=true);if(q.answer!==null)$('o'+q.answer).classList.add('good')}
-$('worth').textContent=q.closed?'':(q.tries_left===1&&q.guesses.length===0?'1 guess · ':q.tries_left===1?'last guess · ':'2 guesses · ')+'worth '+q.worth.toFixed(2)}
-function tools(){const q=st.a.task;$('tools').innerHTML=q.samples.link?'<div class=lenses>'+[100,500,2000].map(n=>'<button class="lens lz" onclick="measure(\'link\','+n+')">+'+n+'<small>PHOTONS</small></button>').join('')+'</div>'
-:'<div class=lenses>'+bases.map(b=>'<button class="lens l'+b.toLowerCase()+'" onclick="measure(\''+b+'\')">'+b+'<small>×'+q.shots+' SHOTS</small></button>').join('')+'</div>'}
-function counts(b){const q=st.a.task,n=st.shown[b]||0,used=q.samples[b].slice(0,n);
-if(b==='link')return {sent:n*q.shots,kept:used.reduce((s,r)=>s+r[0],0),err:used.reduce((s,r)=>s+r[1],0)};const zeros=used.reduce((s,v)=>s+v,0);return [zeros,n*q.shots-zeros]}
-function render(){const q=st.a.task;if(q.samples.link){const {sent,kept,err}=counts('link'),e=kept?err/kept:0;$('data').innerHTML=`<div class="row spread" style="font:700 16px monospace;margin:6px 0"><span>sent ${sent}</span><span>kept ${kept}</span></div><div class=mrow style="grid-template-columns:120px 1fr 70px"><span style="color:#ffbf69">error rate</span><div class=track><div class=fill style="width:${Math.min(100,e*400)}%;background:#ffbf69"></div></div><span>${kept?(100*e).toFixed(1)+'%':'—'}</span></div><small>Scale: full bar = 25% errors (Esha on every photon)</small>`;return}
-$('data').innerHTML=bases.map((b,i)=>{let [a,c]=counts(b),n=a+c;return `<div class=mrow><b style="color:${color[i]}">${b}</b><div class=track><div class=fill style="width:${n?100*a/n:0}%;background:${color[i]}"></div></div><span>${n?pct(a/n)+' · '+n:'—'}</span></div>`}).join('')+'<small>Bar = share of 0s. The middle line marks 50/50.</small>'}
-function measure(b,n){if(!st||st.done||st.a.task.closed)return;const q=st.a.task,presses=b==='link'?n/q.shots:1,have=q.samples[b].length-(st.shown[b]||0);
+// The case in play. What was measured is kept, so a refresh does not throw the evidence away.
+function current(){const q=st.a.task,i=q.number-1;if(!cache[i]||cache[i].q!==q)cache[i]={i,q,shown:recall(i),active:'',selected:q.solved?q.answer:-1};return cache[i]}
+const memory=i=>'hidden-qubit-'+st.a.id+'-'+(i+1);
+function remember(){if(!view.demo)try{sessionStorage.setItem(memory(view.i),JSON.stringify(view.shown))}catch{}}
+function recall(i){try{return JSON.parse(sessionStorage.getItem(memory(i)))||{}}catch{return {}}}
+function tick(){if(!st||st.done||!view||view.demo)return;const left=(st.end-Date.now())/1000;$('stat').textContent=fmt(left)+' · '+st.a.solved.toFixed(2);
+if(left<=0&&!busy&&!st.timeUp){st.timeUp=true;saving.then(()=>call('finish')).then(finish,()=>{st.timeUp=false})}}
+function progress(){const playing=st&&!st.done&&view&&!view.demo;$('fin').hidden=!playing;if(!playing){$('pips').innerHTML='';return}
+const now=st.a.task.number-1,done=st.a.done||[];
+$('pips').innerHTML=Array.from({length:st.a.total},(_,i)=>{const ok=i<now?done[i]>0:i===now&&st.a.task.solved;return '<button aria-label="Case '+(i+1)+'" class="step '+(i===view.i?'current ':'')+(ok?'ok':'')+'" '+(cache[i]||i===now?'':'disabled')+' onclick="go('+i+')">'+(i+1)+'</button>'}).join('')}
+function go(i){if(!st||st.done||!view||view.demo||i===view.i||!cache[i])return;show(i===st.a.task.number-1?current():cache[i])}
+function show(v){view=v;round()}
+
+function round(){const v=view,q=v.q,i=v.i,demo=v.demo,[lv,lc]=LV(i);progress();tick();
+if(demo)$('stat').textContent='DEMO  /  NOT SCORED';
+app.innerHTML=`<div class="row spread" style="margin-top:15px"><span class=pill style="background:${demo?'#95dbff':lc}">${demo?'DEMO PROBLEM · NOT SCORED':'CASE '+(i+1)+' / '+st.a.total+' · '+lv}</span><small>${demo?'No timer · Try as often as you like':RULES}</small></div>
+<h2>${demo?'Learn to read the Bloch sphere':esc(q.name)}</h2>
+<p class=sub>${demo?'Choose a basis to measure fresh copies of Esha’s hidden qubit. The six labels show which state gives each bit with certainty.':esc(q.story)}</p>
+<div class=stage><div class=card><div class="row spread"><small>${q.samples.link?'BB84 SIMULATION':'BLOCH SPHERE · REFERENCE'}</small><small>${q.samples.link?'':'State → bit'}</small></div>
+<div id=globe>${q.samples.link?boxSvg():sphere(v.active)}</div><div id=tools></div><div id=data></div></div>
+<div class=card>
+${demo?'<div class=guide>'+tip.map((z,j)=>'<div style="border-left:3px solid '+color[j]+';padding-left:10px">'+z+'</div>').join('')+'</div><h3>Demo problem <small> · Not scored</small></h3><p>'+esc(q.story)+'</p>':'<div class="row spread"><b>Choose your answer</b><small id=worth></small></div>'}
+<div class="opts ${q.options.length>5?'two':''}" style="margin-top:12px">${q.options.map((o,j)=>'<button class=opt id=o'+j+' onclick="choose('+j+')">'+esc(o)+'</button>').join('')}</div>
+<div id=msg aria-live=polite></div>
+<div class="row spread actions"><button id=submit onclick="guess()">Submit</button><button id=next onclick="advance()">Next →</button></div>
+${demo?'':'<div class="row spread" style="margin-top:10px"><small>Use the case numbers to revisit.</small></div>'}
+</div></div>`;
+tools();render();sync();scrollTo(0,0)}
+function tools(){const q=view.q;$('tools').innerHTML=q.samples.link?'<div class=lenses>'+[100,500,2000].map(n=>'<button class="lens lz" onclick="measure(\'link\','+n+')">+'+n+'</button>').join('')+'</div><small>Send photons and compare the sifted bits.</small>':'<div class=lenses>'+bases.map(b=>'<button class="lens l'+b.toLowerCase()+'" onclick="measure(\''+b+'\')">Measure '+b+'</button>').join('')+'</div>'}
+// The server draws the measurements in advance: for each lens, the number of 0s in each press.
+function counts(b){const q=view.q,n=view.shown[b]||0,used=q.samples[b].slice(0,n);
+if(b==='link')return {sent:n*q.shots,kept:used.reduce((s,r)=>s+r[0],0),err:used.reduce((s,r)=>s+r[1],0)};const zeros=used.reduce((s,x)=>s+x,0);return [zeros,n*q.shots-zeros]}
+function render(){const q=view.q;if(q.samples.link){const {sent,kept,err}=counts('link');$('data').innerHTML='<h3>Sifted error rate &nbsp; '+(kept?(100*err/kept).toFixed(1)+'%':'—')+'</h3><p class=sub>'+(sent?'Sent '+sent+' · kept '+kept+'. ':'')+'Only intercept and resend causes errors in this model. Real noise can also cause errors.</p>';return}
+$('globe').innerHTML=sphere(view.active);
+$('data').innerHTML='<div class="row spread"><small>BIT 1 FREQUENCY</small><small>Midpoint = 50%</small></div>'+bases.map((b,i)=>{let [a,c]=counts(b),n=a+c,v=n?pct(c/n):'0%';return '<div class=mrow style="color:'+color[i]+'"><b>'+b+'</b><span style="color:#cfdded">0</span><div class=track><div class=fill style="width:'+v+';background:'+color[i]+'"></div></div><span style="color:#cfdded">1</span><strong title="'+(n?'Measured':'Not read')+'">'+(n?v:'—')+'</strong></div>'}).join('')+'<small>'+(view.active?tip[bases.indexOf(view.active)]:'— means unmeasured. A full bar means all outcomes were 1.')+'</small>'}
+function sync(){const v=view,q=v.q,locked=q.closed,last=!v.demo&&v.i===st.a.total-1,wrong=q.guesses.filter(j=>j!==q.answer);
+q.options.forEach((_,j)=>{const o=$('o'+j),good=locked&&j===q.answer;o.className='opt'+(good?' good':v.selected===j?' chosen':'')+(wrong.includes(j)?' bad':'');o.disabled=locked||wrong.includes(j);o.setAttribute('aria-pressed',v.selected===j)});
+document.querySelectorAll('.lens').forEach(b=>b.disabled=locked);
+$('submit').disabled=v.selected<0||locked;$('next').disabled=!locked;$('next').textContent=last?'Results →':'Next →';
+if(!v.demo)$('worth').textContent=locked?'':(q.tries_left===1&&q.guesses.length===0?'one guess · ':q.tries_left===1?'last guess · ':'2 guesses · ')+'worth '+q.worth.toFixed(2);
+if(locked)$('msg').innerHTML=(q.solved?'<b style="color:#85edbc">Correct'+(v.demo?' · Demo complete':' · +'+q.points.toFixed(2))+'</b>':'<b style="color:#ff8f8f">Not this time · 0 points. The box held '+esc(q.options[q.answer])+'.</b>')+'<br>'+esc(q.why)}
+function choose(j){if(view.q.closed||(st&&st.done))return;view.selected=j;$('msg').textContent='';sync()}
+function measure(b,n){if(!view||view.q.closed||(st&&st.done))return;const q=view.q,presses=b==='link'?n/q.shots:1,have=q.samples[b].length-(view.shown[b]||0);
 if(have<presses){$('msg').textContent='That is all the photons for this case. You have plenty of evidence.';return}
-st.shown[b]=(st.shown[b]||0)+presses;remember();render();burst(b==='link'?'Z':b)}
-function guess(i){if(!st||st.done||busy||st.a.task.closed)return;const shots=Object.values(st.shown).some(Boolean);
-if(!shots){$('msg').textContent='Fire some photons first. Detectives need evidence.';return}
-const number=st.a.task.number,options=st.a.task.options;
-call('guess',{choice:i}).then(d=>{
- if(d.finished){const r=d.tasks[number-1];st.a.task={...st.a.task,closed:true,solved:r.solved,points:r.points,answer:options.indexOf(r.answer),why:r.why,guesses:r.guesses.map(g=>options.indexOf(g))};st.final=d;st.a.solved=d.solved;marks();return result()}
- st.a=d;const q=d.task;marks();
- if(q.closed)return result();
- const o=$('o'+i);o.classList.add('shake');$('msg').textContent='Ruled out. One more guess, worth '+q.worth.toFixed(2)+'. Try another lens or more shots.'},()=>{})}
-function result(){const q=st.a.task,n=q.number,last=n===st.a.total,ans=q.options[q.answer];progress();tick();
-if(q.solved)celebrate(n);$('win').style.display='flex';
-$('win').innerHTML=q.solved?`<div class=card><div style="font-size:${n>=8?64:48}px">${n===10?'🏆':n>=7?'🔥':'✅'}</div><h2>${CHEER[n]||'Solved!'}</h2><p class=sub>+${q.points.toFixed(2)} · case ${n} of ${st.a.total} · ${esc(ans)}</p><p style="color:#c5d7ea;font-size:16px">${esc(q.why)}</p><button class=big onclick="advance()">${last?'See results':'Next case ▶'}</button></div>`
-:`<div class=card><div style="font-size:48px">🔎</div><h2 class=miss>Not this time</h2><p class=sub>0 points · case ${n} of ${st.a.total} · the box held ${esc(ans)}</p><p style="color:#c5d7ea;font-size:16px">${esc(q.why)}</p><button class=big onclick="advance()">${last?'See results':'Next case ▶'}</button></div>`}
-function advance(){if(busy)return;if(st.final){$('win').style.display='none';return finish(st.final)}
-call('next').then(d=>{$('win').style.display='none';if(d.finished)return finish(d);st.a=d;setEnd(d);round()},()=>{})}
-let arm=false;function finAsk(){if(busy)return;if(arm)return call('finish').then(finish,()=>{});arm=true;$('fin').textContent='Press again to finish';setTimeout(()=>{arm=false;const f=$('fin');if(f)f.textContent='Finish'},3000)}
-function finish(r){clearInterval(clock);if(st)st.done=true;$('win').style.display='none';const solved=r.tasks.filter(t=>t.solved).length,closed=r.tasks.filter(t=>t.closed).length;
-$('pips').innerHTML=r.tasks.map(t=>'<div class="pip '+(t.solved?'ok':'')+'"></div>').join('');$('stat').textContent='FINISHED';if(solved===r.total)celebrate(12);
+view.shown[b]=(view.shown[b]||0)+presses;if(b!=='link')view.active=b;remember();render();burst(b==='link'?'Z':b)}
+// A guess is marked here at once, with the same rules as the server, and saved in the background.
+function guess(){tick();const v=view,q=v.q,i=v.selected;if((st&&st.done)||q.closed||i<0||busy)return;
+if(!Object.values(v.shown).some(Boolean)){$('msg').textContent='Measure first to collect evidence.';return}
+if(v.demo){if(i!==q.answer){v.selected=-1;$('msg').textContent='Try X. Look at which state corresponds to bit 1 on the orange axis.';sync();return}
+Object.assign(q,{closed:true,solved:true});sync();celebrate(3);return}
+if(q.guesses.includes(i))return;const w=q.worth;q.guesses.push(i);
+if(i===q.answer){Object.assign(q,{solved:true,points:w,closed:true});st.a.solved+=w}
+else{q.tries_left-=1;q.worth=w/2;v.selected=-1;if(q.tries_left<=0)q.closed=true}
+save({action:'guess',task:q.number,choice:i}).then(d=>{if(d.finished)st.final=d},()=>{const m=$('msg');if(m)m.textContent='Your last guess was not saved. Check the internet; it is checked again on the next case.'});
+sync();progress();tick();
+if(q.solved)celebrate(v.i+1>=8?8:3);else if(!q.closed)$('msg').textContent='Ruled out. One more guess, worth '+q.worth.toFixed(2)+'. Try another measurement.'}
+function advance(){if(view.demo)return intro(null);if(busy||!view.q.closed)return;
+const now=st.a.task.number-1;if(view.i<now)return show(view.i+1===now?current():cache[view.i+1]);
+busy=true;saving.then(()=>{busy=false;if(st.final)return finish(st.final);
+call('next').then(d=>{if(d.finished)return finish(d);st.a=d;setEnd(d);show(current())},()=>{})})}
+let arm=false;function finAsk(){if(busy||!st||st.done)return;if(arm)return saving.then(()=>call('finish')).then(finish,()=>{});arm=true;$('fin').textContent='Press again to finish';setTimeout(()=>{arm=false;$('fin').textContent='Finish'},3000)}
+function finish(r){clearInterval(clock);if(st)st.done=true;view=null;$('fin').hidden=true;$('pips').innerHTML='';$('stat').textContent='FINISHED';const solved=r.tasks.filter(t=>t.solved).length,closed=r.tasks.filter(t=>t.closed).length;
+if(solved===r.total)celebrate(12);
 const rows=r.tasks.map((t,i)=>({t:(i+1)+'. '+t.name+' — '+t.answer,s:t.closed?Number(t.points).toFixed(2)+' pts'+(t.solved?' · '+fmt(t.seconds):'')+(t.guesses.length>1||!t.solved?' · guessed '+t.guesses.join(', then '):''):'unsolved',w:t.why}));
 const name=lms.user||'Player';st={review:[name,r.solved.toFixed(2)+' / '+r.total,fmt(r.time_seconds)].join(' · ')+'\n\n'+rows.map(x=>x.t+' · '+x.s+'\n'+x.w).join('\n\n'),done:true};
 app.innerHTML=`<h1>${solved===r.total?'All ten solved! 🏆':r.leave_count>=r.max_leaves?'Finished: you left the challenge twice':closed<r.total?'Time is up':'Investigation closed'}</h1><p class=sub>${esc(name)} · ${solved}/${r.total} cases · ${r.solved.toFixed(2)} points · ${fmt(r.time_seconds)}</p>
@@ -143,8 +185,5 @@ const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function celebrate(n){if(calm)return;const k=n>=10?420:n>=8?260:n>=5?150:70;for(let i=0;i<k;i++)parts.push({x:innerWidth/2+(Math.random()-.5)*200,y:innerHeight*.4,vx:(Math.random()-.5)*(7+n),vy:-Math.random()*(7+n)-2,c:['#65d6ff','#ffbf69','#85edbc','#ffd166','#d7aeff'][i%5],l:90+Math.random()*80});loop()}
 function burst(b){if(calm)return;const col=b=='X'?'#ffbf69':b=='Y'?'#85edbc':'#65d6ff';const r=$('tools').getBoundingClientRect();for(let i=0;i<16;i++)parts.push({x:r.left+r.width/2,y:r.top,vx:(Math.random()-.5)*6,vy:-Math.random()*5,c:col,l:28});loop()}
 let running=false;function loop(){if(running)return;running=true;(function f(){cx.clearRect(0,0,cv.width,cv.height);parts=parts.filter(p=>p.l-->0);for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=.2;cx.fillStyle=p.c;cx.fillRect(p.x,p.y,7,7)}if(parts.length)requestAnimationFrame(f);else{running=false;cx.clearRect(0,0,cv.width,cv.height)}})()}
-// Shortcut keys and the right-click menu are off during the challenge, as in a quiz.
-addEventListener('keydown',e=>{if(e.ctrlKey||e.altKey||e.metaKey||/^F\d+$/.test(e.key))e.preventDefault()});
-addEventListener('contextmenu',e=>e.preventDefault());
 home();
 </script></body></html>

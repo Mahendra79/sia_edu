@@ -1,6 +1,6 @@
 """Cases for the "The Hidden Qubit" challenge: find out which state is in the box by measuring it.
 
-The server makes the cases, keeps the answers and marks the guesses. Measuring is free and
+The server makes the cases, records the guesses and works out the score. Measuring is free and
 unlimited in this game, so the results of many measurements are drawn in advance and sent with
 the case. That way pressing a lens needs no request, which matters when a whole class plays.
 """
@@ -62,7 +62,7 @@ def _case(level, name, story, options, hint, why, shots):
     else:
         chances = {basis: _chance_of_zero(secret, basis) for basis in BASES}
         samples = {basis: [_count(shots, chance) for _ in range(PRESSES)] for basis, chance in chances.items()}
-        why += " Expected 0s: " + " · ".join(f"{basis} {_percent(chance)}" for basis, chance in chances.items()) + "."
+        why += " Expected bit 1 rates: " + " · ".join(f"{basis} {_percent(1 - chance)}" for basis, chance in chances.items()) + "."
     return {
         "level": level,
         "name": name,
@@ -100,7 +100,7 @@ def _pair_cases():
                 [(zero, STATES[zero]), (one, STATES[one])],
                 f"Choose {basis}. A 0 identifies {zero} and a 1 identifies {one}.",
                 f"The {basis} basis distinguishes this pair in one ideal shot.",
-                10,
+                20,
             )
         )
     return random.sample(cases, len(cases))
@@ -114,7 +114,7 @@ def _four_suspects():
         [(name, STATES[name]) for name in random.sample(NAMES, 4)],
         "Try all three bases. Look for one with the same bit every time.",
         "A basis state is definite on its own axis and balanced on the two others.",
-        10,
+        20,
     )
 
 
@@ -262,7 +262,12 @@ def guess(task: dict, choice) -> bool:
 
 
 def public_task(task: dict) -> dict:
-    """The case while it is being played. The answer is only there once the case is closed."""
+    """The case while it is being played.
+
+    It includes the answer, so the page can mark a guess at once instead of waiting for the
+    server. The page still sends every guess, and the score is worked out here from those.
+    Only the current case is sent, and each participant's answers are drawn at random.
+    """
     shown = {key: task[key] for key in ("name", "story", "options", "vectors", "shots", "samples", "guesses", "points")}
     return {
         **shown,
@@ -270,8 +275,8 @@ def public_task(task: dict) -> dict:
         "worth": worth(task),
         "tries_left": tries_left(task),
         "closed": task["closed"],
-        "answer": task["answer"] if task["closed"] else None,
-        "why": task["why"] if task["closed"] else None,
+        "answer": task["answer"],
+        "why": task["why"],
     }
 
 
