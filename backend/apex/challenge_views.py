@@ -8,7 +8,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.permissions import IsActiveAuthenticated, IsAdminUserRole
-from apex import hidden_qubit, qubit_target
+from apex import hidden_qubit, phase_run, qubit_target
 from apex.models import ApexChallenge, ApexChallengeAttempt, ApexRegistration
 from apex.permissions import IsAdminOrMonitor
 from apex.progress import is_unlocked
@@ -18,7 +18,9 @@ from courses.views import _log_admin_action
 # Opening a running challenge again means its page was closed or reloaded, which counts as
 # leaving. Right after the start it is more likely a repeat of a request that got lost.
 REPEATED_START_SECONDS = 10
-GAMES = {game.KIND: game for game in (qubit_target, hidden_qubit)}
+GAMES = {game.KIND: game for game in (qubit_target, hidden_qubit, phase_run)}
+# The games with their own page, which show part points and review each task at the end.
+OWN_PAGE = {game.KIND: game for game in (hidden_qubit, phase_run)}
 
 
 def challenge_card(challenge, attempt, is_preview=False) -> dict:
@@ -49,7 +51,7 @@ def challenge_card(challenge, attempt, is_preview=False) -> dict:
 
 def _attempt_payload(attempt) -> dict:
     """Attempt as the participant sees it. Never includes the answer to a task still being played."""
-    is_hidden_qubit = attempt.challenge.kind == hidden_qubit.KIND
+    game = OWN_PAGE.get(attempt.challenge.kind)
     payload = {
         "id": attempt.id,
         "finished": attempt.finished_at is not None,
@@ -61,7 +63,7 @@ def _attempt_payload(attempt) -> dict:
     }
     if attempt.finished_at:
         payload["tasks"] = [
-            {**_task_result(task), **(hidden_qubit.review(task) if is_hidden_qubit else {})} for task in attempt.tasks
+            {**_task_result(task), **(game.review(task) if game else {})} for task in attempt.tasks
         ]
         return payload
     now = timezone.now()
@@ -72,11 +74,14 @@ def _attempt_payload(attempt) -> dict:
         "number": attempt.current + 1,
         "solved": task["solved"],
         "seconds": task["seconds"] or (now - attempt.task_started_at).total_seconds(),
-        **(hidden_qubit.public_task(task) if is_hidden_qubit else _target_task(task)),
+        **(game.public_task(task) if game else _target_task(task)),
     }
-    if is_hidden_qubit:
+    if game:
         # Points of the cases played so far, for the progress bar.
         payload["done"] = [task["points"] for task in attempt.tasks[: attempt.current]]
+    if game is phase_run:
+        # Every room, so the page moves from one to the next without waiting for the server.
+        payload["rooms"] = [phase_run.public_task(task) for task in attempt.tasks]
     return payload
 
 
@@ -180,6 +185,9 @@ class ChallengeAttemptView(APIView):
             elif attempt.challenge.kind == hidden_qubit.KIND:
                 if is_current:
                     self._play_hidden_qubit(attempt, action, request.data.get("choice"))
+            elif attempt.challenge.kind == phase_run.KIND:
+                if is_current:
+                    return self._play_phase_run(attempt, action, request.data.get("moves"))
             elif action == "solve" and is_current:
                 if not attempt.tasks[attempt.current]["solved"]:
                     gates = request.data.get("gates")
@@ -189,6 +197,21 @@ class ChallengeAttemptView(APIView):
                         )
                     attempt.complete(solved=True, gates=gates)
             elif action == "next" and is_current:
+                attempt.go_next()
+        return Response(_attempt_payload(attempt))
+
+    @staticmethod
+    def _play_phase_run(attempt, action, moves):
+        """A room is over: the moves that reached its exit, or no moves if it was skipped.
+
+        The page sends the rooms one after another in the background, while the player is
+        already in the next one. A route that does not reach the exit counts as skipped, so a
+        bad request cannot stop the rooms after it from being saved.
+        """
+        if action == "room":
+            if moves is not None and phase_run.solve(attempt.tasks[attempt.current], moves):
+                attempt.complete()
+            if attempt.finished_at is None:
                 attempt.go_next()
         return Response(_attempt_payload(attempt))
 

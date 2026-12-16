@@ -7,6 +7,8 @@ import ScoreRing from "./ScoreRing";
 
 // The server records the opening while it serves the new tab; this gives it time to finish.
 const OPEN_RECORDED_MS = 1500;
+// What the tasks of each playable kind are called.
+const TASK_UNITS = { hidden_qubit: "cases", phase_run: "rooms" };
 
 function ExploreCard({ explore, hasTeam, onOpened }) {
   const body = (
@@ -117,7 +119,7 @@ function ChallengeCard({ challenge, today }) {
         <div className="ax-quiz-facts">
           <strong>{challenge.duration_minutes}</strong> min
           <i aria-hidden="true" />
-          <strong>{challenge.task_count}</strong> {challenge.kind === "hidden_qubit" ? "cases" : "targets"}
+          <strong>{challenge.task_count}</strong> {TASK_UNITS[challenge.kind] || "targets"}
           {attempt?.finished ? (
             <>
               <i aria-hidden="true" />

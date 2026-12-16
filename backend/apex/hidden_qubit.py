@@ -235,6 +235,11 @@ def make_tasks() -> list[dict]:
     ]
 
 
+# Needed only while a case is played. They are removed once the whole run is over: the
+# measurements drawn in advance are most of a stored run, and every list of results reads it.
+PLAY_ONLY = ("samples", "vectors", "story", "hint", "hint_used", "shots")
+
+
 def tries_left(task: dict) -> int:
     """With two options a second try would always be right, so there is only one."""
     return 0 if task["closed"] else (1 if len(task["options"]) == 2 else 2) - len(task["guesses"])

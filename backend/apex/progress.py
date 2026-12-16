@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 
 from django.utils import timezone
 
-from apex import hidden_qubit, qubit_target
+from apex import hidden_qubit, phase_run, qubit_target
 from apex.models import (
     ApexChallenge,
     ApexChallengeAttempt,
@@ -19,7 +19,7 @@ from apex.models import (
 # Participants are in India, while the server clock is UTC: "today" must follow them.
 PROGRAM_TIMEZONE = ZoneInfo("Asia/Kolkata")
 # How many tasks each kind of challenge has.
-TASK_COUNTS = {game.KIND: game.TASK_COUNT for game in (hidden_qubit, qubit_target)}
+TASK_COUNTS = {game.KIND: game.TASK_COUNT for game in (hidden_qubit, phase_run, qubit_target)}
 
 
 # The numbers kept for each day. Their sum over all days is a person's overall result.

@@ -134,6 +134,17 @@ class HiddenQubitTests(APITestCase):
         url = reverse("apex-challenge-attempt", args=[attempt.id])
         return self.client.post(url, {"action": "leave", "leave_count": count}, format="json").data
 
+    def test_a_finished_run_keeps_only_what_results_need(self):
+        attempt = self.start()
+        self.play(attempt, "guess", 1, attempt.tasks[0]["answer"])
+        self.play_leave(attempt, 2)  # leaving twice finishes it
+        attempt.refresh_from_db()
+        self.assertTrue(all(key not in task for task in attempt.tasks for key in hidden_qubit.PLAY_ONLY))
+        data = self.client.get(self.url).data["attempt"]
+        self.assertEqual((data["finished"], data["solved"]), (True, 1))
+        self.assertEqual(data["tasks"][0]["answer"], attempt.tasks[0]["options"][attempt.tasks[0]["answer"]])
+        self.assertTrue(data["tasks"][0]["why"])
+
     def test_full_run_finishes_with_a_review_and_cannot_be_played_again(self):
         attempt = self.start()
         self.skip_to(attempt, 10)

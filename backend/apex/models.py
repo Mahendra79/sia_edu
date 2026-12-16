@@ -7,7 +7,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
 
-from apex import hidden_qubit, qubit_target
+from apex import hidden_qubit, phase_run, qubit_target
 
 
 class ApexProgram(models.Model):
@@ -213,6 +213,7 @@ class ApexChallenge(models.Model):
         (KIND_TEXT, "Text only"),
         (qubit_target.KIND, "Target the qubit state"),
         (hidden_qubit.KIND, "The hidden qubit"),
+        (phase_run.KIND, "Phase Run"),
     )
 
     title = models.CharField(max_length=200)
@@ -245,7 +246,7 @@ class ApexChallengeAttempt(models.Model):
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="apex_challenge_attempts")
     challenge = models.ForeignKey(ApexChallenge, on_delete=models.CASCADE, related_name="attempts")
-    # In the order this participant plays them; see make_tasks in qubit_target and hidden_qubit.
+    # In the order this participant plays them; see make_tasks in each game module.
     tasks = models.JSONField()
     current = models.PositiveSmallIntegerField(default=0)
     task_started_at = models.DateTimeField()
@@ -272,6 +273,7 @@ class ApexChallengeAttempt(models.Model):
         self.tasks[self.current].update(seconds=max(1, round(seconds)), **result)
         if self.current == len(self.tasks) - 1:
             self.finished_at = min(timezone.now(), self.deadline)
+            self.drop_play_data()
         self.save()
 
     def go_next(self) -> None:
@@ -285,7 +287,15 @@ class ApexChallengeAttempt(models.Model):
 
     def finish(self) -> None:
         self.finished_at = min(timezone.now(), self.deadline)
-        self.save(update_fields=["finished_at", "leave_count"])
+        self.drop_play_data()
+        self.save(update_fields=["finished_at", "leave_count", "tasks"])
+
+    def drop_play_data(self) -> None:
+        """Removes what only playing needs, so a finished run is small to read."""
+        if self.challenge.kind == hidden_qubit.KIND:
+            for task in self.tasks:
+                for key in hidden_qubit.PLAY_ONLY:
+                    task.pop(key, None)
 
     def record_leave(self, count) -> None:
         """The page sends its total, not "one more", so a repeated request changes nothing."""

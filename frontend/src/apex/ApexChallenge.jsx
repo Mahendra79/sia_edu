@@ -12,7 +12,7 @@ import { withNext } from "../utils/nextPath";
 import { apiMessage, formatClock } from "./apexUtils";
 import { StageSkeleton } from "./ApexSkeletons";
 import BlochSphere from "./BlochSphere";
-import HiddenQubitFrame from "./HiddenQubitFrame";
+import HiddenQubitFrame, { GAME_PAGES } from "./HiddenQubitFrame";
 import LeaveDialog from "./LeaveDialog";
 import { enterFullscreen, leaveFullscreen, useLeaveGuard } from "./leaveGuard";
 import { applyGates, describe, GATES, isSameState } from "./qubit";
@@ -435,9 +435,12 @@ export default function ApexChallenge() {
     return <Navigate to={withNext("/login", `/apex-quantum/challenge/${challengeId}`)} replace />;
   }
 
-  // The Hidden Qubit keeps its own page and look, shown full screen.
-  if (page?.challenge.kind === "hidden_qubit") {
-    return <HiddenQubitFrame challengeId={challengeId} userName={user?.name} onFinished={setAttempt} />;
+  // The Hidden Qubit and Phase Run keep their own page and look, shown full screen.
+  const gamePage = GAME_PAGES[page?.challenge.kind];
+  if (gamePage) {
+    return (
+      <HiddenQubitFrame challengeId={challengeId} userName={user?.name} onFinished={setAttempt} game={gamePage} />
+    );
   }
 
   let content;

@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Phase Run · HDQS</title>
+<style>
+:root{color-scheme:dark;--bg:#060b19;--ink:#eff8ff;--muted:#a4b6cb;--cyan:#73e9ff;--mint:#6af6c5;--gold:#ffd47d}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 40% -10%,#183359 0,transparent 58%),radial-gradient(ellipse at 105% 90%,#22194b,transparent 46%),var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,Arial,sans-serif;overflow-x:hidden}
+button{font:inherit;cursor:pointer;border:1px solid #2a3d5b;border-radius:11px;background:#1a2d4c;color:var(--ink);font-weight:750;min-height:42px;padding:9px 15px;transition:background .14s,border-color .14s,transform .14s}
+button:hover:not(:disabled){border-color:#76ddff;background:#234066;transform:translateY(-1px)}button:disabled{opacity:.38;cursor:default}
+button.primary{color:#03151c;background:linear-gradient(118deg,#7af2ff,#6ff5b9);border:0}button.primary:hover:not(:disabled){background:linear-gradient(118deg,#adf8ff,#8affc9)}
+button.ghost{background:transparent}button.warn{border-color:#a26a57;color:var(--gold)}button.tiny{min-height:34px;padding:5px 10px;font-size:13px}
+.top{width:min(1330px,100%);margin:0 auto;display:flex;align-items:center;justify-content:space-between;padding:12px 20px;gap:16px;border-bottom:1px solid #28416388}
+.logo{display:flex;align-items:center;gap:12px;font-weight:950;letter-spacing:.1em;white-space:nowrap}.logo .glyph{height:36px;width:36px;border:2px solid #7be5ff;border-radius:12px;display:grid;place-items:center;color:#7be5ff;font:900 19px monospace;transform:rotate(-8deg)}.logo small{display:block;color:#9db5ce;font-size:9px;letter-spacing:.26em;font-weight:750}
+.topright{display:flex;align-items:center;gap:10px}.clock{font:900 18px ui-monospace,Consolas,monospace;color:var(--gold)}.clock.danger{color:#ffa2a4}.pts{font:800 14px ui-monospace,Consolas,monospace;color:#8af9c5}
+.wrap{width:min(1280px,100%);margin:0 auto;padding:22px 18px 50px}
+.eyebrow{color:var(--cyan);text-transform:uppercase;letter-spacing:.2em;font-weight:900;font-size:11px}
+h1.big{font-size:clamp(40px,6vw,70px);line-height:.95;letter-spacing:-.06em;margin:12px 0 14px;font-weight:950}h1.big em{font-style:normal;color:var(--mint)}
+.lead{font-size:17px;color:#c0d1e5;max-width:720px}
+.panel{background:linear-gradient(148deg,#14243d,#0b1527);border:1px solid #29425f;border-radius:18px;padding:18px}
+.rules{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:18px 0}
+.rule{background:#10213b;border:1px solid #273e5c;padding:14px 16px;border-radius:14px}.rule b{color:var(--mint);display:block;margin-bottom:3px;font-size:16px}.rule p{margin:0;color:#c3d4e6}
+.legend{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:10px}.leg{display:flex;gap:10px;align-items:center;background:#0e1f36;border:1px solid #2a4363;border-radius:12px;padding:9px 11px;font-size:14px;color:#c9d9ea}
+.tile{flex:none;width:34px;height:34px;border-radius:8px;display:grid;place-items:center;font-weight:900;font-size:13px;border:2px solid}
+.t-gate{background:#322957;border-color:#bf91ff;color:#f4e8ff}.t-pad{background:#604127;border-color:#ffae65;color:#fff}.t-lock{background:#173a49;border-color:#6bb3d6;color:#e1fff9}.t-crys{background:#122840;border-color:#2b4566;color:#ffe7a6;font-size:18px}.t-seal{background:#5a3527;border-color:#ffa366;color:#fff2cd}.t-exit{background:#765722;border-color:#ffd578;color:#fff1bb;font-size:18px}.t-me{border-radius:50%;background:radial-gradient(circle at 33% 30%,#fff,#83d9ff 40%,#20577a);border-color:#f1f9ff;color:#0a2030}
+.gtable{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}.gtable td{padding:7px 8px;border-bottom:1px solid #22385a;color:#c9d9ea}.gtable td:first-child{font:900 15px monospace;color:#d7b8ff;width:70px}
+.callout{border:1px solid #6b5520;border-radius:14px;background:#2b2410;color:#ffe2a8;padding:12px 15px;margin-top:12px}
+.buttons{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.startrow{margin-top:18px}.startrow .primary{font-size:18px;padding:14px 30px}
+.small{font-size:12px;color:var(--muted)}#msg{color:var(--gold);font-weight:700;min-height:22px;margin-top:8px}
+/* Game */
+.gamehead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin:2px 0 12px}.gamehead h1{font-size:clamp(24px,3vw,34px);margin:2px 0;letter-spacing:-.04em}.gamehead p{margin:0;color:#c3d4e6;font-size:16px}
+.chapter{font-size:11px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:#7be9ff}
+.metricrow{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.metric{border:1px solid #294363;background:#0f1f34;border-radius:12px;padding:6px 11px;min-width:84px}.metric span{display:block;font-size:10px;color:#9cb6cf;letter-spacing:.07em}.metric b{font:900 18px/1.25 ui-monospace,Consolas,monospace}
+.roomtrack{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:5px;margin:0 0 14px}.roomtrack span{height:7px;border-radius:12px;background:#253955}.roomtrack span.done{background:#71edb8}.roomtrack span.skip{background:#6b4b4f}.roomtrack span.current{background:#ffdb80;box-shadow:0 0 12px #f8d77899}
+.playgrid{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:16px;align-items:start}
+.boardbox{padding:10px;border-radius:20px;overflow:hidden;background:#091526;border:1px solid #31547a;position:relative}.boardbox canvas{display:block;width:100%;height:auto;border-radius:11px;background:#081426;touch-action:none;outline:0}
+.goalbar{display:flex;align-items:center;gap:10px;justify-content:center;margin:0 0 10px;padding:9px;border-radius:12px;background:#2b2410;border:1px solid #86703c;color:#ffe4b1;font-weight:800;font-size:16px}.goalbar b{color:var(--gold);font-size:20px}
+.playcol{display:flex;flex-direction:column;gap:11px}.playcol .panel{padding:14px;border-radius:15px}.playcol h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#b9d0e8;margin:0 0 9px}
+.stateflex{display:flex;gap:13px;align-items:center}.orb{width:66px;height:66px;border-radius:50%;flex:none;background:radial-gradient(circle at 33% 30%,#bbf9ff,#51d5fa 33%,#155f93 72%,#0e2744);display:grid;place-items:center;color:#071827;font-size:24px;font-weight:1000}
+.orb[data-s="1"]{background:radial-gradient(circle at 33% 25%,#fff1bf,#ffc76b 35%,#a25a15)}.orb[data-s="+"]{background:radial-gradient(circle at 33% 25%,#d5ffd7,#73f8c7 35%,#1a8b6d)}.orb[data-s="-"]{background:radial-gradient(circle at 33% 25%,#ffd5f8,#f6a0ee 35%,#9c397b)}.orb[data-s="i"]{background:radial-gradient(circle at 33% 25%,#e6dcff,#b8adff 35%,#6250ba)}.orb[data-s="j"]{background:radial-gradient(circle at 33% 25%,#fff8cc,#ffe3aa 35%,#cd9967)}
+.stateTitle{font-size:22px;font-weight:900}.match{margin-top:10px;font-weight:800;font-size:14px}.match.ok{color:#8af9c5}.match.no{color:#ffcf8a}
+.energyBig{display:flex;align-items:baseline;justify-content:space-between}.energyBig strong{font:900 28px ui-monospace,Consolas,monospace}.energyTrack{height:10px;border-radius:20px;background:linear-gradient(90deg,#54e4a9,#ffdc88,#ff747e);position:relative;margin:10px 0}.energyMark{height:22px;width:5px;border:2px solid white;background:#0c1424;border-radius:5px;position:absolute;top:50%;transform:translate(-50%,-50%);transition:left .14s}
+.crystals{display:flex;gap:5px}.crystal{font-size:19px;filter:grayscale(1);opacity:.45}.crystal.on{filter:none;opacity:1;color:#ffdc86}
+.log{font-size:13px;color:#c7dcf0;min-height:44px;border-left:2px solid #426788;padding:5px 8px;background:#0b1a2d;border-radius:0 8px 8px 0}
+.tools{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}.tools button{min-height:38px;padding:6px;font-size:13px}
+.saving{font:700 12px ui-monospace,Consolas,monospace;color:#9fb5cc}.saving.bad{color:#ffb38a}
+.dpad{display:none;grid-template-columns:repeat(3,56px);gap:7px;justify-content:center;margin:12px 0 0}.dpad button{height:52px;font-size:22px;padding:0}.dpad .blank{visibility:hidden}
+#modal{position:fixed;inset:0;background:#030912dc;z-index:20;display:none;align-items:center;justify-content:center;padding:16px}#modal.open{display:flex}
+.modalcard{width:min(520px,100%);padding:24px;border-radius:22px;border:1px solid #477392;background:linear-gradient(155deg,#192f4d,#09192b);animation:pop .24s ease-out;max-height:92vh;overflow:auto}.modalcard h2{font-size:32px;margin:0 0 6px;letter-spacing:-.04em}.modalcard p{color:#bad0e5;margin:4px 0 12px}
+.modalScore{font-size:44px;color:#80f8ca;font-weight:950}.modaltag{font:850 11px monospace;letter-spacing:.14em;color:#88e4ff;text-transform:uppercase}
+.summaryGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:12px 0}.summaryGrid div{padding:9px;background:#0d2035;border:1px solid #2e4b65;border-radius:10px}.summaryGrid b{display:block;font-size:20px}.summaryGrid small{font-size:10px;color:#96adc8}
+.rev{display:grid;grid-template-columns:1fr auto;gap:4px 12px;border-bottom:1px solid #283d59;padding:9px 0}.rev small{color:#9fb5cc}.rev b.pt{font:900 16px monospace;color:#8af9c5}
+@keyframes pop{from{transform:scale(.94) translateY(12px);opacity:0}to{transform:scale(1);opacity:1}}
+@media(max-width:1000px){.playgrid{grid-template-columns:minmax(0,1fr) 268px}.legend{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){.playgrid{grid-template-columns:1fr}.dpad{display:grid}.gamehead{display:block}.rules{grid-template-columns:1fr}.legend{grid-template-columns:1fr}.metricrow{justify-content:flex-start;margin-top:8px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style></head><body>
+<header class="top"><div class="logo"><div class="glyph">ψ</div><div>PHASE RUN<small>THE QUANTUM MAZE</small></div></div>
+<div class="topright"><span class="saving" id="saving"></span><span class="pts" id="pts"></span><span class="clock" id="clock"></span><button class="tiny ghost" id="finBtn" hidden onclick="finAsk()">Finish</button></div></header>
+<main id="app" class="wrap"></main><div id="modal" role="dialog" aria-modal="true"></div>
+<script>
+// The LMS page around this frame talks to the server. The whole run is played here: every room
+// comes at the start, so moving on is instant. Each room's route is saved in the background, and
+// the server walks it again to check it, keeps the score and the clock.
+const lms=(()=>{try{return parent!==window&&parent.phaseRun}catch{return null}})();
+const $=id=>document.getElementById(id),APP=$('app'),MODAL=$('modal'),PI=Math.PI;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const fmt=s=>{s=Math.max(0,Math.round(s));return String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+
+// ---------- the quantum rules (the same as on the server) ----------
+const V={'0':[0,0,1],'1':[0,0,-1],'+':[1,0,0],'-':[-1,0,0],i:[0,1,0],j:[0,-1,0]};
+const SYMBOL={'0':'|0⟩','1':'|1⟩','+':'|+⟩','-':'|−⟩',i:'|+i⟩',j:'|−i⟩'};
+const COLOR={'0':'#83d9ff','1':'#ffc775','+':'#7ff5cb','-':'#f6aeed',i:'#bdb0ff',j:'#ffe2aa'};
+const TURN={H:([x,y,z])=>[z,-y,x],X:([x,y,z])=>[x,-y,-z],Y:([x,y,z])=>[-x,y,-z],Z:([x,y,z])=>[-x,-y,z],S:([x,y,z])=>[-y,x,z],A:([x,y,z])=>[y,-x,z],B:([x,y,z])=>[x,-z,y],C:([x,y,z])=>[z,y,-x],D:([x,y,z])=>[-y,x,z]};
+const isGate=c=>c.length===1&&'HXYZSABCDhxyzsabcd'.includes(c),isLock=c=>c.length===1&&'01+-ij'.includes(c);
+const gate=(s,g)=>{const w=TURN[g.toUpperCase()](V[s]);for(const k in V)if(V[k].every((u,i)=>u===w[i]))return k};
+const glyph=c=>({A:'S†',B:'Rx',C:'Ry',D:'Rz'})[c.toUpperCase()]||c.toUpperCase();
+const SAY={H:'H swaps |0⟩↔|+⟩ and |1⟩↔|−⟩',X:'X flips |0⟩↔|1⟩',Y:'Y flips |0⟩↔|1⟩ and |+⟩↔|−⟩',Z:'Z flips |+⟩↔|−⟩',S:'S turns a quarter step: |+⟩→|+i⟩→|−⟩→|−i⟩',A:'S† turns a quarter step back: |+⟩→|−i⟩',B:'Rx turns around X: |0⟩→|−i⟩→|1⟩→|+i⟩',C:'Ry turns around Y: |0⟩→|+⟩→|1⟩→|−⟩',D:'Rz turns around Z: |+⟩→|+i⟩→|−⟩→|−i⟩'};
+const energy=(s,goal)=>-V[s].reduce((a,n,i)=>a+n*V[goal][i],0);
+const DIRS={U:{dx:0,dy:-1,g:'↑',name:'up'},R:{dx:1,dy:0,g:'→',name:'right'},D:{dx:0,dy:1,g:'↓',name:'down'},L:{dx:-1,dy:0,g:'←',name:'left'}};
+const countBits=x=>{let n=0;while(x){x&=x-1;n++}return n};
+function makeRoom(t){const rows=t.map,W=rows[0].length,H=rows.length,tiles=rows.join(''),crystals=[],pads=[];
+ for(let k=0;k<tiles.length;k++){if(tiles[k]==='*')crystals.push(k);if(isGate(tiles[k])&&tiles[k]!==tiles[k].toUpperCase())pads.push(k)}
+ return{W,H,tiles,goal:t.goal,start:tiles.indexOf('P'),end:tiles.indexOf('E'),crystals,pads,full:(1<<crystals.length)-1,fog:t.level>=11}}
+function sim(R,st,m){const d=DIRS[m],x=st.pos%R.W+d.dx,y=(st.pos/R.W|0)+d.dy;if(x<0||y<0||x>=R.W||y>=R.H)return{block:'wall'};const p=y*R.W+x,c=R.tiles[p];
+ if(c==='#')return{block:'wall'};if(c==='Q'&&st.mask!==R.full)return{block:'seal'};if(isLock(c)&&st.q!==c)return{block:'lock',c};
+ if(c==='E'&&(st.q!==R.goal||st.mask!==R.full))return{block:'exit'};
+ let q=st.q,mask=st.mask,used=st.used,burnt=false;
+ if(isGate(c)){if(c===c.toUpperCase())q=gate(q,c);else{const b=1<<R.pads.indexOf(p);if(used&b)burnt=true;else{q=gate(q,c);used|=b}}}
+ if(c==='*')mask|=1<<R.crystals.indexOf(p);
+ return{st:{pos:p,q,mask,used},c,burnt}}
+
+// ---------- state ----------
+// ch: the challenge. A: the attempt from the server. rooms: every room of the run. cur: the room
+// played. done: points per room so far. G: the room on screen.
+let ch=null,A=null,preview=false,busy=false,G=null,endAt=0,canvas=null,ctx=null,rooms=[],cur=0,done=[],over=false;
+const PRACTICE={name:'Practice room',intro:'Walk over X to flip |0⟩ into |1⟩, then step onto the gold exit. This room is not scored.',level:-1,goal:'1',map:['###########','#P...X...E#','#.........#','###########'],fewest:8};
+const worth=(fewest,steps)=>Math.max(.25,Math.round(100*Math.min(1,fewest/steps))/100);
+const score=()=>done.reduce((a,b)=>a+b,0);
+
+function fail(e){busy=false;if(G&&!G.done){note(e.message);return}APP.innerHTML=`<div class=panel style="max-width:620px;margin:40px auto"><h2>Not available</h2><p>${esc(e.message)}</p>${lms?'<button onclick="lms.back()">Back to program</button>':''}</div>`}
+function header(){const playing=G&&!G.practice&&A&&!over;$('finBtn').hidden=!playing;$('pts').textContent=playing?score().toFixed(2)+' pts':'';if(!playing&&!over)$('clock').textContent=G&&G.practice?'PRACTICE':''}
+
+// Saving: finished rooms wait here and go to the server one after another, in order, while the
+// player is already in the next room. A failed save is tried again until it gets through.
+let queue=[],sending=false,tries=0,final=null;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function save(payload){queue.push(payload);savingLabel();pump()}
+async function pump(){if(sending)return;sending=true;
+ while(queue.length){try{const d=await lms.play(A.id,queue[0]);queue.shift();tries=0;
+   // Finished: after the last room, or the server's clock ran out. The popup of the last room
+   // stays until the player moves on; otherwise the results show at once.
+   if(d.finished){final=d;queue=[];sending=false;savingLabel();if(!over&&!(G&&G.done&&cur===rooms.length-1))results(d);return}A=d}
+  catch(e){tries++;savingLabel();await wait(Math.min(10000,1500*tries))}}
+ sending=false;savingLabel()}
+function savingLabel(){const el=$('saving');if(!el)return;el.className='saving'+(tries?' bad':'');el.textContent=tries?'Not saved yet · check the internet':queue.length?'Saving…':A&&!over?'Saved ✓':''}
+const saved=()=>new Promise(r=>{const check=()=>!queue.length&&!sending?r():setTimeout(check,200);check()});
+
+// ---------- screens ----------
+function home(){G=null;header();if(!lms){intro(null,true);return}
+ APP.innerHTML='<p class=lead>Loading…</p>';lms.load().then(d=>{preview=d.is_preview;ch=d.challenge;const a=d.attempt;if(a&&a.finished)results(a);else intro(a)},fail)}
+
+function intro(running,offline){G=null;header();const mins=ch?ch.duration_minutes:20,rooms=ch?ch.task_count:15;
+ APP.innerHTML=`<div class=eyebrow>Day 3 challenge · ${rooms} rooms · ${mins} minutes</div>
+<h1 class=big>YOU are the <em>qubit</em>.</h1>
+<p class=lead>Walk through a maze. Every gate you step on changes your quantum state. Reach the gold exit in the state the room asks for, and try to use as few steps as possible.</p>
+
+<div class=rules>
+ <div class=rule><b>1 · Move</b><p>Use the <b>arrow keys</b> or <b>W A S D</b>. On a phone, swipe or use the arrow buttons.</p></div>
+ <div class=rule><b>2 · Gates change you</b><p>Purple tiles are gates. Step on one and your ball changes state and colour. For example, <b>X</b> turns |0⟩ into |1⟩.</p></div>
+ <div class=rule><b>3 · Reach the exit in the right state</b><p>The <b style="color:var(--gold)">gold bar above the maze</b> shows the state you need. The exit ◇ only opens when you match it.</p></div>
+ <div class=rule><b>4 · Use the energy meter</b><p>It tells you how close you are. <b>−1.00</b> means you match the target. <b>+1.00</b> means you are its exact opposite.</p></div>
+</div>
+
+<div class=panel><h3 style="margin:0 0 4px">The tiles</h3>
+<div class=legend>
+ <div class=leg><span class="tile t-me">0</span>You. The letter shows your state.</div>
+ <div class=leg><span class="tile t-gate">H</span>Gate. Changes your state every time.</div>
+ <div class=leg><span class="tile t-pad">X</span>Orange gate. Works <b>only once</b>, then burns out.</div>
+ <div class=leg><span class="tile t-lock">+</span>Scanner. Lets you through only in that state.</div>
+ <div class=leg><span class="tile t-crys">◆</span>Crystal. Collect all of them.</div>
+ <div class=leg><span class="tile t-seal">Q</span>Seal. Opens once you have all crystals.</div>
+ <div class=leg><span class="tile t-exit">◇</span>Exit. Needs all crystals and the right state.</div>
+</div>
+<details style="margin-top:12px"><summary style="cursor:pointer;color:var(--cyan);font-weight:800">What each gate does (open for the cheat sheet)</summary>
+<table class=gtable>
+ <tr><td>X</td><td>Flips |0⟩ ↔ |1⟩ (and |+i⟩ ↔ |−i⟩)</td></tr>
+ <tr><td>Z</td><td>Flips |+⟩ ↔ |−⟩ (and |+i⟩ ↔ |−i⟩)</td></tr>
+ <tr><td>Y</td><td>Flips |0⟩ ↔ |1⟩ and |+⟩ ↔ |−⟩</td></tr>
+ <tr><td>H</td><td>Swaps |0⟩ ↔ |+⟩ and |1⟩ ↔ |−⟩</td></tr>
+ <tr><td>S, Rz</td><td>Quarter turn around the equator: |+⟩ → |+i⟩ → |−⟩ → |−i⟩ → |+⟩</td></tr>
+ <tr><td>S†</td><td>The same quarter turn backwards: |+⟩ → |−i⟩ → |−⟩ → |+i⟩ → |+⟩</td></tr>
+ <tr><td>Rx</td><td>Quarter turn around X: |0⟩ → |−i⟩ → |1⟩ → |+i⟩ → |0⟩</td></tr>
+ <tr><td>Ry</td><td>Quarter turn around Y: |0⟩ → |+⟩ → |1⟩ → |−⟩ → |0⟩</td></tr>
+</table></details></div>
+
+<div class=rules>
+ <div class=rule><b>Points</b><p>Each room is worth up to <b>1 point</b>. The shortest route gets the full point; a longer route gets less (shortest ÷ your steps). A solved room is always worth at least 0.25. A skipped room gets 0.</p></div>
+ <div class=rule><b>Time</b><p>${mins} minutes for all ${rooms} rooms, and you can play only once. Rooms come in order. If you are stuck, skip the room and keep going.</p></div>
+ <div class=rule><b>Undo and Restart</b><p>Both are free, but they use up time. If an orange gate burns out at the wrong moment, a room can become impossible: press <b>Restart</b>.</p></div>
+ <div class=rule><b>Stay on this page</b><p>The game opens full screen. Switching to another tab or app counts as leaving: the first time is a warning, the second time ends your game.</p></div>
+</div>
+${running?'<div class=callout>Your game is still running. Coming back after closing the page counts as leaving it. Rooms you finished are saved; the room you were in starts again from its beginning.</div>':''}
+<div class="buttons startrow">${offline?'<span class=small>Open this challenge from the Apex Quantum page to play for points.</span>':`<button class=primary id=go onclick="start()">${running?'Resume →':'Start the challenge →'}</button>`}<button class=ghost onclick="practice()">Try the practice room first</button>${lms?'<button class=ghost onclick="lms.back()">Back to program</button>':''}</div><div id=msg></div>`;scrollTo(0,0)}
+
+function start(){if(busy)return;busy=true;$('go').disabled=true;lms.start().then(a=>{busy=false;if(a.finished)results(a);else begin(a)},e=>{busy=false;$('go').disabled=false;$('msg').textContent=e.message})}
+function begin(a){A=a;over=false;final=null;rooms=a.rooms;cur=a.task.number-1;done=a.done.slice();queue=[];tries=0;endAt=Date.now()+a.remaining_seconds*1000;newRoom()}
+function practice(){A=null;G=freshRoom(PRACTICE,true);renderGame()}
+function newRoom(){G=freshRoom(rooms[cur],false);renderGame();savingLabel()}
+function freshRoom(t,isPractice){const R=makeRoom(t),st={pos:R.start,q:'0',mask:0,used:0};
+ return{t,R,st,moves:'',hist:[],trail:[st.pos],seen:new Set(),practice:isPractice,done:false,particles:[],camX:NaN,camY:NaN,from:st.pos,anim:0,skipArm:false}}
+
+function renderGame(){const t=G.t,R=G.R,pr=G.practice,n=pr?0:cur+1;header();seeAround();
+ const track=pr?'':`<div class=roomtrack>${rooms.map((_,k)=>`<span class="${k<cur?(done[k]>0?'done':'skip'):k===cur?'current':''}"></span>`).join('')}</div>`;
+ APP.innerHTML=`<div class=gamehead><div><div class=chapter>${pr?'Practice · not scored':'Room '+n+' of '+rooms.length}</div><h1>${esc(t.name)}</h1><p>${esc(t.intro)}</p></div>
+ <div class=metricrow><div class=metric><span>YOUR STEPS</span><b id=steps>0</b></div><div class=metric><span>SHORTEST</span><b>${t.fewest}</b></div></div></div>${track}
+ <div class=playgrid><div><div class=goalbar>Reach the exit ◇ as <b>${SYMBOL[R.goal]}</b></div><div class=boardbox><canvas id=board tabindex=0 aria-label="Maze. Use the arrow keys or W A S D to move."></canvas></div>
+  <div class=dpad><span class=blank></span><button data-d=U aria-label="Up">↑</button><span class=blank></span><button data-d=L aria-label="Left">←</button><button data-d=D aria-label="Down">↓</button><button data-d=R aria-label="Right">→</button></div><div id=msg></div></div>
+ <div class=playcol>
+  <div class=panel><h3>Your state now</h3><div class=stateflex><div class=orb id=orb data-s=0>0</div><div><div class=stateTitle id=stateLabel>|0⟩</div><div class=small>Target: <b style="color:var(--gold)">${SYMBOL[R.goal]}</b></div></div></div><div class=match id=match></div></div>
+  <div class=panel><h3>Energy · how close you are</h3><div class=energyBig><strong id=energy>+1.00</strong><span class=small>goal −1.00</span></div><div class=energyTrack><div class=energyMark id=energyMark></div></div>
+   ${R.crystals.length?`<h3 style="margin-top:12px">Crystals</h3><div class=crystals id=crystals></div>`:''}</div>
+  <div class=panel><h3>Controls</h3><div class=tools><button id=undoBtn onclick="undo()">↶ Undo</button><button onclick="restart()">↻ Restart</button>${pr?'<button style="grid-column:1/-1" onclick="intro(null,!lms)">✕ Leave practice</button>':'<button class=warn id=skipBtn style="grid-column:1/-1" onclick="skip()">⏭ Skip room (0 points)</button>'}</div></div>
+  <div class=panel><h3>What just happened</h3><div class=log id=log>Walk over gates to change your state.</div></div>
+ </div></div>`;
+ canvas=$('board');ctx=canvas.getContext('2d');canvas.focus();
+ APP.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>move(b.dataset.d));
+ canvas.addEventListener('pointerdown',e=>{canvas._t=[e.clientX,e.clientY]});
+ canvas.addEventListener('pointerup',e=>{if(!canvas._t)return;const dx=e.clientX-canvas._t[0],dy=e.clientY-canvas._t[1];canvas._t=null;if(Math.max(Math.abs(dx),Math.abs(dy))<15)return;move(Math.abs(dx)>Math.abs(dy)?(dx>0?'R':'L'):(dy>0?'D':'U'))});
+ hud();scrollTo(0,0)}
+
+function hud(){if(!G||!$('stateLabel'))return;const {st,R}=G,E=energy(st.q,R.goal);
+ $('stateLabel').textContent=SYMBOL[st.q];$('orb').dataset.s=st.q;$('orb').textContent=st.q==='i'?'+i':st.q==='j'?'−i':st.q;$('steps').textContent=G.moves.length;
+ $('energy').textContent=(E>=0?'+':'')+E.toFixed(2);$('energy').style.color=E<-.5?'#8af9c5':E>.5?'#ffaaa4':'#ffe6a1';$('energyMark').style.left=((E+1)*50)+'%';
+ const m=$('match');m.className='match '+(st.q===R.goal?'ok':'no');m.textContent=st.q===R.goal?'✓ You match the target. Head for the exit!':E===0?'Halfway there: one more change of the right kind.':'Not yet: you are the opposite of the target.';
+ if($('crystals'))$('crystals').innerHTML=R.crystals.map((_,k)=>`<span class="crystal ${st.mask>>k&1?'on':''}">◆</span>`).join('');
+ $('undoBtn').disabled=!G.hist.length;header()}
+function note(text){if($('log'))$('log').textContent=text;if($('msg')){$('msg').textContent='';}}
+function seeAround(){if(!G.R.fog)return;const R=G.R,x=G.st.pos%R.W,y=G.st.pos/R.W|0;for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const xx=x+dx,yy=y+dy;if(xx>=0&&yy>=0&&xx<R.W&&yy<R.H&&Math.abs(dx)+Math.abs(dy)<=4)G.seen.add(yy*R.W+xx)}}
+
+// ---------- playing ----------
+function move(m){if(!G||G.done||busy||MODAL.classList.contains('open'))return;const R=G.R,r=sim(R,G.st,m);
+ if(r.block){const rem=R.crystals.length-countBits(G.st.mask);
+  if(r.block==='seal')note('This seal is closed. Collect every crystal first.');
+  else if(r.block==='lock')note('Scanner says no: it only lets '+SYMBOL[r.c]+' through. You are '+SYMBOL[G.st.q]+'.');
+  else if(r.block==='exit')note(rem?`The exit is locked: collect ${rem} more crystal${rem>1?'s':''}.`:`The exit is locked: you are ${SYMBOL[G.st.q]}, but it needs ${SYMBOL[R.goal]}.`);
+  return}
+ G.hist.push({st:G.st,moves:G.moves,trail:G.trail.slice()});G.from=G.st.pos;G.anim=performance.now();
+ const before=G.st.q;G.st=r.st;G.moves+=m;G.trail.push(r.st.pos);
+ let text='Moved '+DIRS[m].name+'.';
+ if(isGate(r.c))text=r.burnt?'This orange gate has burned out. Nothing changed.':glyph(r.c)+' gate: '+SYMBOL[before]+' → '+SYMBOL[r.st.q]+'. '+SAY[r.c.toUpperCase()]+'.',spark(r.st.pos,12,COLOR[r.st.q]);
+ if(r.c==='*'&&countBits(r.st.mask)>countBits(G.hist.at(-1).st.mask))text='Crystal collected! '+countBits(r.st.mask)+' of '+R.crystals.length+'.',spark(r.st.pos,24,'#ffdc86');
+ if(r.c==='Q')text='The seal opens!';
+ note(text);seeAround();hud();
+ if(r.st.pos===R.end){G.done=true;spark(r.st.pos,48,'#8cf5d2');solved()}}
+function undo(){if(!G||G.done||!G.hist.length)return;const h=G.hist.pop();G.from=G.st.pos;G.anim=performance.now();G.st=h.st;G.moves=h.moves;G.trail=h.trail;note('Took back your last move.');hud()}
+function restart(){if(!G||G.done)return;const f=freshRoom(G.t,G.practice);Object.assign(G,{st:f.st,moves:'',hist:[],trail:f.trail});note('Back to the start of the room, as |0⟩.');seeAround();hud()}
+let skipTimer;function skip(){if(!G||G.done||G.practice||over)return;const b=$('skipBtn');
+ if(!G.skipArm){G.skipArm=true;b.textContent='Press again to skip';clearTimeout(skipTimer);skipTimer=setTimeout(()=>{if(G)G.skipArm=false;if($('skipBtn'))$('skipBtn').textContent='⏭ Skip room (0 points)'},3000);return}
+ G.done=true;done[cur]=0;save({action:'room',task:cur+1,moves:null});next()}
+// The next room is already here, so it starts at once. After the last one, wait for the saves:
+// the server's answer to the last room is the final result.
+function next(){MODAL.classList.remove('open');if(over)return;cur++;if(cur<rooms.length)return newRoom();over=true;wrapUp()}
+function wrapUp(){G=null;header();MODAL.classList.remove('open');APP.innerHTML='<div class=panel style="max-width:560px;margin:60px auto;text-align:center"><h2>Saving your results…</h2><p class=small>Keep this page open.</p></div>';
+ saved().then(()=>final||finishRun()).then(results,e=>fail(e))}
+// Like the saves, a lost connection is tried again before giving up.
+async function finishRun(){for(let n=1;;n++){try{return await lms.play(A.id,{action:'finish'})}catch(e){if(n>=6)throw e;await wait(1500*n)}}}
+
+function solved(){if(G.practice){modal(`<div class=modaltag>Practice complete</div><h2>Nice!</h2><p>You flipped |0⟩ into |1⟩ with an X gate and reached the exit. In the real game, every room works like this, only bigger.</p><div class=buttons><button class=ghost onclick="MODAL.classList.remove('open');practice()">Play it again</button><button class=primary onclick="MODAL.classList.remove('open');intro(null,!lms)">Back to the rules</button></div>`);return}
+ const t=G.t,steps=G.moves.length,pts=worth(t.fewest,steps),best=steps<=t.fewest,last=cur===rooms.length-1;
+ done[cur]=pts;save({action:'room',task:cur+1,moves:G.moves});header();
+ modal(`<div class=modaltag>${best?'Shortest route!':'Room cleared'} · ${SYMBOL[G.R.goal]} reached</div><h2>Room ${cur+1} done!</h2>
+ <div class=modalScore>+${pts.toFixed(2)}</div>
+ <div class=summaryGrid><div><small>YOUR STEPS</small><b>${steps}</b></div><div><small>SHORTEST</small><b>${t.fewest}</b></div><div><small>TOTAL</small><b>${score().toFixed(2)}</b></div></div>
+ <p class=small>${best?'You found the shortest route.':`The shortest route takes ${t.fewest} steps, so this room scores ${t.fewest} ÷ ${steps}.`}</p>
+ <div class=buttons style="justify-content:flex-end"><button class=primary id=nextBtn onclick="next()">${last?'See your results →':'Next room →'}</button></div>`);
+ setTimeout(()=>$('nextBtn')&&$('nextBtn').focus(),50)}
+function modal(html){MODAL.innerHTML='<div class=modalcard>'+html+'</div>';MODAL.classList.add('open')}
+
+let armed=false;function finAsk(){if(!A||over)return;if(armed){over=true;wrapUp();return}armed=true;$('finBtn').textContent='Press again to finish';setTimeout(()=>{armed=false;$('finBtn').textContent='Finish'},3000)}
+
+function results(r){G=null;A=null;over=true;queue=[];MODAL.classList.remove('open');header();$('saving').textContent='';$('clock').textContent='FINISHED';$('pts').textContent='';
+ const done=r.tasks.filter(t=>t.solved).length,name=lms?lms.user||'Player':'Player';
+ APP.innerHTML=`<div class=panel style="max-width:760px;margin:20px auto"><div class=eyebrow>${r.leave_count>=r.max_leaves?'Finished: you left the game twice':done===r.total?'Every room cleared':'Game over'}</div>
+ <h1 class=big style="font-size:clamp(34px,5vw,52px)">${done===r.total?'Quantum legend! 🏆':'Your result is saved'}</h1><p class=lead>${esc(name)} · ${done} of ${r.total} rooms · ${fmt(r.time_seconds)}</p>
+ <div class=modalScore>${Number(r.solved).toFixed(2)} <span style="font-size:22px;color:#9fb5cc">/ ${r.total}</span></div>
+ <div style="margin-top:14px">${r.tasks.map((t,i)=>`<div class=rev><span><b>${i+1}. ${esc(t.name)}</b><br><small>${t.solved?`${t.steps} steps (shortest ${t.fewest}) · ${fmt(t.seconds)}`:'not solved'}</small></span><b class=pt>${Number(t.points).toFixed(2)}</b></div>`).join('')}</div>
+ <div class=buttons style="margin-top:16px">${lms?'<button onclick="lms.back()">Back to program</button>':''}${preview?'<button class=ghost onclick="replay()">Play again (admin only)</button>':''}</div></div>`;
+ scrollTo(0,0);if(lms)lms.finished(r)}
+function replay(){lms.start().then(a=>a.finished?results(a):begin(a),e=>alert(e.message))}
+
+// ---------- drawing ----------
+function spark(pos,count,color){if(!G)return;const x=pos%G.R.W,y=pos/G.R.W|0;for(let i=0;i<count;i++)G.particles.push({x:x+.5,y:y+.5,vx:(Math.random()-.5)*.12,vy:(Math.random()-.5)*.12,t:26+Math.random()*30,color})}
+function fit(){const w=Math.max(220,canvas.clientWidth),cols=w<470?9:w<730?13:19,rows=Math.min(cols<=9?9:11,Math.max(6,G.R.H)),tile=w/cols,h=rows*tile,dpr=Math.min(2,devicePixelRatio||1);
+ if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}canvas.style.height=h+'px';ctx.setTransform(dpr,0,0,dpr,0,0);return{w,h,cols,rows,tile}}
+function box(x,y,s,r){ctx.beginPath();ctx.roundRect(x,y,s,s,r)}
+function draw(now){if(!G||!canvas||!canvas.isConnected)return;const R=G.R,{w,h,tile,cols,rows}=fit(),px=G.st.pos%R.W,py=G.st.pos/R.W|0;
+ const tx=Math.max(0,Math.min(R.W-cols,px-(cols/2|0))),ty=Math.max(0,Math.min(R.H-rows,py-(rows/2|0)));
+ if(!Number.isFinite(G.camX))G.camX=tx;if(!Number.isFinite(G.camY))G.camY=ty;G.camX+=(tx-G.camX)*.17;G.camY+=(ty-G.camY)*.17;
+ const camX=R.W<cols?-(cols-R.W)/2:G.camX,camY=R.H<rows?-(rows-R.H)/2:G.camY,full=G.st.mask===R.full;
+ ctx.fillStyle='#081426';ctx.fillRect(0,0,w,h);
+ for(let y=Math.max(0,Math.floor(camY));y<=Math.min(R.H-1,Math.ceil(camY+rows));y++)for(let x=Math.max(0,Math.floor(camX));x<=Math.min(R.W-1,Math.ceil(camX+cols));x++){
+  const p=y*R.W+x,c=R.tiles[p],sx=(x-camX)*tile,sy=(y-camY)*tile,cx=sx+tile/2,cy=sy+tile/2,sp=tile*.12,s=tile-2*sp,font=k=>`900 ${Math.min(24,tile*k)}px system-ui`;
+  ctx.fillStyle=(x+y)%2?'#11243b':'#122840';ctx.fillRect(sx+.9,sy+.9,tile-1.8,tile-1.8);
+  if(R.fog&&!G.seen.has(p)){ctx.fillStyle='#071223';ctx.fillRect(sx,sy,tile,tile);continue}
+  if(c==='#'){ctx.fillStyle='#050e1c';ctx.fillRect(sx,sy,tile,tile);ctx.fillStyle='#1d314a';ctx.fillRect(sx+3,sy+3,tile-6,tile-6);continue}
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  if(c==='Q'){ctx.fillStyle=full?'#155a49':'#5a3527';ctx.strokeStyle=full?'#7ef7c5':'#ffa366';ctx.lineWidth=2;box(sx+sp,sy+sp,s,5);ctx.fill();ctx.stroke();ctx.fillStyle='#fff2cd';ctx.font=font(.43);ctx.fillText(full?'◈':'Q',cx,cy+1)}
+  if(c==='E'){const can=G.st.q===R.goal&&full;ctx.shadowBlur=can?22:8;ctx.shadowColor=can?'#76ffd0':'#ffda6f';ctx.fillStyle=can?'#1b674f':'#765722';ctx.strokeStyle=can?'#86ffb3':'#ffd578';ctx.lineWidth=2.5;box(sx+sp,sy+sp,s,6);ctx.fill();ctx.stroke();ctx.shadowBlur=0;ctx.fillStyle='#fff1bb';ctx.font=`900 ${tile*.48}px monospace`;ctx.fillText('◇',cx,cy+1)}
+  if(c==='*'&&!(G.st.mask>>R.crystals.indexOf(p)&1)){const r=tile*.22*(1+.06*Math.sin(now/240));ctx.shadowBlur=20;ctx.shadowColor='#ffdb70';ctx.fillStyle='#ffe7a6';ctx.beginPath();ctx.moveTo(cx,cy-r*1.6);ctx.lineTo(cx+r,cy);ctx.lineTo(cx,cy+r*1.6);ctx.lineTo(cx-r,cy);ctx.closePath();ctx.fill();ctx.shadowBlur=0}
+  if(isGate(c)){const pad=c!==c.toUpperCase(),burnt=pad&&(G.st.used>>R.pads.indexOf(p)&1);ctx.fillStyle=burnt?'#2a2b3c':pad?'#604127':'#322957';ctx.strokeStyle=burnt?'#666270':pad?'#ffae65':'#bf91ff';ctx.lineWidth=2;box(sx+sp,sy+sp,s,6);ctx.fill();ctx.stroke();ctx.fillStyle=burnt?'#857c8e':'#f4e8ff';ctx.font=font(glyph(c).length>1?.32:.49);ctx.fillText(glyph(c),cx,cy+1);if(burnt){ctx.strokeStyle='#bd8290';ctx.beginPath();ctx.moveTo(sx+sp,sy+tile-sp);ctx.lineTo(sx+tile-sp,sy+sp);ctx.stroke()}}
+  if(isLock(c)){const pass=G.st.q===c;ctx.fillStyle=pass?'#1b695f':'#173a49';ctx.strokeStyle=pass?'#79f4c7':'#6bb3d6';ctx.lineWidth=2;box(sx+sp,sy+sp,s,5);ctx.fill();ctx.stroke();ctx.fillStyle='#e1fff9';ctx.font=font(.37);ctx.fillText(c==='i'?'+i':c==='j'?'−i':c==='-'?'−':c,cx,cy+1)}
+ }
+ const at=p=>[((p%R.W)+.5-camX)*tile,((p/R.W|0)+.5-camY)*tile];
+ if(G.trail.length>1){ctx.beginPath();G.trail.forEach((p,k)=>{const [x,y]=at(p);k?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.strokeStyle='#59e1f850';ctx.lineWidth=Math.max(2,tile*.11);ctx.lineJoin=ctx.lineCap='round';ctx.stroke()}
+ let x=px,y=py;if(G.anim){const k=Math.min(1,(now-G.anim)/145),e=1-Math.pow(1-k,3),fx=G.from%R.W,fy=G.from/R.W|0;x=fx+(px-fx)*e;y=fy+(py-fy)*e;if(k===1)G.anim=0}
+ const cx=(x+.5-camX)*tile,cy=(y+.5-camY)*tile,r=tile*.26,col=COLOR[G.st.q];ctx.shadowBlur=24;ctx.shadowColor=col;const rg=ctx.createRadialGradient(cx-r*.3,cy-r*.4,0,cx,cy,r*1.3);rg.addColorStop(0,'#fff');rg.addColorStop(.2,col);rg.addColorStop(.75,col);rg.addColorStop(1,'#20577a');ctx.fillStyle=rg;ctx.beginPath();ctx.arc(cx,cy,r,0,2*PI);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#f1f9ff';ctx.lineWidth=2;ctx.stroke();
+ ctx.fillStyle='#0a2030';ctx.font=`900 ${Math.min(17,tile*.35)}px monospace`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(G.st.q==='i'?'+i':G.st.q==='j'?'−i':G.st.q==='-'?'−':G.st.q,cx,cy+1);
+ G.particles=G.particles.filter(p=>p.t>0);for(const p of G.particles){p.x+=p.vx;p.y+=p.vy;p.t--;ctx.globalAlpha=Math.min(1,p.t/22);ctx.fillStyle=p.color;ctx.fillRect((p.x-camX)*tile,(p.y-camY)*tile,Math.max(2,tile*.065),Math.max(2,tile*.065))}ctx.globalAlpha=1}
+
+let lastTick=0;function frame(now){requestAnimationFrame(frame);if(G)draw(now);
+ if(A&&!over&&now-lastTick>250){lastTick=now;const left=(endAt-Date.now())/1000;$('clock').textContent=fmt(left);$('clock').classList.toggle('danger',left<60);
+  if(left<=0){over=true;wrapUp()}}}
+addEventListener('keydown',e=>{if(!G||G.done||MODAL.classList.contains('open'))return;const k={arrowup:'U',w:'U',arrowdown:'D',s:'D',arrowleft:'L',a:'L',arrowright:'R',d:'R'}[e.key.toLowerCase()];if(k){e.preventDefault();move(k)}});
+requestAnimationFrame(frame);home();
+</script></body></html>

@@ -18,8 +18,11 @@ import { ChallengesSection, ExploreSection, TeamSection } from "./PortalSections
 import ScoreRing from "./ScoreRing";
 import "./apex.css";
 
-// New quizzes and files show up on their own, without the participant reloading.
-const REFRESH_MS = 60 * 1000;
+// New quizzes and files show up on their own, without the participant reloading. Every
+// refresh reads the database, so it is kept rare; a hidden tab does not refresh at all.
+const REFRESH_MS = 3 * 60 * 1000;
+// Coming back to the tab refreshes only if the page is older than this.
+const STALE_MS = 60 * 1000;
 // Spreads the refreshes, so a class that logged in together does not ask all at once.
 const REFRESH_SPREAD_MS = 20 * 1000;
 const KIND_LABEL = { ppt: "PPT", pdf: "PDF", colab: "Colab" };
@@ -120,10 +123,15 @@ export default function ApexPortal() {
 
   useEffect(() => {
     if (!isAuthenticated) return undefined;
-    const refresh = () => {
-      if (document.visibilityState === "visible") load();
+    let loadedAt = 0;
+    const loadNow = () => {
+      loadedAt = Date.now();
+      load();
     };
-    const first = window.setTimeout(load, 0);
+    const refresh = () => {
+      if (document.visibilityState === "visible" && Date.now() - loadedAt >= STALE_MS) loadNow();
+    };
+    const first = window.setTimeout(loadNow, 0);
     const timer = window.setInterval(refresh, REFRESH_MS + Math.random() * REFRESH_SPREAD_MS);
     document.addEventListener("visibilitychange", refresh);
     return () => {

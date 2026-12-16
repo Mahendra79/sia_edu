@@ -255,6 +255,11 @@ const GAMES = {
     unit: "cases",
     columns: ["Poles", "Sign", "Quarter turn", "Four suspects", "Tilt", "Mixture", "Phase flips", "Angles", "Noise", "BB84"],
   },
+  phase_run: {
+    label: "Phase Run: the quantum maze (15 rooms, timed)",
+    unit: "rooms",
+    columns: Array.from({ length: 15 }, (_, index) => `Room ${index + 1}`),
+  },
 };
 const CHALLENGE_KINDS = [...Object.entries(GAMES).map(([id, game]) => ({ id, label: game.label })), { id: "text", label: "Text only" }];
 const isPlayable = (kind) => kind in GAMES;

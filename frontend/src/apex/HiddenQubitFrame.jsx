@@ -12,10 +12,18 @@ const withMessage = (fallback) => (error) => {
   throw new Error(apiMessage(error, fallback));
 };
 
-// Shows the original Hidden Qubit page full screen. The page asks this one to reach the server,
+// The games that keep their own page. `bridge` is the name the page uses to reach this one:
+// parent[bridge].
+export const GAME_PAGES = {
+  hidden_qubit: { src: "/apex-games/hidden-qubit.html", title: "The Hidden Qubit", bridge: "hiddenQubit" },
+  phase_run: { src: "/apex-games/phase-run.html", title: "Phase Run", bridge: "phaseRun" },
+};
+
+// Shows a game's own page full screen. The page asks this one to reach the server,
 // so it uses the site's login, and the answers, scores and clock stay on the server.
 // Leaving works as in a quiz: the first time is a warning, the second finishes the challenge.
-export default function HiddenQubitFrame({ challengeId, userName, onFinished }) {
+export default function HiddenQubitFrame({ challengeId, userName, onFinished, game = GAME_PAGES.hidden_qubit }) {
+  const { src, title, bridge } = game;
   const navigate = useNavigate();
   // The run being played on this page: { id, leaves }.
   const [run, setRun] = useState(null);
@@ -35,7 +43,7 @@ export default function HiddenQubitFrame({ challengeId, userName, onFinished }) 
       setDialog(null);
       leaveFullscreen();
     };
-    window.hiddenQubit = {
+    window[bridge] = {
       user: userName,
       load: () =>
         apexService
@@ -75,9 +83,9 @@ export default function HiddenQubitFrame({ challengeId, userName, onFinished }) 
       back: () => navigate(PORTAL_PATH),
     };
     return () => {
-      delete window.hiddenQubit;
+      delete window[bridge];
     };
-  }, [challengeId, userName, onFinished, navigate]);
+  }, [challengeId, userName, onFinished, navigate, bridge]);
 
   useEffect(() => leaveFullscreen, []);
 
@@ -120,8 +128,8 @@ export default function HiddenQubitFrame({ challengeId, userName, onFinished }) 
       <iframe
         key={frameKey}
         className="hq-frame"
-        title="The Hidden Qubit"
-        src="/apex-games/hidden-qubit.html"
+        title={title}
+        src={src}
         inert={Boolean(dialog)}
       />
       {dialog ? (
