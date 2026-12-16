@@ -333,6 +333,7 @@ function Ready({ challenge, starting, error, onStart, resuming }) {
 function Results({ result, isPreview, starting, onStart }) {
   return (
     <section className="tq-box tq-results">
+      {result.practice ? <p className="tq-note">Practice run: this score is not saved. Your first score stays.</p> : null}
       <h2>
         Score: {result.solved} / {result.total} · Time: {formatClock(result.time_seconds)}
       </h2>
@@ -362,6 +363,10 @@ function Results({ result, isPreview, starting, onStart }) {
         {isPreview ? (
           <button type="button" onClick={onStart} disabled={starting}>
             Play again (admin only)
+          </button>
+        ) : result.can_play_again ? (
+          <button type="button" onClick={onStart} disabled={starting}>
+            Play again (not saved)
           </button>
         ) : null}
       </div>
@@ -399,6 +404,8 @@ export default function ApexChallenge() {
   useEffect(() => {
     if (!finished) return;
     leaveFullscreen();
+    // A practice run never changes the score shown in the portal.
+    if (finished.practice) return;
     const { solved, total, time_seconds } = finished;
     const attemptCard = { finished: true, solved, total, time_seconds };
     patchCachedPortal(userId, (portal) => ({

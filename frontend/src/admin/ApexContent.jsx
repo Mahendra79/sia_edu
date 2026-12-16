@@ -276,6 +276,7 @@ function ChallengeForm({ challenge, onSaved, onCancel }) {
     kind: challenge?.kind || PLAYABLE,
     duration_minutes: challenge?.duration_minutes || 15,
     is_active: challenge?.is_active || false,
+    unlimited_tries: challenge?.unlimited_tries || false,
     date: challenge?.date || "",
   });
   const [saving, setSaving] = useState(false);
@@ -344,6 +345,16 @@ function ChallengeForm({ challenge, onSaved, onCancel }) {
         />
         Active: unlocked for everyone
       </label>
+      {isPlayable(form.kind) ? (
+        <label className="toggle-row">
+          <input
+            type="checkbox"
+            checked={form.unlimited_tries}
+            onChange={(event) => setForm((prev) => ({ ...prev, unlimited_tries: event.target.checked }))}
+          />
+          Unlimited tries: after the first run, participants can play again, but only the first score is saved
+        </label>
+      ) : null}
       <div className="apex-admin-actions">
         <button type="submit" className="btn btn-primary" disabled={saving}>
           {saving ? "Saving..." : "Save challenge"}
@@ -507,11 +518,11 @@ export function ChallengesTab({ askConfirm }) {
     );
   }
 
-  const handleActive = async (challenge, isActive) => {
+  const handleSwitch = async (challenge, change, message) => {
     setSwitching(challenge.id);
     try {
-      await apexService.saveChallenge(challenge.id, { is_active: isActive });
-      addToast({ type: "success", message: isActive ? "Challenge unlocked." : "Challenge locked." });
+      await apexService.saveChallenge(challenge.id, change);
+      addToast({ type: "success", message });
       await reload();
     } catch (error) {
       addToast({ type: "error", message: apiMessage(error, "Could not change the challenge.") });
@@ -565,10 +576,36 @@ export function ChallengesTab({ askConfirm }) {
                     type="checkbox"
                     checked={challenge.is_active}
                     disabled={!isAdmin || switching === challenge.id}
-                    onChange={(event) => handleActive(challenge, event.target.checked)}
+                    onChange={(event) =>
+                      handleSwitch(
+                        challenge,
+                        { is_active: event.target.checked },
+                        event.target.checked ? "Challenge unlocked." : "Challenge locked.",
+                      )
+                    }
                   />
                   Active ({challenge.is_active ? "unlocked for everyone" : "locked"})
                 </label>
+                {isPlayable(challenge.kind) ? (
+                  <label className="toggle-row">
+                    <input
+                      type="checkbox"
+                      checked={challenge.unlimited_tries}
+                      disabled={!isAdmin || switching === challenge.id}
+                      onChange={(event) =>
+                        handleSwitch(
+                          challenge,
+                          { unlimited_tries: event.target.checked },
+                          event.target.checked
+                            ? "Unlimited tries on. Saved scores are kept."
+                            : "Unlimited tries off. Saved scores are kept.",
+                        )
+                      }
+                    />
+                    Unlimited tries (
+                    {challenge.unlimited_tries ? "play again as often as they like; only the first score is saved" : "one try"})
+                  </label>
+                ) : null}
               </div>
               <div className="apex-admin-actions">
                 {isPlayable(challenge.kind) ? (

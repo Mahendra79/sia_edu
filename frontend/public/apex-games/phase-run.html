@@ -170,7 +170,7 @@ function freshRoom(t,isPractice){const R=makeRoom(t),st={pos:R.start,q:'0',mask:
 
 function renderGame(){const t=G.t,R=G.R,pr=G.practice,n=pr?0:cur+1;header();seeAround();
  const track=pr?'':`<div class=roomtrack>${rooms.map((_,k)=>`<span class="${k<cur?(done[k]>0?'done':'skip'):k===cur?'current':''}"></span>`).join('')}</div>`;
- APP.innerHTML=`<div class=gamehead><div><div class=chapter>${pr?'Practice · not scored':'Room '+n+' of '+rooms.length}</div><h1>${esc(t.name)}</h1><p>${esc(t.intro)}</p></div>
+ APP.innerHTML=`<div class=gamehead><div><div class=chapter>${pr?'Practice · not scored':'Room '+n+' of '+rooms.length+(A&&A.practice?' · practice run, not saved':'')}</div><h1>${esc(t.name)}</h1><p>${esc(t.intro)}</p></div>
  <div class=metricrow><div class=metric><span>YOUR STEPS</span><b id=steps>0</b></div><div class=metric><span>SHORTEST</span><b>${t.fewest}</b></div></div></div>${track}
  <div class=playgrid><div><div class=goalbar>Reach the exit ◇ as <b>${SYMBOL[R.goal]}</b></div><div class=boardbox><canvas id=board tabindex=0 aria-label="Maze. Use the arrow keys or W A S D to move."></canvas></div>
   <div class=dpad><span class=blank></span><button data-d=U aria-label="Up">↑</button><span class=blank></span><button data-d=L aria-label="Left">←</button><button data-d=D aria-label="Down">↓</button><button data-d=R aria-label="Right">→</button></div><div id=msg></div></div>
@@ -240,10 +240,10 @@ let armed=false;function finAsk(){if(!A||over)return;if(armed){over=true;wrapUp(
 function results(r){G=null;A=null;over=true;queue=[];MODAL.classList.remove('open');header();$('saving').textContent='';$('clock').textContent='FINISHED';$('pts').textContent='';
  const done=r.tasks.filter(t=>t.solved).length,name=lms?lms.user||'Player':'Player';
  APP.innerHTML=`<div class=panel style="max-width:760px;margin:20px auto"><div class=eyebrow>${r.leave_count>=r.max_leaves?'Finished: you left the game twice':done===r.total?'Every room cleared':'Game over'}</div>
- <h1 class=big style="font-size:clamp(34px,5vw,52px)">${done===r.total?'Quantum legend! 🏆':'Your result is saved'}</h1><p class=lead>${esc(name)} · ${done} of ${r.total} rooms · ${fmt(r.time_seconds)}</p>
+ <h1 class=big style="font-size:clamp(34px,5vw,52px)">${done===r.total?'Quantum legend! 🏆':r.practice?'Practice run':'Your result is saved'}</h1>${r.practice?'<div class=callout>Practice run: this score is not saved. Your first score stays.</div>':''}<p class=lead>${esc(name)} · ${done} of ${r.total} rooms · ${fmt(r.time_seconds)}</p>
  <div class=modalScore>${Number(r.solved).toFixed(2)} <span style="font-size:22px;color:#9fb5cc">/ ${r.total}</span></div>
  <div style="margin-top:14px">${r.tasks.map((t,i)=>`<div class=rev><span><b>${i+1}. ${esc(t.name)}</b><br><small>${t.solved?`${t.steps} steps (shortest ${t.fewest}) · ${fmt(t.seconds)}`:'not solved'}</small></span><b class=pt>${Number(t.points).toFixed(2)}</b></div>`).join('')}</div>
- <div class=buttons style="margin-top:16px">${lms?'<button onclick="lms.back()">Back to program</button>':''}${preview?'<button class=ghost onclick="replay()">Play again (admin only)</button>':''}</div></div>`;
+ <div class=buttons style="margin-top:16px">${lms?'<button onclick="lms.back()">Back to program</button>':''}${preview?'<button class=ghost onclick="replay()">Play again (admin only)</button>':r.can_play_again?'<button class=ghost onclick="replay()">Play again (not saved)</button>':''}</div></div>`;
  scrollTo(0,0);if(lms)lms.finished(r)}
 function replay(){lms.start().then(a=>a.finished?results(a):begin(a),e=>alert(e.message))}
 

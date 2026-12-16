@@ -60,8 +60,10 @@ def _attempt_payload(attempt) -> dict:
         "time_seconds": attempt.time_seconds,
         "leave_count": attempt.leave_count,
         "max_leaves": attempt.MAX_LEAVES,
+        "practice": attempt.is_practice,
     }
     if attempt.finished_at:
+        payload["can_play_again"] = can_practice(attempt.challenge, attempt.user_id)
         payload["tasks"] = [
             {**_task_result(task), **(game.review(task) if game else {})} for task in attempt.tasks
         ]
@@ -83,6 +85,15 @@ def _attempt_payload(attempt) -> dict:
         # Every room, so the page moves from one to the next without waiting for the server.
         payload["rooms"] = [phase_run.public_task(task) for task in attempt.tasks]
     return payload
+
+
+def can_practice(challenge, user_id) -> bool:
+    """Whether a participant whose run is over may play again, without saving."""
+    return (
+        challenge.unlimited_tries
+        and is_unlocked(challenge)
+        and ApexRegistration.objects.filter(user_id=user_id).exists()
+    )
 
 
 def _task_result(task) -> dict:
@@ -107,7 +118,7 @@ class ChallengeView(APIView):
     def _load(self, request, challenge_id):
         challenge = get_object_or_404(ApexChallenge, id=challenge_id, kind__in=GAMES)
         attempts = ApexChallengeAttempt.objects.select_related("challenge")
-        attempt = attempts.filter(user=request.user, challenge=challenge).first()
+        attempt = attempts.filter(user=request.user, challenge=challenge, is_practice=False).first()
         if attempt:
             attempt.close_if_expired()
         registration = ApexRegistration.objects.filter(user=request.user).first()
@@ -136,12 +147,16 @@ class ChallengeView(APIView):
         if attempt and attempt.finished_at and is_preview:
             attempt.delete()
             attempt = None
-        if attempt is None:
+        if attempt and attempt.finished_at and can_practice(challenge, request.user.id):
+            # The run that counts is kept; this one is practice.
+            attempt = self._practice(request.user, challenge)
+        elif attempt is None:
             tasks = GAMES[challenge.kind].make_tasks()
             now = timezone.now()
             attempt, _ = ApexChallengeAttempt.objects.get_or_create(
                 user=request.user,
                 challenge=challenge,
+                is_practice=False,
                 defaults={
                     "tasks": tasks,
                     "started_at": now,
@@ -153,6 +168,31 @@ class ChallengeView(APIView):
             if timezone.now() - attempt.started_at > timedelta(seconds=REPEATED_START_SECONDS):
                 attempt.record_leave(attempt.leave_count + 1)
         return Response(_attempt_payload(attempt))
+
+    @staticmethod
+    def _practice(user, challenge):
+        """The practice run to play: the one still running, or a new one."""
+        attempt = ApexChallengeAttempt.objects.filter(user=user, challenge=challenge, is_practice=True).first()
+        if attempt:
+            attempt.close_if_expired()
+            if attempt.finished_at is None:
+                if timezone.now() - attempt.started_at > timedelta(seconds=REPEATED_START_SECONDS):
+                    attempt.record_leave(attempt.leave_count + 1)
+                return attempt
+            attempt.delete()
+        now = timezone.now()
+        attempt, _ = ApexChallengeAttempt.objects.get_or_create(
+            user=user,
+            challenge=challenge,
+            is_practice=True,
+            defaults={
+                "tasks": GAMES[challenge.kind].make_tasks(),
+                "started_at": now,
+                "task_started_at": now,
+                "deadline": now + timedelta(minutes=challenge.duration_minutes),
+            },
+        )
+        return attempt
 
     @staticmethod
     def _locked():
@@ -233,7 +273,7 @@ class AdminChallengeResultsView(APIView):
     def get(self, request, challenge_id):
         challenge = get_object_or_404(ApexChallenge, id=challenge_id)
         rows = []
-        attempts = challenge.attempts.filter(user__apex_registration__isnull=False)
+        attempts = challenge.attempts.filter(user__apex_registration__isnull=False, is_practice=False)
         for attempt in attempts.select_related("user__apex_registration__team"):
             attempt.close_if_expired()
             registration = attempt.user.apex_registration
@@ -262,10 +302,13 @@ class AdminChallengeAttemptView(APIView):
     permission_classes = [IsAdminUserRole]
 
     def delete(self, request, attempt_id):
-        """Removing an attempt lets the participant take the challenge again."""
+        """Removing an attempt lets the participant take the challenge again.
+
+        Their practice run goes too, so the next run is the one that counts and replaces the score.
+        """
         attempt = get_object_or_404(ApexChallengeAttempt, id=attempt_id)
         _log_admin_action(
             request.user, "reset_apex_challenge", "ApexChallengeAttempt", str(attempt_id), f"user={attempt.user_id}"
         )
-        attempt.delete()
+        ApexChallengeAttempt.objects.filter(user_id=attempt.user_id, challenge_id=attempt.challenge_id).delete()
         return Response(status=status.HTTP_204_NO_CONTENT)

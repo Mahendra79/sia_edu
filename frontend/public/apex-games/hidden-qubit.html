@@ -176,9 +176,9 @@ if(solved===r.total)celebrate(12);
 const rows=r.tasks.map((t,i)=>({t:(i+1)+'. '+t.name+' — '+t.answer,s:t.closed?Number(t.points).toFixed(2)+' pts'+(t.solved?' · '+fmt(t.seconds):'')+(t.guesses.length>1||!t.solved?' · guessed '+t.guesses.join(', then '):''):'unsolved',w:t.why}));
 const name=lms.user||'Player';st={review:[name,r.solved.toFixed(2)+' / '+r.total,fmt(r.time_seconds)].join(' · ')+'\n\n'+rows.map(x=>x.t+' · '+x.s+'\n'+x.w).join('\n\n'),done:true};
 app.innerHTML=`<h1>${solved===r.total?'All ten solved! 🏆':r.leave_count>=r.max_leaves?'Finished: you left the challenge twice':closed<r.total?'Time is up':'Investigation closed'}</h1><p class=sub>${esc(name)} · ${solved}/${r.total} cases · ${r.solved.toFixed(2)} points · ${fmt(r.time_seconds)}</p>
-<div class="card row spread"><div><small>YOUR RESULT IS SAVED</small><div class=code>${r.solved.toFixed(2)} / ${r.total}</div></div><div class=row><button onclick="saveReview()">Save review</button>${backButton()}${preview?'<button class=ghost onclick="replay()">Play again (admin only)</button>':''}</div></div>
+<div class="card row spread"><div><small>${r.practice?'PRACTICE RUN · NOT SAVED · YOUR FIRST SCORE STAYS':'YOUR RESULT IS SAVED'}</small><div class=code>${r.solved.toFixed(2)} / ${r.total}</div></div><div class=row><button onclick="saveReview()">Save review</button>${backButton()}${preview?'<button class=ghost onclick="replay()">Play again (admin only)</button>':r.can_play_again?'<button class=ghost onclick="replay()">Play again (not saved)</button>':''}</div></div>
 <div class=card style="margin-top:14px">${rows.map(x=>`<div class=rev><b>${esc(x.t)}</b> <small>${esc(x.s)}</small><br><small>${esc(x.w)}</small></div>`).join('')}</div>`;scrollTo(0,0);lms.finished(r)}
-function replay(){lms.start().then(play,e=>alert(e.message))}
+function replay(){lms.start().then(a=>a.finished?finish(a):play(a),e=>alert(e.message))}
 function saveReview(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([st.review],{type:'text/plain'}));a.download='Hidden_Qubit_review.txt';a.click()}
 const cv=$('fx'),cx=cv.getContext('2d');let parts=[];function rs(){cv.width=innerWidth;cv.height=innerHeight}addEventListener('resize',rs);rs();
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;

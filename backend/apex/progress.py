@@ -105,7 +105,7 @@ def participant_progress(registrations) -> dict[int, dict]:
     totals = {}
     # A challenge counts for everyone once anyone has played it. That is read without the runs
     # themselves, which are large: a team leader's portal asks for this on every refresh.
-    everyone = ApexChallengeAttempt.objects.filter(user__apex_registration__isnull=False)
+    everyone = ApexChallengeAttempt.objects.filter(user__apex_registration__isnull=False, is_practice=False)
     for challenge_id, date, kind, started_at in everyone.values_list(
         "challenge_id", "challenge__date", "challenge__kind", "started_at"
     ):
@@ -113,7 +113,7 @@ def participant_progress(registrations) -> dict[int, dict]:
         held[challenge_id] = min(day, held.get(challenge_id, day))
         totals.setdefault(challenge_id, TASK_COUNTS.get(kind, 0))
     # Only the runs of the people asked about are loaded.
-    for run in ApexChallengeAttempt.objects.filter(user_id__in=user_ids).select_related("challenge"):
+    for run in ApexChallengeAttempt.objects.filter(user_id__in=user_ids, is_practice=False).select_related("challenge"):
         run.close_if_expired()
         day = run.challenge.date or timezone.localdate(run.started_at, PROGRAM_TIMEZONE)
         totals[run.challenge_id] = len(run.tasks)

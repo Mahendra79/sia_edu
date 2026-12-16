@@ -241,7 +241,7 @@ class ApexExploreAdminSerializer(serializers.ModelSerializer):
 class ApexChallengeSerializer(serializers.ModelSerializer):
     class Meta:
         model = ApexChallenge
-        fields = ("id", "title", "description", "kind", "duration_minutes", "is_active", "date")
+        fields = ("id", "title", "description", "kind", "duration_minutes", "is_active", "unlimited_tries", "date")
 
     def update(self, instance, validated_data):
         # Results belong to the kind they were played as.

@@ -54,7 +54,7 @@ def team_sections(registration, request, content) -> dict:
     An admin without a registration gets a preview with everything open.
     """
     explores = [explore for explore in content.explores if is_explore_visible(explore)]
-    runs = {run.challenge_id: run for run in ApexChallengeAttempt.objects.filter(user=request.user)}
+    runs = {run.challenge_id: run for run in ApexChallengeAttempt.objects.filter(user=request.user, is_practice=False)}
     for run in runs.values():
         run.close_if_expired()
     is_preview = registration is None

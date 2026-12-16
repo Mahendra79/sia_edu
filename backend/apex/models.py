@@ -227,6 +227,9 @@ class ApexChallenge(models.Model):
     duration_minutes = models.PositiveSmallIntegerField(
         default=15, validators=[MinValueValidator(1), MaxValueValidator(180)]
     )
+    # After their first run, participants may play again as often as they like while it is
+    # unlocked. Those runs are practice: the first result stays the one that counts.
+    unlimited_tries = models.BooleanField(default=False, db_default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -254,9 +257,14 @@ class ApexChallengeAttempt(models.Model):
     deadline = models.DateTimeField()
     finished_at = models.DateTimeField(null=True, blank=True)
     leave_count = models.PositiveSmallIntegerField(default=0, db_default=0)
+    # A run played after the one that counts (see ApexChallenge.unlimited_tries). Never scored.
+    is_practice = models.BooleanField(default=False, db_default=False)
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["user", "challenge"], name="apex_one_attempt_per_challenge")]
+        # One run that counts and at most one practice run per participant.
+        constraints = [
+            models.UniqueConstraint(fields=["user", "challenge", "is_practice"], name="apex_one_attempt_per_challenge")
+        ]
 
     @property
     def solved(self) -> float:
