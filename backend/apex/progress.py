@@ -73,8 +73,9 @@ def is_open(explore: ApexExplore, registration: ApexRegistration, led_teams: set
 
 
 def is_unlocked(challenge: ApexChallenge) -> bool:
-    # A dated challenge can be played on its day only. Its result stays under that day afterwards.
-    return challenge.is_active and (challenge.date is None or challenge.date == today())
+    # A dated challenge opens on its day and stays open after it, so someone who missed it can
+    # still play. Its result stays under that day.
+    return challenge.is_active and (challenge.date is None or challenge.date <= today())
 
 
 def opened_explore_ids(registration: ApexRegistration) -> set[int]:

@@ -37,6 +37,7 @@ def challenge_card(challenge, attempt, is_preview=False) -> dict:
         "available": available,
         "playable": game is not None,
         "duration_minutes": challenge.duration_minutes if game else None,
+        "unlimited_tries": challenge.unlimited_tries,
         "task_count": game.TASK_COUNT if game else None,
         "attempt": {
             "finished": attempt.finished_at is not None,

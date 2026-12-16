@@ -140,7 +140,8 @@ class ApexTests(APITestCase):
         self.client.force_authenticate(self.user)
         self.assertEqual(self.start(quiz).status_code, 403)
         self.register()
-        self.assertEqual(self.start(old).status_code, 400)
+        # A quiz someone missed stays open on the days after it.
+        self.assertEqual(self.start(old).status_code, 200)
         attempt_id = self.start(quiz).data["id"]
         self.client.force_authenticate(self.other)
         self.assertEqual(self.client.post(reverse("apex-attempt", args=[attempt_id])).status_code, 404)

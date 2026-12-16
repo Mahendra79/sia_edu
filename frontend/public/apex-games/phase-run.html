@@ -154,7 +154,7 @@ function intro(running,offline){G=null;header();const mins=ch?ch.duration_minute
 
 <div class=rules>
  <div class=rule><b>Points</b><p>Each room is worth up to <b>1 point</b>. The shortest route gets the full point; a longer route gets less (shortest ÷ your steps). A solved room is always worth at least 0.25. A skipped room gets 0.</p></div>
- <div class=rule><b>Time</b><p>${mins} minutes for all ${rooms} rooms, and you can play only once. Rooms come in order. If you are stuck, skip the room and keep going.</p></div>
+ <div class=rule><b>Time</b><p>${mins} minutes for all ${rooms} rooms. ${ch&&ch.unlimited_tries?'Only your first game is scored; after it you can play again for practice.':'You can play only once.'} Rooms come in order. If you are stuck, skip the room and keep going.</p></div>
  <div class=rule><b>Undo and Restart</b><p>Both are free, but they use up time. If an orange gate burns out at the wrong moment, a room can become impossible: press <b>Restart</b>.</p></div>
  <div class=rule><b>Stay on this page</b><p>The game opens full screen. Switching to another tab or app counts as leaving: the first time is a warning, the second time ends your game.</p></div>
 </div>

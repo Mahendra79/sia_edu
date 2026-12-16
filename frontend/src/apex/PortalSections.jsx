@@ -89,14 +89,14 @@ export function ExploreSection({ explores, hasTeam, onOpened, empty }) {
   );
 }
 
-function ChallengeCard({ challenge, today }) {
+function ChallengeCard({ challenge }) {
   const { attempt } = challenge;
   if (challenge.available === false) {
     return (
       <li className="is-locked">
         <h3>{challenge.title}</h3>
         <span className="ax-explore-state">
-          <Lock size={18} aria-hidden="true" /> {challenge.date && challenge.date < today ? "Closed" : "Locked"}
+          <Lock size={18} aria-hidden="true" /> Locked
           {challenge.date ? ` · ${formatDay(challenge.date, { day: "numeric", month: "long" })}` : ""}
         </span>
       </li>
@@ -136,14 +136,14 @@ function ChallengeCard({ challenge, today }) {
   );
 }
 
-export function ChallengesSection({ challenges, today, empty }) {
+export function ChallengesSection({ challenges, empty }) {
   return (
     <section className="ax-section">
       <h2>Challenges</h2>
       {challenges.items.length ? (
         <ul className="ax-challenges">
           {challenges.items.map((challenge) => (
-            <ChallengeCard key={challenge.id} challenge={challenge} today={today} />
+            <ChallengeCard key={challenge.id} challenge={challenge} />
           ))}
         </ul>
       ) : (

@@ -66,7 +66,8 @@ def _quiz_card(quiz, attempt, today, is_admin):
         "date": quiz.date,
         "duration_minutes": quiz.duration_minutes,
         "question_count": quiz.question_count,
-        "can_start": quiz.date == today or is_admin,
+        # Open from its day on, so someone who missed it can still take it.
+        "can_start": quiz.date <= today or is_admin,
         "attempt": summary,
         "show_answers": quiz.show_answers,
     }
@@ -238,8 +239,8 @@ class QuizView(APIView):
         quiz = self._get_quiz(quiz_id)
         attempt = ApexQuizAttempt.objects.filter(user=request.user, quiz=quiz).first()
         if attempt is None:
-            if quiz.date != _today() and not request.user.is_admin:
-                return Response({"detail": "This quiz has closed."}, status=status.HTTP_400_BAD_REQUEST)
+            if quiz.date > _today() and not request.user.is_admin:
+                return Response({"detail": "This quiz is not open yet."}, status=status.HTTP_400_BAD_REQUEST)
             now = timezone.now()
             attempt, created = ApexQuizAttempt.objects.get_or_create(
                 user=request.user,

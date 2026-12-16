@@ -300,7 +300,7 @@ export default function ApexPortal() {
           />
         ) : null}
         {section === "challenges" ? (
-          <ChallengesSection challenges={challenges} today={today} empty={emptyDay("challenges")} />
+          <ChallengesSection challenges={challenges} empty={emptyDay("challenges")} />
         ) : null}
         {section === "team" ? <TeamSection team={team} /> : null}
 

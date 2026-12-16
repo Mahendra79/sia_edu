@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.urls import reverse
 from rest_framework.test import APITestCase
 
@@ -98,6 +100,18 @@ class UnlimitedTriesTests(APITestCase):
         again = self.client.post(self.url).data
         self.assertEqual((again["id"], again["can_play_again"]), (first["id"], False))
         self.assertFalse(ApexChallengeAttempt.objects.filter(is_practice=True).exists())
+
+    def test_a_missed_challenge_can_still_be_played_and_practised_on_a_later_day(self):
+        self.switch(True)
+        self.challenge.date = today() - timedelta(days=1)
+        self.challenge.save()
+        page = self.client.get(self.url).data
+        self.assertTrue(page["challenge"]["available"])
+        first = self.client.post(self.url).data
+        self.assertEqual((first["practice"], first["finished"]), (False, False))
+        self.assertTrue(self.play(first["id"], 1)["can_play_again"])
+        self.assertTrue(self.client.post(self.url).data["practice"])
+        self.assertEqual(ApexChallengeAttempt.objects.get(is_practice=False).solved, 1)
 
     def test_allow_retake_lets_the_next_run_replace_the_saved_score(self):
         self.switch(True)
