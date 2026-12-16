@@ -23,17 +23,25 @@ LEVELS = [
         "goal": "i",
         "map": ["#############", "#P..H.......#", "#...........#", "#....S.....E#", "#############"],
     },
-    {"name": "The X Rotation", "goal": "j", "map": ["###############", "#P..B....j...E#", "#.............#", "###############"]},
-    {"name": "The Y Rotation", "goal": "+", "map": ["###############", "#P..C....+...E#", "#.............#", "###############"]},
+    {
+        "name": "The X Rotation",
+        "goal": "j",
+        "map": ["###############", "#P...C....j..E#", "#.######.######", "#...B....######", "###############"],
+    },
+    {
+        "name": "The Y Rotation",
+        "goal": "1",
+        "map": ["################", "#P...C......1.E#", "#.######.#######", "#..H.....#######", "################"],
+    },
     {
         "name": "The Z Rotation",
         "goal": "i",
-        "map": ["#################", "#P...H...D...i.E#", "#...............#", "#################"],
+        "map": ["#################", "#P...D...H...i.E#", "#.##.#.###.######", "#..H............#", "#################"],
     },
     {
         "name": "The First Scanner",
         "goal": "1",
-        "map": ["###############", "#P..X....1...E#", "#...###.###...#", "#.............#", "###############"],
+        "map": ["#################", "#P.H..+.Z..X.1.E#", "#######.##.######", "#######..H.######", "#################"],
     },
     {
         "name": "Two Frequencies",
@@ -155,10 +163,10 @@ INTROS = [
     "Walk over X. It flips you from |0⟩ to |1⟩. Then reach the gold exit.",
     "Walk over H. It turns |0⟩ into |+⟩. Then reach the exit.",
     "Walk over H first, then S. Together they make |+i⟩. The order matters.",
-    "Rx turns you a quarter turn around the X axis. The scanner before the exit checks your state.",
-    "Ry turns you a quarter turn around the Y axis. Use it to become |+⟩.",
-    "H, then Rz. Can you make |+i⟩?",
-    "A scanner blocks the wrong state. Change your state before you cross it.",
+    "Two roads: one has Ry, the other Rx. Only one of them makes |−i⟩, and the scanner checks you.",
+    "One Ry gate is a quarter turn. You need |1⟩: how many quarter turns is that?",
+    "You need H first, then Rz. The straight road has them in the wrong order.",
+    "Pass the + scanner, then be |1⟩ at the exit. The straight road leaves you in the wrong state.",
     "Orange pads work only once. Collect the crystal to open the Q seal.",
     "Collect the crystal, open the seal, and watch out: some routes are traps.",
     "Two kinds of trap: orange pads that burn out, and scanners. Plan before you walk.",
@@ -285,7 +293,7 @@ def shortest(place: dict, state: tuple):
 
 # The length of the shortest route through each room, the same mirrored or not. Worked out once
 # with shortest(); test_phase_run checks them.
-FEWEST_MOVES = [9, 10, 12, 12, 12, 14, 12, 20, 16, 27, 29, 29, 30, 32, 42]
+FEWEST_MOVES = [9, 10, 12, 16, 15, 20, 18, 20, 16, 27, 29, 29, 30, 32, 42]
 
 
 def make_tasks() -> list[dict]:
