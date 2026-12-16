@@ -319,6 +319,7 @@ export function PerformanceTab() {
   const [view, setView] = useState("teams");
   const [day, setDay] = useState("");
   const [sourceId, setSourceId] = useState("all");
+  const [sortBy, setSortBy] = useState("score");
   if (!people || !teams || !program) {
     const retry = () => Promise.all([reloadPeople(), reloadTeams(), reloadProgram()]);
     return <ApexLoading shape="table" panel error={peopleError || teamsError || programError} onRetry={retry} />;
@@ -368,12 +369,21 @@ export function PerformanceTab() {
           percent: percentOf(person.points, person.out_of),
         })),
   ).map((row, index) => ({ ...row, rank: index + 1 }));
+  // The rank always comes from the score; sorting by time only changes the order shown.
+  // People without a result have no time, so they go last.
+  const byTime = sortBy === "time";
+  const shown = byTime
+    ? [...ranked].sort((a, b) => b.has_result - a.has_result || a.seconds - b.seconds || a.rank - b.rank)
+    : ranked;
+  const tables = byTime
+    ? [{ id: "time", label: "Everyone, fastest first", rows: shown }]
+    : GROUPS.map((group) => ({ ...group, rows: ranked.filter((row) => group.test(row.percent)) }));
   const hasResults = rated.some(played);
   const timeLabel = isTeams ? "Average time per person" : "Total time";
 
   const handleExport = () =>
     exportRows(
-      `apex-${view}-performance${day ? `-${day}` : ""}.csv`,
+      `apex-${view}-performance${day ? `-${day}` : ""}${byTime ? "-by-time" : ""}.csv`,
       [
         { key: "rank", label: "Rank" },
         { key: "name", label: isTeams ? "Team" : "Name" },
@@ -393,7 +403,7 @@ export function PerformanceTab() {
               { key: "explores_total", label: "Explores assigned" },
             ]),
       ],
-      ranked.map((row) => ({
+      shown.map((row) => ({
         ...row,
         group: GROUPS.find((group) => group.test(row.percent)).label,
         percentage: Math.round(row.percent),
@@ -437,6 +447,10 @@ export function PerformanceTab() {
             </option>
           ))}
         </select>
+        <select aria-label="Sort by" value={sortBy} onChange={(event) => setSortBy(event.target.value)}>
+          <option value="score">Sort by score</option>
+          <option value="time">Sort by time (fastest first)</option>
+        </select>
       </div>
       {!hasResults ? (
         <p className="meta-note">{day ? "No results on this day." : "Rankings appear here after the first result."}</p>
@@ -445,11 +459,13 @@ export function PerformanceTab() {
       ) : (
         <>
           <p className="meta-note">
-            Ranked by score, then by less time. A missed quiz or challenge counts as zero.
+            {byTime
+              ? "Fastest first. Rank still comes from the score. People without a result are last."
+              : "Ranked by score, then by less time."}{" "}
+            A missed quiz or challenge counts as zero.
             {day ? " A challenge counts on the day the person played it." : ""}
           </p>
-          {GROUPS.map((group) => {
-            const rows = ranked.filter((row) => group.test(row.percent));
+          {tables.map(({ rows, ...group }) => {
             if (!rows.length) return null;
             return (
               <div key={group.id} className="apex-admin-table is-ranking">
