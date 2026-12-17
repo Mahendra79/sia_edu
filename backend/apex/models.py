@@ -7,7 +7,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
 
-from apex import hidden_qubit, phase_run, qubit_target
+from apex import hidden_qubit, phase_run, quantum_core, qubit_target
 
 
 class ApexProgram(models.Model):
@@ -214,6 +214,7 @@ class ApexChallenge(models.Model):
         (qubit_target.KIND, "Target the qubit state"),
         (hidden_qubit.KIND, "The hidden qubit"),
         (phase_run.KIND, "Phase Run"),
+        (quantum_core.KIND, "Quantum Core duel"),
     )
 
     title = models.CharField(max_length=200)
@@ -272,6 +273,11 @@ class ApexChallengeAttempt(models.Model):
         return sum(task.get("points", task["solved"]) for task in self.tasks)
 
     @property
+    def possible(self) -> int:
+        """What the run is worth: one point a task, or a duel's whole score."""
+        return sum(task.get("possible", 1) for task in self.tasks)
+
+    @property
     def time_seconds(self) -> int:
         return sum(task["seconds"] for task in self.tasks if task["solved"])
 
@@ -318,3 +324,45 @@ class ApexChallengeAttempt(models.Model):
     def close_if_expired(self) -> None:
         if self.finished_at is None and timezone.now() > self.deadline + timedelta(seconds=self.GRACE_SECONDS):
             self.finish()
+
+
+class ApexDuelMatch(models.Model):
+    """One Quantum Core game between two participants, or one against the computer.
+
+    Seat 0 moves first. While someone waits for an opponent, the row has only player0.
+    """
+
+    OUTCOME_WIN = "win"
+    OUTCOME_DRAW = "draw"
+    OUTCOME_LEFT = "left"
+    OUTCOME_DISPUTED = "disputed"
+
+    challenge = models.ForeignKey(ApexChallenge, on_delete=models.CASCADE, related_name="duels")
+    player0 = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    player1 = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True, blank=True, related_name="+")
+    vs_cpu = models.BooleanField(default=False)
+    # Both pages deal the board from it, so they stay the same.
+    seed = models.PositiveBigIntegerField(default=0)
+    # The Realtime channel of this game. Unguessable, so no one else can listen in.
+    channel = models.CharField(max_length=40, blank=True, default="")
+    # [[from, to, gate, partner, side], ...] in the order played.
+    moves = models.JSONField(default=list, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+    started_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    # When each page last reached the server. A player gone too long loses.
+    seen0 = models.DateTimeField(null=True, blank=True)
+    seen1 = models.DateTimeField(null=True, blank=True)
+    # What each page says happened: {"0": {"winner": 0 | 1 | None, "reason": str, "moves": n}}
+    reports = models.JSONField(default=dict, blank=True)
+    winner = models.PositiveSmallIntegerField(null=True, blank=True)
+    outcome = models.CharField(max_length=12, blank=True, default="")
+
+    class Meta:
+        ordering = ["id"]
+
+    def player(self, seat):
+        return self.player0 if seat == 0 else self.player1
+
+    def seat_of(self, user_id) -> int:
+        return 0 if self.player0_id == user_id else 1

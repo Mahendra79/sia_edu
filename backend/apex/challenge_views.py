@@ -8,8 +8,9 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.permissions import IsActiveAuthenticated, IsAdminUserRole
-from apex import hidden_qubit, phase_run, qubit_target
+from apex import hidden_qubit, phase_run, quantum_core, qubit_target
 from apex.models import ApexChallenge, ApexChallengeAttempt, ApexRegistration
+from apex.duel_views import admin_duel_rows
 from apex.permissions import IsAdminOrMonitor
 from apex.progress import is_unlocked
 from courses.views import _log_admin_action
@@ -18,7 +19,7 @@ from courses.views import _log_admin_action
 # Opening a running challenge again means its page was closed or reloaded, which counts as
 # leaving. Right after the start it is more likely a repeat of a request that got lost.
 REPEATED_START_SECONDS = 10
-GAMES = {game.KIND: game for game in (qubit_target, hidden_qubit, phase_run)}
+GAMES = {game.KIND: game for game in (qubit_target, hidden_qubit, phase_run, quantum_core)}
 # The games with their own page, which show part points and review each task at the end.
 OWN_PAGE = {game.KIND: game for game in (hidden_qubit, phase_run)}
 
@@ -42,7 +43,7 @@ def challenge_card(challenge, attempt, is_preview=False) -> dict:
         "attempt": {
             "finished": attempt.finished_at is not None,
             "solved": attempt.solved,
-            "total": len(attempt.tasks),
+            "total": attempt.possible,
             "time_seconds": attempt.time_seconds,
         }
         if attempt
@@ -57,12 +58,15 @@ def _attempt_payload(attempt) -> dict:
         "id": attempt.id,
         "finished": attempt.finished_at is not None,
         "solved": attempt.solved,
-        "total": len(attempt.tasks),
+        "total": attempt.possible,
         "time_seconds": attempt.time_seconds,
         "leave_count": attempt.leave_count,
         "max_leaves": attempt.MAX_LEAVES,
         "practice": attempt.is_practice,
     }
+    if attempt.challenge.kind == quantum_core.KIND:
+        # The duel page asks its own endpoint for the game.
+        return payload
     if attempt.finished_at:
         payload["can_play_again"] = can_practice(attempt.challenge, attempt.user_id)
         payload["tasks"] = [
@@ -145,6 +149,8 @@ class ChallengeView(APIView):
         challenge, attempt, is_preview, allowed = self._load(request, challenge_id)
         if not allowed:
             return self._locked()
+        if challenge.kind == quantum_core.KIND:
+            return Response({"detail": "Open the duel page to play."}, status=status.HTTP_400_BAD_REQUEST)
         if attempt and attempt.finished_at and is_preview:
             attempt.delete()
             attempt = None
@@ -274,8 +280,13 @@ class AdminChallengeResultsView(APIView):
     def get(self, request, challenge_id):
         challenge = get_object_or_404(ApexChallenge, id=challenge_id)
         rows = []
-        attempts = challenge.attempts.filter(user__apex_registration__isnull=False, is_practice=False)
-        for attempt in attempts.select_related("user__apex_registration__team"):
+        attempts = list(
+            challenge.attempts.filter(user__apex_registration__isnull=False, is_practice=False).select_related(
+                "user__apex_registration__team"
+            )
+        )
+        duels = admin_duel_rows(challenge, attempts) if challenge.kind == quantum_core.KIND else {}
+        for attempt in attempts:
             attempt.close_if_expired()
             registration = attempt.user.apex_registration
             rows.append(
@@ -286,9 +297,10 @@ class AdminChallengeResultsView(APIView):
                     "team": registration.team.name if registration.team else "",
                     "finished": attempt.finished_at is not None,
                     "solved": attempt.solved,
-                    "total": len(attempt.tasks),
+                    "total": attempt.possible,
                     "time_seconds": attempt.time_seconds,
                     "started_at": attempt.started_at,
+                    **duels.get(attempt.id, {}),
                     # Everyone plays in a different order, so list the tasks by level to compare them.
                     "tasks": [
                         _task_result(task) for task in sorted(attempt.tasks, key=lambda task: task["level"])

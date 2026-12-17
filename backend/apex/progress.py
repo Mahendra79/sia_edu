@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 
 from django.utils import timezone
 
-from apex import hidden_qubit, phase_run, qubit_target
+from apex import hidden_qubit, phase_run, quantum_core, qubit_target
 from apex.models import (
     ApexChallenge,
     ApexChallengeAttempt,
@@ -19,7 +19,7 @@ from apex.models import (
 # Participants are in India, while the server clock is UTC: "today" must follow them.
 PROGRAM_TIMEZONE = ZoneInfo("Asia/Kolkata")
 # How many tasks each kind of challenge has.
-TASK_COUNTS = {game.KIND: game.TASK_COUNT for game in (hidden_qubit, phase_run, qubit_target)}
+TASK_COUNTS = {game.KIND: game.TASK_COUNT for game in (hidden_qubit, phase_run, quantum_core, qubit_target)}
 
 
 # The numbers kept for each day. Their sum over all days is a person's overall result.
@@ -117,7 +117,7 @@ def participant_progress(registrations) -> dict[int, dict]:
     for run in ApexChallengeAttempt.objects.filter(user_id__in=user_ids, is_practice=False).select_related("challenge"):
         run.close_if_expired()
         day = run.challenge.date or timezone.localdate(run.started_at, PROGRAM_TIMEZONE)
-        totals[run.challenge_id] = len(run.tasks)
+        totals[run.challenge_id] = run.possible
         runs[run.user_id][run.challenge_id] = (day, run)
     explores = all_explores()
     opened = defaultdict(set)

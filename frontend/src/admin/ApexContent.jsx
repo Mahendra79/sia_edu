@@ -260,6 +260,25 @@ const GAMES = {
     unit: "rooms",
     columns: Array.from({ length: 15 }, (_, index) => `Room ${index + 1}`),
   },
+  quantum_core: {
+    label: "Quantum Core duel (2 players, win 50)",
+    unit: "games",
+    duel: true,
+    columns: ["Opponent", "Result", "Moves", "Game time", "Played at"],
+  },
+};
+
+// One duel row's cells, in the order of GAMES.quantum_core.columns.
+const duelCells = (row) => {
+  const duel = row.duel || {};
+  const opponent = duel.vs_cpu ? "Computer" : duel.opponent ? `${duel.opponent} (${duel.opponent_team || "no team"})` : "-";
+  return [
+    opponent,
+    duel.result || "not paired",
+    duel.total_moves ? `${duel.moves} of ${duel.total_moves}${duel.moved_first ? " (moved first)" : ""}` : "-",
+    duel.game_seconds ? formatClock(duel.game_seconds) : "-",
+    duel.played_at ? new Date(duel.played_at).toLocaleString() : "-",
+  ];
 };
 const CHALLENGE_KINDS = [...Object.entries(GAMES).map(([id, game]) => ({ id, label: game.label })), { id: "text", label: "Text only" }];
 const isPlayable = (kind) => kind in GAMES;
@@ -368,7 +387,7 @@ function ChallengeForm({ challenge, onSaved, onCancel }) {
 }
 
 function ChallengeResults({ challenge, askConfirm, onClose }) {
-  const { columns } = GAMES[challenge.kind];
+  const { columns, duel } = GAMES[challenge.kind];
   const { isAdmin } = useAuth();
   const { addToast } = useToast();
   const request = useCallback(() => apexService.getChallengeResults(challenge.id), [challenge.id]);
@@ -394,7 +413,9 @@ function ChallengeResults({ challenge, askConfirm, onClose }) {
         time: formatClock(row.time_seconds),
         status: row.finished ? "Finished" : "Playing now",
         ...Object.fromEntries(
-          row.tasks.map((task, position) => [columns[position], taskCell(task)]),
+          duel
+            ? duelCells(row).map((cell, position) => [columns[position], cell])
+            : row.tasks.map((task, position) => [columns[position], taskCell(task)]),
         ),
       })),
     );
@@ -407,6 +428,18 @@ function ChallengeResults({ challenge, askConfirm, onClose }) {
       action: async () => {
         await apexService.resetChallengeAttempt(row.id);
         addToast({ type: "success", message: "Attempt deleted. They can play again." });
+        reload();
+      },
+    });
+
+  const handleComputer = (row) =>
+    askConfirm({
+      title: `Let ${row.full_name} play the computer?`,
+      message: "Use this when no one from another team is left to play. A win counts 50.",
+      confirmText: "Play vs computer",
+      action: async () => {
+        await apexService.duelComputer(row.id);
+        addToast({ type: "success", message: "Done. Their page starts the game against the computer." });
         reload();
       },
     });
@@ -463,7 +496,9 @@ function ChallengeResults({ challenge, askConfirm, onClose }) {
                       </strong>
                     </td>
                     <td>{formatClock(row.time_seconds)}</td>
-                    {row.tasks.map((task, position) => (
+                    {duel
+                      ? duelCells(row).map((cell, position) => <td key={position}>{cell}</td>)
+                      : row.tasks.map((task, position) => (
                       <td key={position}>
                         {task.solved ? (
                           <span className="apex-solved">{taskCell(task)}</span>
@@ -473,6 +508,11 @@ function ChallengeResults({ challenge, askConfirm, onClose }) {
                       </td>
                     ))}
                     <td>
+                      {isAdmin && duel && !row.finished && ["waiting", "not paired"].includes(row.duel?.result) ? (
+                        <button type="button" className="btn btn-muted" onClick={() => handleComputer(row)}>
+                          Play vs computer
+                        </button>
+                      ) : null}
                       {isAdmin ? (
                         <button type="button" className="btn btn-muted" onClick={() => handleReset(row)}>
                           Allow retake
@@ -564,7 +604,7 @@ export function ChallengesTab({ askConfirm }) {
                 <strong>{challenge.title}</strong>
                 {isPlayable(challenge.kind) ? (
                   <span className="apex-admin-state">
-                    {GAMES[challenge.kind].columns.length} {GAMES[challenge.kind].unit}, {challenge.duration_minutes} min
+                    {GAMES[challenge.kind].duel ? "2-player duel" : `${GAMES[challenge.kind].columns.length} ${GAMES[challenge.kind].unit}, ${challenge.duration_minutes} min`}
                   </span>
                 ) : null}
                 {challenge.date ? (

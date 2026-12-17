@@ -302,6 +302,10 @@ SUPABASE_BUCKET = os.getenv("SUPABASE_BUCKET", "").strip()
 SUPABASE_PUBLIC_URL = os.getenv("SUPABASE_PUBLIC_URL", "").strip()
 SUPABASE_STORAGE_TIMEOUT = int(os.getenv("SUPABASE_STORAGE_TIMEOUT", "20"))
 USE_SUPABASE_STORAGE = os.getenv("USE_SUPABASE_STORAGE", "False").lower() == "true"
+# Live moves of the Quantum Core duel go through Supabase Realtime: the project URL and its
+# public anon (or publishable) key, which can read no table. Empty: the pages ask this server.
+APEX_REALTIME_URL = os.getenv("APEX_REALTIME_URL", "").strip().rstrip("/")
+APEX_REALTIME_KEY = os.getenv("APEX_REALTIME_KEY", "").strip()
 
 if USE_SUPABASE_STORAGE and SUPABASE_URL and SUPABASE_SERVICE_KEY and SUPABASE_BUCKET and SUPABASE_PUBLIC_URL:
     STORAGES = {

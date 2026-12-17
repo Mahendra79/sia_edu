@@ -34,6 +34,12 @@ export const apexService = {
   playChallenge(attemptId, payload) {
     return api.post(`/apex/challenge-attempts/${attemptId}/`, payload);
   },
+  playDuel(challengeId, payload) {
+    return api.post(`/apex/challenges/${challengeId}/duel/`, payload, { timeout: WAKE_TIMEOUT_MS });
+  },
+  duelComputer(attemptId) {
+    return api.post(`/apex/admin/challenge-attempts/${attemptId}/computer/`);
+  },
 
   updateProgram(payload) {
     return api.patch("/apex/admin/program/", payload);

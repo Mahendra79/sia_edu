@@ -1,6 +1,6 @@
 from django.urls import path
 
-from apex import challenge_views, team_views, views
+from apex import challenge_views, duel_views, team_views, views
 
 urlpatterns = [
     path("program/", views.ProgramView.as_view(), name="apex-program"),
@@ -11,6 +11,12 @@ urlpatterns = [
     path("activities/<int:activity_id>/file/", views.ActivityFileView.as_view(), name="apex-activity-file"),
     path("explores/<int:explore_id>/open/", team_views.ExploreOpenView.as_view(), name="apex-explore-open"),
     path("challenges/<int:challenge_id>/", challenge_views.ChallengeView.as_view(), name="apex-challenge"),
+    path("challenges/<int:challenge_id>/duel/", duel_views.DuelView.as_view(), name="apex-duel"),
+    path(
+        "admin/challenge-attempts/<int:attempt_id>/computer/",
+        duel_views.AdminDuelComputerView.as_view(),
+        name="apex-admin-duel-computer",
+    ),
     path(
         "challenge-attempts/<int:attempt_id>/",
         challenge_views.ChallengeAttemptView.as_view(),

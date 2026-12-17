@@ -13,6 +13,7 @@ import { apiMessage, formatClock } from "./apexUtils";
 import { StageSkeleton } from "./ApexSkeletons";
 import BlochSphere from "./BlochSphere";
 import HiddenQubitFrame, { GAME_PAGES } from "./HiddenQubitFrame";
+import DuelFrame from "./DuelFrame";
 import LeaveDialog from "./LeaveDialog";
 import { enterFullscreen, leaveFullscreen, useLeaveGuard } from "./leaveGuard";
 import { applyGates, describe, GATES, isSameState } from "./qubit";
@@ -440,6 +441,11 @@ export default function ApexChallenge() {
 
   if (!authLoading && !isAuthenticated) {
     return <Navigate to={withNext("/login", `/apex-quantum/challenge/${challengeId}`)} replace />;
+  }
+
+  // The Quantum Core duel: two players, live, on its own page.
+  if (page?.challenge.kind === "quantum_core") {
+    return <DuelFrame challengeId={challengeId} />;
   }
 
   // The Hidden Qubit and Phase Run keep their own page and look, shown full screen.
