@@ -230,7 +230,7 @@ class ApexTests(APITestCase):
     def test_admin_quiz_lifecycle(self):
         self.client.force_authenticate(self.admin)
         url = reverse("apex-admin-quizzes")
-        data = {"title": "Quiz", "date": str(self.today), "is_published": True}
+        data = {"title": "Quiz", "date": str(self.today), "is_published": True, "jumbled": False}
         self.assertEqual(self.client.post(url, {**data, "questions": []}, format="json").status_code, 400)
         bad = [{"text": "Q", "options": ["a", ""], "correct": 0}]
         self.assertEqual(self.client.post(url, {**data, "questions": bad}, format="json").status_code, 400)

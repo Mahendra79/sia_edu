@@ -35,6 +35,24 @@ export const apexService = {
     return api.post(`/apex/admin/quizzes/${quizId}/try/`, { token, answers }, { timeout: WAKE_TIMEOUT_MS });
   },
 
+  getCapstone() {
+    return api.get("/apex/capstone/", { timeout: WAKE_TIMEOUT_MS });
+  },
+  saveCapstone(payload) {
+    return api.patch("/apex/capstone/", payload);
+  },
+  submitCapstone() {
+    return api.post("/apex/capstone/");
+  },
+  uploadCapstoneFile(kind, file, onUploadProgress) {
+    const payload = new FormData();
+    payload.append("file", file);
+    return api.post(`/apex/capstone/files/${kind}/`, payload, { timeout: UPLOAD_TIMEOUT_MS, onUploadProgress });
+  },
+  deleteCapstoneFile(kind) {
+    return api.delete(`/apex/capstone/files/${kind}/`);
+  },
+
   getChallenge(id) {
     return api.get(`/apex/challenges/${id}/`, { timeout: WAKE_TIMEOUT_MS });
   },
@@ -116,6 +134,18 @@ export const apexService = {
   },
   resetAttempt(id) {
     return api.delete(`/apex/admin/attempts/${id}/`);
+  },
+  getAdminCapstone() {
+    return api.get("/apex/admin/capstone/", { timeout: WAKE_TIMEOUT_MS });
+  },
+  saveCapstoneSettings(payload) {
+    return api.patch("/apex/admin/capstone/", payload);
+  },
+  setCapstoneUnlocked(teamId, unlocked) {
+    return api.patch(`/apex/admin/capstone/teams/${teamId}/`, { unlocked });
+  },
+  setCapstoneSubmitter(registrationId, canSubmit) {
+    return api.patch(`/apex/admin/capstone/people/${registrationId}/`, { can_submit_capstone: canSubmit });
   },
   getAdminActivities() {
     return api.get("/apex/admin/activities/", { timeout: WAKE_TIMEOUT_MS });

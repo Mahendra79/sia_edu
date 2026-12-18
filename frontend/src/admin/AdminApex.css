@@ -457,3 +457,72 @@
   padding: 2rem 1rem;
   text-align: center;
 }
+
+/* Capstone */
+.apex-admin-form textarea {
+  width: 100%;
+  font: inherit;
+  resize: vertical;
+}
+
+.apex-admin-list li.apex-capstone-team {
+  display: grid;
+  justify-content: stretch;
+  gap: 0.5rem;
+}
+
+.apex-capstone-team-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.apex-capstone-team-head .apex-admin-state {
+  margin-left: 0;
+}
+
+.apex-capstone-title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.apex-capstone-description {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.apex-admin-list .apex-capstone-files {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.apex-admin-list .apex-capstone-files li {
+  justify-content: flex-start;
+  padding: 0;
+  border-top: 0;
+}
+
+.apex-capstone-people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.2rem;
+  margin: 0.3rem 0 0;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--soft-border);
+  border-radius: 10px;
+}
+
+.apex-capstone-people legend {
+  padding: 0 0.3rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.apex-capstone-warn {
+  color: var(--danger, #b3201a);
+  font-weight: 600;
+}

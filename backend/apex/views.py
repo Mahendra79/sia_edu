@@ -175,6 +175,9 @@ class PortalView(APIView):
     permission_classes = [IsApexParticipant]
 
     def get(self, request):
+        # Imported here: the capstone views use IsApexParticipant from this module.
+        from apex.capstone_views import capstone_summary
+
         today = _today()
         content = shared_content()
         program = content.program
@@ -213,6 +216,7 @@ class PortalView(APIView):
                 "participant_name": registration.full_name if registration else request.user.name,
                 "today": today,
                 "days": days,
+                "capstone": capstone_summary(registration, is_admin),
                 **team_sections(registration, request, content),
             }
         )

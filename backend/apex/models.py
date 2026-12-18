@@ -56,6 +56,8 @@ class ApexRegistration(models.Model):
     # A monitor can look at the Apex admin page but change nothing. The database default lets
     # an older version of the site keep saving registrations while a new one is being deployed.
     is_monitor = models.BooleanField(default=False, db_default=False)
+    # The team leader can always submit the capstone; the admin can let other members do it too.
+    can_submit_capstone = models.BooleanField(default=False, db_default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -391,3 +393,98 @@ class ApexDuelMatch(models.Model):
 
     def seat_of(self, user_id) -> int:
         return 0 if self.player0_id == user_id else 1
+
+
+class ApexCapstone(models.Model):
+    """The single capstone project of the FDP (always row 1)."""
+
+    MB = 1024 * 1024
+    # The Supabase free plan holds 500 MB for the whole database, so all capstone files of all
+    # teams together stop well short of that, whatever the per-team limit says.
+    STORAGE_LIMIT_BYTES = 300 * MB
+    DATABASE_LIMIT_BYTES = 500 * MB
+    MAX_TEAM_MB = 100
+
+    title = models.CharField(max_length=200, default="Capstone project")
+    instructions = models.TextField(blank=True, default="")
+    # Teams see the capstone and can work on it only while it is open.
+    is_open = models.BooleanField(default=False)
+    deadline = models.DateTimeField(null=True, blank=True)
+    # All the files of one team together.
+    max_total_mb = models.PositiveSmallIntegerField(
+        default=25, validators=[MinValueValidator(1), MaxValueValidator(MAX_TEAM_MB)]
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self) -> str:
+        return self.title
+
+    @classmethod
+    def load(cls) -> "ApexCapstone":
+        capstone, _ = cls.objects.get_or_create(pk=1)
+        return capstone
+
+    @classmethod
+    def current(cls) -> "ApexCapstone":
+        """Like load(), without writing anything when nothing has been saved yet."""
+        return cls.objects.filter(pk=1).first() or cls(pk=1)
+
+    @property
+    def max_total_bytes(self) -> int:
+        return self.max_total_mb * self.MB
+
+    def is_past_deadline(self) -> bool:
+        return self.deadline is not None and timezone.now() > self.deadline
+
+
+class ApexCapstoneSubmission(models.Model):
+    team = models.OneToOneField(ApexTeam, on_delete=models.CASCADE, related_name="capstone")
+    title = models.CharField(max_length=200, blank=True, default="")
+    description = models.TextField(blank=True, default="")
+    # Empty while the team is still working on it. A submitted capstone is final; any change
+    # (possible only after the admin allows a re-upload) empties it again until it is resubmitted.
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    submitted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    # Set by the admin to let this team change and resubmit its work, even after submitting or after
+    # the deadline. Submitting again clears it.
+    unlocked = models.BooleanField(default=False)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self) -> str:
+        return f"{self.team}: {self.title}"
+
+
+class ApexCapstoneFile(models.Model):
+    KIND_ZIP = "zip"
+    KIND_PPT = "ppt"
+    KIND_DOC = "doc"
+    KIND_CHOICES = ((KIND_ZIP, "ZIP"), (KIND_PPT, "PPT"), (KIND_DOC, "DOCX"))
+
+    submission = models.ForeignKey(ApexCapstoneSubmission, on_delete=models.CASCADE, related_name="files")
+    kind = models.CharField(max_length=10, choices=KIND_CHOICES)
+    file_name = models.CharField(max_length=255)
+    file_size = models.PositiveIntegerField()
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    uploaded_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["submission_id", "kind"]
+        constraints = [models.UniqueConstraint(fields=["submission", "kind"], name="apex_one_capstone_file_per_kind")]
+
+
+class ApexCapstoneChunk(models.Model):
+    """File contents, kept in the database like activity files (the Render disk is wiped on deploy)."""
+
+    SIZE = 512 * 1024
+
+    file = models.ForeignKey(ApexCapstoneFile, on_delete=models.CASCADE, related_name="chunks")
+    index = models.PositiveIntegerField()
+    data = models.BinaryField()
+
+    class Meta:
+        ordering = ["index"]
+        constraints = [models.UniqueConstraint(fields=["file", "index"], name="apex_unique_capstone_chunk")]

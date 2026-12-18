@@ -1,6 +1,6 @@
 from django.urls import path
 
-from apex import challenge_views, duel_views, team_views, views
+from apex import capstone_views, challenge_views, duel_views, team_views, views
 
 urlpatterns = [
     path("program/", views.ProgramView.as_view(), name="apex-program"),
@@ -9,6 +9,20 @@ urlpatterns = [
     path("quizzes/<int:quiz_id>/", views.QuizView.as_view(), name="apex-quiz"),
     path("attempts/<int:attempt_id>/", views.AttemptView.as_view(), name="apex-attempt"),
     path("activities/<int:activity_id>/file/", views.ActivityFileView.as_view(), name="apex-activity-file"),
+    path("capstone/", capstone_views.CapstoneView.as_view(), name="apex-capstone"),
+    path("capstone/files/<str:kind>/", capstone_views.CapstoneFileUploadView.as_view(), name="apex-capstone-upload"),
+    path("capstone/download/<int:file_id>/", capstone_views.CapstoneFileView.as_view(), name="apex-capstone-file"),
+    path("admin/capstone/", capstone_views.AdminCapstoneView.as_view(), name="apex-admin-capstone"),
+    path(
+        "admin/capstone/teams/<int:team_id>/",
+        capstone_views.AdminCapstoneTeamView.as_view(),
+        name="apex-admin-capstone-team",
+    ),
+    path(
+        "admin/capstone/people/<int:registration_id>/",
+        capstone_views.AdminCapstoneSubmitterView.as_view(),
+        name="apex-admin-capstone-person",
+    ),
     path("explores/<int:explore_id>/open/", team_views.ExploreOpenView.as_view(), name="apex-explore-open"),
     path("challenges/<int:challenge_id>/", challenge_views.ChallengeView.as_view(), name="apex-challenge"),
     path("challenges/<int:challenge_id>/duel/", duel_views.DuelView.as_view(), name="apex-duel"),

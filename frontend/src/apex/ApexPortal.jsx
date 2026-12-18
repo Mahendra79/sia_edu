@@ -14,6 +14,7 @@ import { PortalSkeleton } from "./ApexSkeletons";
 import EmptyState from "./EmptyState";
 import NotebookActivity from "./NotebookActivity";
 import RayField from "./RayField";
+import { CAPSTONE_STATUS, CapstoneSection } from "./CapstoneSection";
 import { ChallengesSection, ExploreSection, TeamSection } from "./PortalSections";
 import ScoreRing from "./ScoreRing";
 import "./apex.css";
@@ -103,7 +104,9 @@ export default function ApexPortal() {
   const [pickedDate, setPickedDate] = useState(null);
   const [tab, setTab] = useState("quiz");
   const [searchParams] = useSearchParams();
-  const [section, setSection] = useState(searchParams.get("section") === "challenges" ? "challenges" : "program");
+  const [section, setSection] = useState(() =>
+    ["challenges", "capstone"].includes(searchParams.get("section")) ? searchParams.get("section") : "program",
+  );
   const crestRef = useRef(null);
   const selectedRef = useRef(null);
 
@@ -222,6 +225,16 @@ export default function ApexPortal() {
     },
     { id: "team", label: "My team", note: team ? team.name : "Not formed yet" },
   ];
+  // Shown only while the admin keeps the capstone open (admins always see it, to check it).
+  if (portal.capstone) {
+    const { status } = portal.capstone;
+    sections.push({
+      id: "capstone",
+      label: "Capstone",
+      note: status ? CAPSTONE_STATUS[status] : portal.capstone.is_open ? "Open" : "Closed",
+      done: status === "submitted" || status === "late",
+    });
+  }
 
   const handleTabKey = (event) => {
     if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
@@ -269,7 +282,7 @@ export default function ApexPortal() {
           ))}
         </nav>
 
-        {section !== "team" ? (
+        {section !== "team" && section !== "capstone" ? (
           <nav aria-label="Program days">
             <ol className="ax-days">
               {days.map((day) => (
@@ -303,6 +316,7 @@ export default function ApexPortal() {
           <ChallengesSection challenges={challenges} empty={emptyDay("challenges")} />
         ) : null}
         {section === "team" ? <TeamSection team={team} /> : null}
+        {section === "capstone" && portal.capstone ? <CapstoneSection onChanged={load} /> : null}
 
         {section === "program" ? (
           <>
