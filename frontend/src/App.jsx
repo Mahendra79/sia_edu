@@ -11,6 +11,7 @@ const Learn = lazy(() => import("./pages/Learn"));
 const ApexLanding = lazy(() => import("./apex/ApexLanding"));
 const ApexPortal = lazy(() => import("./apex/ApexPortal"));
 const ApexQuiz = lazy(() => import("./apex/ApexQuiz"));
+const ApexResearchIdea = lazy(() => import("./apex/ApexResearchIdea"));
 const ApexChallenge = lazy(() => import("./apex/ApexChallenge"));
 const HdqsLab = lazy(() => import("./pages/HdqsLab"));
 const Login = lazy(() => import("./pages/Login"));
@@ -58,6 +59,7 @@ export default function App() {
         <Route path="/apex-quantum" element={<ApexLanding />} />
         <Route path="/apex-quantum/portal" element={<ApexPortal />} />
         <Route path="/apex-quantum/quiz/:quizId" element={<ApexQuiz />} />
+        <Route path="/apex-quantum/research-idea" element={<ApexResearchIdea />} />
         <Route
           path="/apex-quantum/quiz/:quizId/try"
           element={

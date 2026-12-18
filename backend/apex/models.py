@@ -488,3 +488,30 @@ class ApexCapstoneChunk(models.Model):
     class Meta:
         ordering = ["index"]
         constraints = [models.UniqueConstraint(fields=["file", "index"], name="apex_unique_capstone_chunk")]
+
+
+class ApexResearchIdea(models.Model):
+    """An optional "Rising Researcher" idea: one per participant, which they can edit later."""
+
+    TYPE_STUDENT = "student"
+    TYPE_FACULTY = "faculty"
+    TYPE_CHOICES = ((TYPE_STUDENT, "Student researcher"), (TYPE_FACULTY, "Faculty researcher"))
+    ABSTRACT_MAX = 5000
+    # Small enough to keep in the database row itself (the Render disk is wiped on deploy).
+    FILE_MAX_BYTES = 1024 * 1024
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="apex_research_idea")
+    title = models.CharField(max_length=200)
+    researcher_type = models.CharField(max_length=10, choices=TYPE_CHOICES)
+    abstract = models.TextField(max_length=ABSTRACT_MAX)
+    file_name = models.CharField(max_length=255, blank=True, default="")
+    file_size = models.PositiveIntegerField(default=0)
+    file_data = models.BinaryField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return self.title

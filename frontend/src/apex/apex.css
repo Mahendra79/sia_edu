@@ -1966,3 +1966,154 @@ html:has(.ax-stage) {
     grid-column: 1 / -1;
   }
 }
+
+/* Rising Researcher */
+.ax-research-wrap {
+  max-width: 1120px;
+  padding: 1rem clamp(1.1rem, 5vw, 5rem) 0;
+}
+
+.ax .ax-research-card {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.2rem;
+  border: 2px solid var(--ax-outline);
+  border-radius: 16px;
+  background: var(--ax-tint);
+  color: var(--ax-text);
+  text-decoration: none;
+  transition: transform 0.2s var(--ax-ease), box-shadow 0.2s var(--ax-ease);
+}
+
+.ax .ax-research-card:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 4px 4px 0 var(--ax-outline);
+}
+
+.ax-research-card > svg {
+  color: var(--ax-flame);
+}
+
+.ax-research-card > span:nth-child(2) {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.ax-research-card strong {
+  font-family: "Bricolage Grotesque", "Sora", sans-serif;
+  font-size: 1.2rem;
+}
+
+.ax-research-card > span:nth-child(2) span {
+  color: var(--ax-muted);
+}
+
+.ax-research-head {
+  max-width: 1120px;
+  padding: 2rem clamp(1.1rem, 5vw, 5rem) 0.4rem;
+}
+
+.ax-research-head .ax-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 1.2rem;
+  color: var(--ax-flame);
+}
+
+.ax-research-head h1 {
+  margin: 0.3rem 0 0.6rem;
+  font-size: clamp(2.2rem, 4.5vw, 3.4rem);
+  font-weight: 800;
+}
+
+.ax-research-head > p:last-child {
+  max-width: 62ch;
+  color: var(--ax-muted);
+}
+
+.ax .ax-research-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--ax-text);
+  font-weight: 700;
+}
+
+.ax-research-form {
+  display: grid;
+  gap: 1.1rem;
+  max-width: 760px;
+  margin-top: 0.8rem;
+  padding: clamp(1.1rem, 2.4vw, 1.8rem);
+  border: 2px solid var(--ax-outline);
+  border-radius: 18px;
+  background: var(--ax-card);
+}
+
+.ax-research-form .ax-field {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.ax-research-count {
+  justify-self: end;
+  color: var(--ax-muted);
+}
+
+.ax .ax-research-form input[type="file"] {
+  min-height: 0;
+  padding: 0.6rem;
+  border-style: dashed;
+}
+
+.ax-research-current {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.8rem;
+  border: 2px solid var(--ax-hairline);
+  border-radius: 10px;
+}
+
+.ax-research-current span {
+  flex: 1;
+  min-width: 10rem;
+  overflow-wrap: anywhere;
+}
+
+.ax .ax-research-current .ax-btn {
+  min-height: 38px;
+  padding: 0.4rem 0.85rem;
+  font-size: 0.92rem;
+}
+
+.ax .ax-link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ax-text);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.ax-research .ax-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+}
+
+@media (max-width: 640px) {
+  .ax .ax-research-card {
+    grid-template-columns: auto 1fr;
+  }
+
+  .ax-research-card > .ax-btn {
+    grid-column: 1 / -1;
+  }
+}

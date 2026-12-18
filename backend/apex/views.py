@@ -16,7 +16,15 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.permissions import IsActiveAuthenticated, IsAdminUserRole
-from apex.models import ApexActivity, ApexActivityChunk, ApexProgram, ApexQuiz, ApexQuizAttempt, ApexRegistration
+from apex.models import (
+    ApexActivity,
+    ApexActivityChunk,
+    ApexProgram,
+    ApexQuiz,
+    ApexQuizAttempt,
+    ApexRegistration,
+    ApexResearchIdea,
+)
 from apex.content import shared_content
 from apex.permissions import IsAdminOrMonitor
 from apex.progress import explore_day, today as _today
@@ -217,6 +225,7 @@ class PortalView(APIView):
                 "today": today,
                 "days": days,
                 "capstone": capstone_summary(registration, is_admin),
+                "research_idea_submitted": ApexResearchIdea.objects.filter(user=request.user).exists(),
                 **team_sections(registration, request, content),
             }
         )

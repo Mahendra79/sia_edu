@@ -35,6 +35,12 @@ export const apexService = {
     return api.post(`/apex/admin/quizzes/${quizId}/try/`, { token, answers }, { timeout: WAKE_TIMEOUT_MS });
   },
 
+  getResearchIdea() {
+    return api.get("/apex/research-idea/", { timeout: WAKE_TIMEOUT_MS });
+  },
+  saveResearchIdea(formData, onUploadProgress) {
+    return api.post("/apex/research-idea/", formData, { timeout: UPLOAD_TIMEOUT_MS, onUploadProgress });
+  },
   getCapstone() {
     return api.get("/apex/capstone/", { timeout: WAKE_TIMEOUT_MS });
   },
@@ -134,6 +140,12 @@ export const apexService = {
   },
   resetAttempt(id) {
     return api.delete(`/apex/admin/attempts/${id}/`);
+  },
+  getAdminResearchIdeas() {
+    return api.get("/apex/admin/research-ideas/", { timeout: WAKE_TIMEOUT_MS });
+  },
+  deleteResearchIdea(id) {
+    return api.delete(`/apex/admin/research-ideas/${id}/`);
   },
   getAdminCapstone() {
     return api.get("/apex/admin/capstone/", { timeout: WAKE_TIMEOUT_MS });

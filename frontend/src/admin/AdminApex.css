@@ -526,3 +526,20 @@
   color: var(--danger, #b3201a);
   font-weight: 600;
 }
+
+/* Rising Researcher */
+.apex-research-filters {
+  margin-top: 0.8rem;
+}
+
+.apex-admin-list li.apex-research-idea {
+  display: grid;
+  justify-content: stretch;
+  gap: 0.45rem;
+}
+
+.apex-research-abstract {
+  margin: 0;
+  max-width: 90ch;
+  white-space: pre-line;
+}

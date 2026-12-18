@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
-import { ArrowUpRight, Download } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Download, Lightbulb } from "lucide-react";
 
 import crest from "../assets/ksv-logo.webp";
 import { useAuth } from "../context/AuthContext";
@@ -320,6 +320,23 @@ export default function ApexPortal() {
 
         {section === "program" ? (
           <>
+            <div className="ax-research-wrap">
+              <Link className="ax-research-card" to="/apex-quantum/research-idea">
+                <Lightbulb size={30} aria-hidden="true" />
+                <span>
+                  <strong>Rising Researcher</strong>
+                  <span>
+                    {portal.research_idea_submitted
+                      ? "Your research idea is submitted. You can view or change it."
+                      : "Optional: share a quantum research idea you would like to work on."}
+                  </span>
+                </span>
+                <span className="ax-btn ax-btn-ink">
+                  {portal.research_idea_submitted ? "View my idea" : "Submit an idea"}{" "}
+                  <ArrowRight size={18} aria-hidden="true" />
+                </span>
+              </Link>
+            </div>
             <section className="ax-day-panel">
               <div className="ax-day-head">
                 <h2>{dayLabel(selectedDate)}</h2>

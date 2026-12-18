@@ -13,6 +13,7 @@ import { dateTime, exportRows, shortDate, useList } from "./apexAdminUtils";
 import ApexLoading from "./ApexLoading";
 import { ChallengesTab, ExploresTab } from "./ApexContent";
 import { CapstoneTab } from "./ApexCapstone";
+import { ResearchIdeasTab } from "./ApexResearchIdeas";
 import { parseQuestionsCsv } from "./apexCsv";
 import OverviewTab from "./ApexOverview";
 import { PerformanceTab, RegistrationsTab } from "./ApexPeople";
@@ -30,6 +31,7 @@ const TABS = [
   { id: "explore", label: "Explore" },
   { id: "challenges", label: "Challenges" },
   { id: "capstone", label: "Capstone" },
+  { id: "research", label: "Research ideas" },
   { id: "performance", label: "Performance" },
 ];
 // The program tab is only a form, so there is nothing in it for a monitor.
@@ -855,6 +857,7 @@ export default function AdminApex() {
         {tab === "explore" ? <ExploresTab askConfirm={setConfirm} /> : null}
         {tab === "challenges" ? <ChallengesTab askConfirm={setConfirm} /> : null}
         {tab === "capstone" ? <CapstoneTab /> : null}
+        {tab === "research" ? <ResearchIdeasTab askConfirm={setConfirm} /> : null}
         {tab === "performance" ? <PerformanceTab /> : null}
         {tab === "quizzes" ? <QuizzesTab askConfirm={setConfirm} /> : null}
         {tab === "activities" ? <ActivitiesTab askConfirm={setConfirm} /> : null}

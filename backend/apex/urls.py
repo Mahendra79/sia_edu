@@ -1,6 +1,6 @@
 from django.urls import path
 
-from apex import capstone_views, challenge_views, duel_views, team_views, views
+from apex import capstone_views, challenge_views, duel_views, research_views, team_views, views
 
 urlpatterns = [
     path("program/", views.ProgramView.as_view(), name="apex-program"),
@@ -9,6 +9,14 @@ urlpatterns = [
     path("quizzes/<int:quiz_id>/", views.QuizView.as_view(), name="apex-quiz"),
     path("attempts/<int:attempt_id>/", views.AttemptView.as_view(), name="apex-attempt"),
     path("activities/<int:activity_id>/file/", views.ActivityFileView.as_view(), name="apex-activity-file"),
+    path("research-idea/", research_views.ResearchIdeaView.as_view(), name="apex-research-idea"),
+    path("research-idea/<int:idea_id>/file/", research_views.ResearchIdeaFileView.as_view(), name="apex-research-file"),
+    path("admin/research-ideas/", research_views.AdminResearchIdeasView.as_view(), name="apex-admin-research-ideas"),
+    path(
+        "admin/research-ideas/<int:idea_id>/",
+        research_views.AdminResearchIdeaDetailView.as_view(),
+        name="apex-admin-research-idea",
+    ),
     path("capstone/", capstone_views.CapstoneView.as_view(), name="apex-capstone"),
     path("capstone/files/<str:kind>/", capstone_views.CapstoneFileUploadView.as_view(), name="apex-capstone-upload"),
     path("capstone/download/<int:file_id>/", capstone_views.CapstoneFileView.as_view(), name="apex-capstone-file"),
