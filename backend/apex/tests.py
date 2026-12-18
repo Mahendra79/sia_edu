@@ -29,7 +29,8 @@ class ApexTests(APITestCase):
         return ApexRegistration.objects.create(user=user or self.user, **DETAILS)
 
     def quiz(self, **kwargs):
-        defaults = {"title": "Day quiz", "date": self.today, "questions": QUESTIONS, "is_published": True}
+        # Fixed order, so the tests can answer by position. Jumbled quizzes have their own test.
+        defaults = {"title": "Day quiz", "date": self.today, "questions": QUESTIONS, "is_published": True, "jumbled": False}
         return ApexQuiz.objects.create(**{**defaults, **kwargs})
 
     def start(self, quiz):
@@ -113,6 +114,29 @@ class ApexTests(APITestCase):
         self.assertEqual(again["score"], 1)
         self.assertTrue(self.start(quiz).data["submitted"])
         self.assertEqual(ApexQuizAttempt.objects.count(), 1)
+
+    def test_jumbled_quiz_is_graded_and_reviewed_in_each_persons_order(self):
+        questions = [{"text": f"Q{n}", "options": [f"{n}{c}" for c in "abcd"], "correct": n % 4} for n in range(12)]
+        quiz = self.quiz(questions=questions, jumbled=True, show_answers=True)
+        right = {q["text"]: q["options"][q["correct"]] for q in questions}
+        self.register()
+        self.client.force_authenticate(self.user)
+        started = self.start(quiz).data
+        self.assertNotIn("correct", str(started))
+        self.assertEqual(sorted(q["text"] for q in started["questions"]), sorted(right))
+        # A page reload gets the same order back.
+        self.assertEqual(self.start(quiz).data["questions"], started["questions"])
+        # Answer all right except the first question, by the option text shown to this person.
+        answers = {str(i): q["options"].index(right[q["text"]]) for i, q in enumerate(started["questions"])}
+        answers["0"] = (answers["0"] + 1) % 4
+        result = self.client.post(reverse("apex-attempt", args=[started["id"]]), {"answers": answers}, format="json").data
+        self.assertEqual((result["score"], result["total"]), (11, 12))
+        review = result["review"]
+        self.assertEqual([row["text"] for row in review], [q["text"] for q in started["questions"]])
+        self.assertEqual([row["options"][row["correct"]] for row in review], [right[row["text"]] for row in review])
+        self.assertEqual(sum(row["chosen"] == row["correct"] for row in review), 11)
+        quiz.refresh_from_db()
+        self.assertEqual(quiz.questions, questions)
 
     def test_late_answers_are_ignored_and_saved_ones_graded(self):
         self.register()

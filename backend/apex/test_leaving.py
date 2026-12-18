@@ -13,7 +13,7 @@ class LeavingQuizTests(APITestCase):
         user = User.objects.create_user("asha", "asha@example.com", "Pass123!x", name="Asha", phone="9000000002")
         ApexRegistration.objects.create(user=user, full_name="Asha", organization="KSV", designation="Professor")
         questions = [{"text": "a", "options": ["1", "2"], "correct": 0}] * 2
-        quiz = ApexQuiz.objects.create(title="Q", date=today(), is_published=True, questions=questions)
+        quiz = ApexQuiz.objects.create(title="Q", date=today(), is_published=True, questions=questions, jumbled=False)
         self.quiz_url = reverse("apex-quiz", args=[quiz.id])
         self.results_url = reverse("apex-admin-results", args=[quiz.id])
         self.client.force_authenticate(user)

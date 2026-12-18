@@ -26,7 +26,7 @@ from apex.progress import is_unlocked, participant_progress, performance_key
 from courses.views import _log_admin_action
 
 # Someone waiting whose page has not asked for this long has gone, and is not paired.
-WAIT_FRESH_SECONDS = 20
+WAIT_FRESH_SECONDS = 12
 # A player whose page has been silent this long in a running game loses it.
 AWAY_SECONDS = 120
 # The duel has no clock, but a run needs a deadline: one that is never reached in a day.
@@ -193,6 +193,26 @@ def _check_away(match, seat, now):
         _finish(match, seat, ApexDuelMatch.OUTCOME_LEFT)
 
 
+def close_abandoned(challenge):
+    """Ends running games that both players have left, so none stays "playing" for ever.
+
+    The one who went first loses, as when one leaves. Both gone at about the same time: no
+    result and no points (the admin can allow a retake).
+    """
+    now = timezone.now()
+    stale = now - timedelta(seconds=AWAY_SECONDS)
+    matches = ApexDuelMatch.objects.select_for_update(skip_locked=True).filter(
+        challenge=challenge, vs_cpu=False, started_at__isnull=False, finished_at__isnull=True, seen0__lt=stale, seen1__lt=stale
+    )
+    for match in matches:
+        if match.reports:
+            _settle(match)
+        elif abs((match.seen0 - match.seen1).total_seconds()) >= AWAY_SECONDS:
+            _finish(match, 0 if match.seen0 > match.seen1 else 1, ApexDuelMatch.OUTCOME_LEFT)
+        else:
+            _finish(match, None, ApexDuelMatch.OUTCOME_DISPUTED)
+
+
 def _person(user, team_ids):
     registration = getattr(user, "apex_registration", None)
     team = registration.team if registration else None
@@ -285,17 +305,22 @@ class DuelView(APIView):
         is_preview = registration is None and user.is_admin
         action = request.data.get("action")
         with transaction.atomic():
-            attempt = (
-                ApexChallengeAttempt.objects.select_for_update()
-                .filter(user=user, challenge=challenge, is_practice=False)
-                .first()
-            )
+            # The game row is locked before the run: ending a game writes both players' runs, and
+            # the other player's request must not be holding its run while it waits for the game.
+            attempt = ApexChallengeAttempt.objects.filter(user=user, challenge=challenge, is_practice=False).first()
+            linked = self._match(challenge, user, attempt, is_preview)
+            if linked is not None:
+                ApexDuelMatch.objects.select_for_update().filter(id=linked.id).first()
+            if attempt is not None:
+                attempt = ApexChallengeAttempt.objects.select_for_update().filter(id=attempt.id).first()
             if registration is None and not is_preview:
                 return Response({"detail": "Register for the program first."}, status=status.HTTP_403_FORBIDDEN)
             if attempt is None and not is_preview and not (action == "start" and is_unlocked(challenge)):
                 if not is_unlocked(challenge):
                     return Response({"detail": "This challenge is locked."}, status=status.HTTP_403_FORBIDDEN)
-                return Response(duel_state(None, user))
+                return Response({**duel_state(None, user), "computer_mode": challenge.vs_computer})
+            if action == "start":
+                close_abandoned(challenge)
             match = self._match(challenge, user, attempt, is_preview)
             if action == "start":
                 if is_preview and (match is None or match.finished_at):
@@ -303,9 +328,11 @@ class DuelView(APIView):
                 elif attempt is None:
                     attempt = _new_run(user, challenge)
                 if match is None and attempt is not None and attempt.finished_at is None:
-                    match = _seek(challenge, user, attempt)
+                    match = (
+                        computer_game(challenge, user, attempt) if challenge.vs_computer else _seek(challenge, user, attempt)
+                    )
             if match is None:
-                return Response(duel_state(None, user, is_preview=is_preview))
+                return Response({**duel_state(None, user, is_preview=is_preview), "computer_mode": challenge.vs_computer})
             match = ApexDuelMatch.objects.select_for_update(of=("self",)).select_related(
                 "player0__apex_registration__team", "player1__apex_registration__team"
             ).get(id=match.id)
@@ -327,6 +354,10 @@ class DuelView(APIView):
             setattr(match, "seen0" if seat == 0 else "seen1", now)
             match.save(update_fields=["seen0" if seat == 0 else "seen1"])
         if match.started_at is None and match.finished_at is None:
+            # Switched to computer games while this player waited: start one now.
+            if match.challenge.vs_computer:
+                match.delete()
+                return computer_game(match.challenge, user, attempt)
             # Still waiting: look again for someone who arrived earlier.
             return _seek(match.challenge, user, attempt, mine=match)
         if match.finished_at:
@@ -390,6 +421,8 @@ def admin_duel_rows(challenge, attempts) -> dict:
                 "total_moves": len(match.moves),
                 "game_seconds": round((end - match.started_at).total_seconds()) if match.started_at else 0,
                 "played_at": match.started_at,
+                "online": _seconds_since(match.seen0 if seat == 0 else match.seen1, timezone.now()) is not None
+                and _seconds_since(match.seen0 if seat == 0 else match.seen1, timezone.now()) < WAIT_FRESH_SECONDS * 3,
             }
         }
     return rows

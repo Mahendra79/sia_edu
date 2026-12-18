@@ -246,7 +246,7 @@ class QuizView(APIView):
                 user=request.user,
                 quiz=quiz,
                 defaults={
-                    "questions": quiz.questions,
+                    "questions": quiz.questions_for_attempt(),
                     "total": len(quiz.questions),
                     "started_at": now,
                     "deadline": now + timedelta(minutes=quiz.duration_minutes),

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import random
 from datetime import timedelta
 
 from django.conf import settings
@@ -80,6 +81,8 @@ class ApexQuiz(models.Model):
     is_published = models.BooleanField(default=False, db_index=True)
     # People who submitted can see each question, their choice and the correct option.
     show_answers = models.BooleanField(default=False, db_default=False)
+    # Each participant gets the questions, and the options of each, in their own random order.
+    jumbled = models.BooleanField(default=True, db_default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -88,6 +91,23 @@ class ApexQuiz(models.Model):
 
     def __str__(self) -> str:
         return f"{self.date}: {self.title}"
+
+    def questions_for_attempt(self) -> list:
+        """The copy of the questions a new attempt keeps and is graded on."""
+        if not self.jumbled:
+            return self.questions
+        rng = random.SystemRandom()
+        copy = []
+        for question in rng.sample(self.questions, len(self.questions)):
+            order = rng.sample(range(len(question["options"])), len(question["options"]))
+            copy.append(
+                {
+                    "text": question["text"],
+                    "options": [question["options"][index] for index in order],
+                    "correct": order.index(question["correct"]),
+                }
+            )
+        return copy
 
     @property
     def question_count(self) -> int:
@@ -231,6 +251,8 @@ class ApexChallenge(models.Model):
     # After their first run, participants may play again as often as they like while it is
     # unlocked. Those runs are practice: the first result stays the one that counts.
     unlimited_tries = models.BooleanField(default=False, db_default=False)
+    # Quantum Core only: Start game plays the computer at once instead of waiting for an opponent.
+    vs_computer = models.BooleanField(default=False, db_default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

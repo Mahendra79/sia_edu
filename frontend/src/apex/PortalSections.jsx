@@ -117,9 +117,19 @@ function ChallengeCard({ challenge }) {
         <h3>{challenge.title}</h3>
         {challenge.description ? <p>{challenge.description}</p> : null}
         <div className="ax-quiz-facts">
-          <strong>{challenge.duration_minutes}</strong> min
-          <i aria-hidden="true" />
-          <strong>{challenge.task_count}</strong> {TASK_UNITS[challenge.kind] || "targets"}
+          {challenge.kind === "quantum_core" ? (
+            <>
+              2-player duel
+              <i aria-hidden="true" />
+              win <strong>{challenge.task_count}</strong> points
+            </>
+          ) : (
+            <>
+              <strong>{challenge.duration_minutes}</strong> min
+              <i aria-hidden="true" />
+              <strong>{challenge.task_count}</strong> {TASK_UNITS[challenge.kind] || "targets"}
+            </>
+          )}
           {attempt?.finished ? (
             <>
               <i aria-hidden="true" />

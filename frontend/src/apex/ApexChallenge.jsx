@@ -32,7 +32,8 @@ const CONFIRM_MS = 3000;
 
 // The server sends durations; turn them into points on this device's clock.
 function withClocks(attempt) {
-  if (attempt.finished) return attempt;
+  // A finished run has no clock, and a duel keeps its game on its own page.
+  if (attempt.finished || !attempt.task) return attempt;
   const now = Date.now();
   return {
     ...attempt,

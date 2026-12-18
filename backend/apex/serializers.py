@@ -102,6 +102,7 @@ class ApexQuizAdminSerializer(serializers.ModelSerializer):
             "question_count",
             "is_published",
             "show_answers",
+            "jumbled",
             "attempt_count",
         )
         read_only_fields = ("id",)
@@ -241,7 +242,7 @@ class ApexExploreAdminSerializer(serializers.ModelSerializer):
 class ApexChallengeSerializer(serializers.ModelSerializer):
     class Meta:
         model = ApexChallenge
-        fields = ("id", "title", "description", "kind", "duration_minutes", "is_active", "unlimited_tries", "date")
+        fields = ("id", "title", "description", "kind", "duration_minutes", "is_active", "unlimited_tries", "vs_computer", "date")
 
     def update(self, instance, validated_data):
         # Results belong to the kind they were played as.

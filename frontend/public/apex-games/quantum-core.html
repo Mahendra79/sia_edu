@@ -1584,7 +1584,7 @@ function lmsTake(since,list,total){
 function lmsPump(){
  if(anim||state.end||!live)return;
  const e=lmsPending[lmsLog.length];
- if(!e||mode!==2||state.turn===mySeat)return;
+ if(!e||mode!==2)return;
  delete lmsPending[lmsLog.length];
  const m=moves(state).find(a=>a.i===e[0]&&a.j===e[1]&&a.g===e[2]);
  if(!m||e[4]!==state.turn){lmsResync();return}
@@ -1600,9 +1600,12 @@ function lmsResync(){
 function lmsSend(m,next){
  const e=[m.i,m.j,m.g,next.last.bond??null,state.turn],n=lmsLog.length;
  lmsLog.push(e);
- if(lmsRt?.ready)lmsRt.push({n,move:e});
+ // The other page hears of the move only once the server keeps it, so the server's copy is
+ // never behind: a page that reloads always finds every move. A move the server missed is
+ // sent again by lmsTake, and the other page then gets it from the server.
  lmsApi.duel({action:'move',n,move:e.slice(0,4),side:e[4],since:n+1}).then(d=>{
   lmsData=d;
+  if(d.total_moves>n&&lmsRt?.ready)lmsRt.push({n,move:e});
   if(d.status==='finished')lmsResult(d.result);
  }).catch(()=>lmsLoop(2000));
 }
@@ -1637,9 +1640,11 @@ function lmsShow(){
   html='<h2 id="modTitle">Finding an opponent</h2><p>Looking for a player from another team… '+lmsClock(d.waiting_seconds||0)+
    '</p><p>Keep this page open. The game starts as soon as someone joins.</p>'+err+'<div class="buttons"><button data-do="lmsGuide">How to play</button>'+back+'</div>';
  }else{
-  html='<h2 id="modTitle">Quantum Core duel</h2><p>You are paired with a player from <strong>another team</strong>. '+
+  html='<h2 id="modTitle">Quantum Core duel</h2>'+(d.computer_mode?
+   '<p>You play against <strong>the computer</strong>. You move first. Bank 50 in the Core before it does to win <strong>50 points</strong> for you and your team.</p><p>One game only.</p>':
+   '<p>You are paired with a player from <strong>another team</strong>. '+
    'The player with the lower score so far moves first. First to bank 50 in the Core wins <strong>50 points</strong> for you and your team; the loser gets none.</p>'+
-   '<p>One game only. If you leave for more than 2 minutes, you lose.</p>'+err+
+   '<p>One game only. If you leave for more than 2 minutes, you lose.</p>')+err+
    '<div class="buttons"><button data-do="lmsGuide">How to play</button>'+back+'<button data-do="lmsStart" class="solid">Start game</button></div>';
  }
  openPanel(html);

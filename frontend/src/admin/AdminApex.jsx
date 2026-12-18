@@ -132,6 +132,7 @@ function QuizEditor({ quiz, onSaved, onCancel }) {
     date: quiz?.date || todayInIndia(),
     duration_minutes: quiz?.duration_minutes || 10,
     is_published: quiz?.is_published || false,
+    jumbled: quiz?.jumbled ?? true,
   }));
   const [questions, setQuestions] = useState(() =>
     quiz?.questions.length
@@ -313,6 +314,14 @@ function QuizEditor({ quiz, onSaved, onCancel }) {
       <label className="toggle-row">
         <input
           type="checkbox"
+          checked={form.jumbled}
+          onChange={(event) => setForm((prev) => ({ ...prev, jumbled: event.target.checked }))}
+        />
+        Jumbled: each participant gets the questions and options in their own order
+      </label>
+      <label className="toggle-row">
+        <input
+          type="checkbox"
           checked={form.is_published}
           onChange={(event) => setForm((prev) => ({ ...prev, is_published: event.target.checked }))}
         />
@@ -462,14 +471,11 @@ function QuizzesTab({ askConfirm }) {
     return <QuizResults quiz={view.quiz} askConfirm={askConfirm} onClose={showList} />;
   }
 
-  const handleShowAnswers = async (quiz, show) => {
+  const handleSwitch = async (quiz, change, message) => {
     setSwitching(quiz.id);
     try {
-      await apexService.saveQuiz(quiz.id, { show_answers: show });
-      addToast({
-        type: "success",
-        message: show ? "Participants can see the answers." : "The answers are hidden from participants.",
-      });
+      await apexService.saveQuiz(quiz.id, change);
+      addToast({ type: "success", message });
       await reload();
     } catch (requestError) {
       addToast({ type: "error", message: apiMessage(requestError, "Could not change the quiz.") });
@@ -522,9 +528,34 @@ function QuizzesTab({ askConfirm }) {
                     type="checkbox"
                     checked={quiz.show_answers}
                     disabled={!isAdmin || switching === quiz.id}
-                    onChange={(event) => handleShowAnswers(quiz, event.target.checked)}
+                    onChange={(event) =>
+                      handleSwitch(
+                        quiz,
+                        { show_answers: event.target.checked },
+                        event.target.checked
+                          ? "Participants can see the answers."
+                          : "The answers are hidden from participants.",
+                      )
+                    }
                   />
                   Show answers to participants who finished
+                </label>
+                <label className="toggle-row">
+                  <input
+                    type="checkbox"
+                    checked={quiz.jumbled}
+                    disabled={!isAdmin || switching === quiz.id}
+                    onChange={(event) =>
+                      handleSwitch(
+                        quiz,
+                        { jumbled: event.target.checked },
+                        event.target.checked
+                          ? "Each new participant gets the quiz jumbled."
+                          : "New participants get the quiz in its saved order.",
+                      )
+                    }
+                  />
+                  Jumbled: questions and options in a random order for each participant
                 </label>
               </div>
               <div className="apex-admin-actions">

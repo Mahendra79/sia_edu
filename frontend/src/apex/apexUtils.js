@@ -42,7 +42,8 @@ export function formatBytes(bytes) {
 
 // First readable message from an API error, whatever shape the server used.
 export function apiMessage(error, fallback) {
-  if (!error?.response) return "Could not reach the server. Check your connection and try again.";
+  // Only a request that got no answer is a connection problem. A mistake in the page's own code is not.
+  if (!error?.response) return error?.isAxiosError ? "Could not reach the server. Check your connection and try again." : fallback;
   if (error.response.status >= 500) return fallback;
   let data = error.response.data;
   while (data && typeof data === "object") {

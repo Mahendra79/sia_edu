@@ -10,7 +10,7 @@ from rest_framework.views import APIView
 from accounts.permissions import IsActiveAuthenticated, IsAdminUserRole
 from apex import hidden_qubit, phase_run, quantum_core, qubit_target
 from apex.models import ApexChallenge, ApexChallengeAttempt, ApexRegistration
-from apex.duel_views import admin_duel_rows
+from apex.duel_views import admin_duel_rows, close_abandoned
 from apex.permissions import IsAdminOrMonitor
 from apex.progress import is_unlocked
 from courses.views import _log_admin_action
@@ -280,6 +280,10 @@ class AdminChallengeResultsView(APIView):
     def get(self, request, challenge_id):
         challenge = get_object_or_404(ApexChallenge, id=challenge_id)
         rows = []
+        # Games both players left end here, so their rows show a result.
+        if challenge.kind == quantum_core.KIND:
+            with transaction.atomic():
+                close_abandoned(challenge)
         attempts = list(
             challenge.attempts.filter(user__apex_registration__isnull=False, is_practice=False).select_related(
                 "user__apex_registration__team"

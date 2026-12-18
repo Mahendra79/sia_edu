@@ -274,7 +274,7 @@ const duelCells = (row) => {
   const opponent = duel.vs_cpu ? "Computer" : duel.opponent ? `${duel.opponent} (${duel.opponent_team || "no team"})` : "-";
   return [
     opponent,
-    duel.result || "not paired",
+    `${duel.result || "not paired"}${duel.status === "waiting" ? (duel.online ? " (on the page)" : " (left the page)") : ""}`,
     duel.total_moves ? `${duel.moves} of ${duel.total_moves}${duel.moved_first ? " (moved first)" : ""}` : "-",
     duel.game_seconds ? formatClock(duel.game_seconds) : "-",
     duel.played_at ? new Date(duel.played_at).toLocaleString() : "-",
@@ -626,6 +626,25 @@ export function ChallengesTab({ askConfirm }) {
                   />
                   Active ({challenge.is_active ? "unlocked for everyone" : "locked"})
                 </label>
+                {challenge.kind === "quantum_core" ? (
+                  <label className="toggle-row">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(challenge.vs_computer)}
+                      disabled={!isAdmin || switching === challenge.id}
+                      onChange={(event) =>
+                        handleSwitch(
+                          challenge,
+                          { vs_computer: event.target.checked },
+                          event.target.checked
+                            ? "Computer mode on. Start game now plays the computer."
+                            : "Computer mode off. Players are paired online again.",
+                        )
+                      }
+                    />
+                    Play vs computer ({challenge.vs_computer ? "everyone plays the computer" : "paired with a player from another team"})
+                  </label>
+                ) : null}
                 {isPlayable(challenge.kind) ? (
                   <label className="toggle-row">
                     <input
