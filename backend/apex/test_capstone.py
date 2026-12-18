@@ -116,9 +116,15 @@ class CapstoneTests(APITestCase):
         self.assertEqual(self.upload("zip", zip_file()).status_code, 400)
 
     def test_only_leader_or_allowed_member_can_change_it(self):
+        self.as_user(self.leader)
+        self.upload("doc", office_file("report.docx", "word/"))
+        self.assertTrue(self.client.get(reverse("apex-capstone")).data["submission"]["files"][0]["url"])
         self.as_user(self.member)
         self.assertEqual(self.upload("zip", zip_file()).status_code, 403)
-        self.assertFalse(self.client.get(reverse("apex-capstone")).data["can_edit"])
+        seen = self.client.get(reverse("apex-capstone")).data
+        self.assertFalse(seen["can_edit"])
+        # A plain member sees the file but gets no download link.
+        self.assertEqual([(f["file_name"], f["url"]) for f in seen["submission"]["files"]], [("report.docx", "")])
         self.as_user(self.admin)
         member = ApexRegistration.objects.get(user=self.member)
         self.client.patch(
@@ -126,6 +132,7 @@ class CapstoneTests(APITestCase):
         )
         self.as_user(self.member)
         self.assertEqual(self.upload("zip", zip_file()).status_code, 200)
+        self.assertTrue(all(f["url"] for f in self.client.get(reverse("apex-capstone")).data["submission"]["files"]))
         # Another team never sees this team's work.
         self.as_user(self.outsider)
         self.assertEqual(self.client.get(reverse("apex-capstone")).data["submission"]["files"], [])

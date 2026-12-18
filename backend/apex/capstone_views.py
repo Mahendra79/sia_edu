@@ -100,7 +100,7 @@ def file_url(capstone_file, request) -> str:
     return request.build_absolute_uri(f"{reverse('apex-capstone-file', args=[capstone_file.id])}?token={token}")
 
 
-def _file_card(capstone_file, request):
+def _file_card(capstone_file, request, can_download):
     return {
         "id": capstone_file.id,
         "kind": capstone_file.kind,
@@ -108,7 +108,8 @@ def _file_card(capstone_file, request):
         "file_size": capstone_file.file_size,
         "uploaded_at": capstone_file.uploaded_at,
         "uploaded_by": _person_name(capstone_file.uploaded_by),
-        "url": file_url(capstone_file, request),
+        # Members who cannot submit only see the list; without a link there is nothing to download.
+        "url": file_url(capstone_file, request) if can_download else "",
     }
 
 
@@ -129,12 +130,12 @@ def submission_status(submission, capstone) -> str:
     return "submitted"
 
 
-def _submission_card(submission, capstone, request):
+def _submission_card(submission, capstone, request, can_download=True):
     files = list(submission.files.all()) if submission else []
     return {
         "title": submission.title if submission else "",
         "description": submission.description if submission else "",
-        "files": [_file_card(item, request) for item in files],
+        "files": [_file_card(item, request, can_download) for item in files],
         "used_bytes": sum(item.file_size for item in files),
         "status": submission_status(submission, capstone),
         "submitted_at": submission.submitted_at if submission else None,
@@ -205,7 +206,10 @@ class CapstoneView(APIView):
             "can_edit": can_edit,
             "accepting": accepts_changes(capstone, submission, request.user.is_admin),
             "past_deadline": capstone.is_past_deadline(),
-            "submission": _submission_card(submission, capstone, request) if team else None,
+            "submission": (
+                # The leader, members the admin allows, and admins can download; other members only view.
+                _submission_card(submission, capstone, request, can_edit or request.user.is_admin) if team else None
+            ),
         }
 
     def _context(self, request):

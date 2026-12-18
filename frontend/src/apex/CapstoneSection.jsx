@@ -66,7 +66,7 @@ function FileSlot({ slot, file, editable, busy, progress, onUpload, onRemove }) 
         ) : null}
       </div>
       <div className="ax-capstone-file-actions">
-        {file ? (
+        {file?.url ? (
           <a className="ax-btn ax-btn-line" href={file.url}>
             <Download size={16} aria-hidden="true" /> Download
           </a>
@@ -267,8 +267,8 @@ export function CapstoneSection({ onChanged }) {
             </p>
           ) : !data.can_edit ? (
             <p className="ax-muted">
-              Only your team leader, or a member the organizers allow, can upload and submit. You can see and download
-              your team&apos;s files here.
+              Only your team leader, or a member the organizers allow, can upload, download and submit. You can see
+              what your team has uploaded here.
             </p>
           ) : null}
 
