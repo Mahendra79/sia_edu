@@ -23,7 +23,6 @@ from apex.models import (
     ApexQuiz,
     ApexQuizAttempt,
     ApexRegistration,
-    ApexResearchIdea,
 )
 from apex.content import shared_content
 from apex.permissions import IsAdminOrMonitor
@@ -183,8 +182,9 @@ class PortalView(APIView):
     permission_classes = [IsApexParticipant]
 
     def get(self, request):
-        # Imported here: the capstone views use IsApexParticipant from this module.
+        # Imported here: these views use IsApexParticipant from this module.
         from apex.capstone_views import capstone_summary
+        from apex.research_views import research_summary
 
         today = _today()
         content = shared_content()
@@ -225,7 +225,7 @@ class PortalView(APIView):
                 "today": today,
                 "days": days,
                 "capstone": capstone_summary(registration, is_admin),
-                "research_idea_submitted": ApexResearchIdea.objects.filter(user=request.user).exists(),
+                "research_idea": research_summary(request.user),
                 **team_sections(registration, request, content),
             }
         )

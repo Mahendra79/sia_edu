@@ -9,7 +9,7 @@ import MainLayout from "../layouts/MainLayout";
 import { apexService } from "../services/apexService";
 import { clearApexCache, readApexCache, saveApexCache } from "../utils/apexCache";
 import { withNext } from "../utils/nextPath";
-import { apiMessage, daysBetween, formatBytes, formatDay, plural, programStatus } from "./apexUtils";
+import { apiMessage, daysBetween, formatBytes, formatDateTime, formatDay, plural, programStatus } from "./apexUtils";
 import { PortalSkeleton } from "./ApexSkeletons";
 import EmptyState from "./EmptyState";
 import NotebookActivity from "./NotebookActivity";
@@ -91,6 +91,33 @@ function ActivityRow({ activity }) {
         </span>
       </a>
     </li>
+  );
+}
+
+// The optional Rising Researcher entry above the day's work. Hidden while the organisers have it switched off.
+function ResearchCard({ research }) {
+  const { accepting, closes_at: closesAt, submitted } = research;
+  // Once closed, only people who sent an idea still need the way in, to read it.
+  if (!accepting && !submitted) return null;
+  let text = "Optional: share a quantum research idea you would like to work on.";
+  if (!accepting) text = "Submissions are closed. You can still view your idea.";
+  else if (submitted) text = "Your research idea is submitted. You can view or change it.";
+  return (
+    <div className="ax-research-wrap">
+      <Link className="ax-research-card" to="/apex-quantum/research-idea">
+        <Lightbulb size={30} aria-hidden="true" />
+        <span>
+          <strong>Rising Researcher</strong>
+          <span>{text}</span>
+          {accepting && closesAt ? (
+            <span className="ax-research-deadline">Open until {formatDateTime(closesAt)}</span>
+          ) : null}
+        </span>
+        <span className="ax-btn ax-btn-ink">
+          {submitted ? "View my idea" : "Submit an idea"} <ArrowRight size={18} aria-hidden="true" />
+        </span>
+      </Link>
+    </div>
   );
 }
 
@@ -320,23 +347,7 @@ export default function ApexPortal() {
 
         {section === "program" ? (
           <>
-            <div className="ax-research-wrap">
-              <Link className="ax-research-card" to="/apex-quantum/research-idea">
-                <Lightbulb size={30} aria-hidden="true" />
-                <span>
-                  <strong>Rising Researcher</strong>
-                  <span>
-                    {portal.research_idea_submitted
-                      ? "Your research idea is submitted. You can view or change it."
-                      : "Optional: share a quantum research idea you would like to work on."}
-                  </span>
-                </span>
-                <span className="ax-btn ax-btn-ink">
-                  {portal.research_idea_submitted ? "View my idea" : "Submit an idea"}{" "}
-                  <ArrowRight size={18} aria-hidden="true" />
-                </span>
-              </Link>
-            </div>
+            {portal.research_idea ? <ResearchCard research={portal.research_idea} /> : null}
             <section className="ax-day-panel">
               <div className="ax-day-head">
                 <h2>{dayLabel(selectedDate)}</h2>

@@ -490,6 +490,33 @@ class ApexCapstoneChunk(models.Model):
         constraints = [models.UniqueConstraint(fields=["file", "index"], name="apex_unique_capstone_chunk")]
 
 
+class ApexResearchSettings(models.Model):
+    """Whether Rising Researcher is shown, and until when it takes ideas (always row 1)."""
+
+    # Inactive: participants do not see it at all. The default keeps it on, as it was before this switch.
+    is_active = models.BooleanField(default=True, db_default=True)
+    # After this time ideas can still be read, but no longer submitted or changed. Empty: no end.
+    closes_at = models.DateTimeField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    @classmethod
+    def load(cls) -> "ApexResearchSettings":
+        settings_row, _ = cls.objects.get_or_create(pk=1)
+        return settings_row
+
+    @classmethod
+    def current(cls) -> "ApexResearchSettings":
+        """Like load(), without writing anything when nothing has been saved yet."""
+        return cls.objects.filter(pk=1).first() or cls(pk=1)
+
+    def is_past_close(self) -> bool:
+        return self.closes_at is not None and timezone.now() > self.closes_at
+
+    @property
+    def accepting(self) -> bool:
+        return self.is_active and not self.is_past_close()
+
+
 class ApexResearchIdea(models.Model):
     """An optional "Rising Researcher" idea: one per participant, which they can edit later."""
 

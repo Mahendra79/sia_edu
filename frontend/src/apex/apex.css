@@ -2108,6 +2108,95 @@ html:has(.ax-stage) {
   gap: 0.7rem;
 }
 
+.ax .ax-research-card .ax-research-deadline {
+  color: var(--ax-text);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.ax-research-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  max-width: 760px;
+  margin: 0 0 0.9rem;
+  padding: 0.7rem 0.95rem;
+  border: 2px solid var(--ax-hairline);
+  border-radius: 10px;
+  background: var(--ax-tint);
+  font-weight: 600;
+}
+
+.ax-research-banner svg {
+  flex: none;
+  margin-top: 0.15rem;
+}
+
+.ax-research-banner.is-closed {
+  border-color: var(--ax-flame);
+  background: var(--ax-card);
+}
+
+.ax-research-banner.is-closed svg {
+  color: var(--ax-flame);
+}
+
+.ax-research-view {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 760px;
+  margin-bottom: 1rem;
+  padding: clamp(1.1rem, 2.4vw, 1.8rem);
+  border: 2px solid var(--ax-outline);
+  border-radius: 18px;
+  background: var(--ax-card);
+}
+
+.ax-research-view h2 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.ax-research-view-type {
+  margin: 0;
+  color: var(--ax-flame);
+  font-weight: 800;
+  font-size: 0.85rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ax-research-view-date {
+  margin: 0;
+  color: var(--ax-muted);
+}
+
+.ax-research-view-abstract {
+  margin: 0.4rem 0;
+  line-height: 1.65;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.ax-research-off {
+  display: grid;
+  justify-items: start;
+  gap: 0.6rem;
+  max-width: 760px;
+}
+
+.ax-research-off svg {
+  color: var(--ax-flame);
+}
+
+.ax-research-off h2 {
+  margin: 0;
+}
+
+.ax-research-off p {
+  margin: 0;
+}
+
 @media (max-width: 640px) {
   .ax .ax-research-card {
     grid-template-columns: auto 1fr;

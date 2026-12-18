@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
-import { ArrowLeft, Check, Download, FileText, Lightbulb } from "lucide-react";
+import { ArrowLeft, Check, Clock, Download, FileText, Lightbulb, Lock } from "lucide-react";
 
 import { useAuth } from "../context/AuthContext";
 import { useDocumentMeta } from "../hooks/useDocumentMeta";
@@ -33,6 +33,8 @@ export default function ApexResearchIdea() {
   const [data, setData] = useState(null);
   const [loadError, setLoadError] = useState("");
   const [notRegistered, setNotRegistered] = useState(false);
+  // The organisers have switched Rising Researcher off.
+  const [unavailable, setUnavailable] = useState(false);
   const [form, setForm] = useState(formFrom(null));
   const [file, setFile] = useState(null);
   const [removeFile, setRemoveFile] = useState(false);
@@ -56,7 +58,9 @@ export default function ApexResearchIdea() {
       })
       .catch((requestError) => {
         if (!active) return;
-        if (requestError.response?.status === 403) setNotRegistered(true);
+        const status = requestError.response?.status;
+        if (status === 403) setNotRegistered(true);
+        else if (status === 404) setUnavailable(true);
         else setLoadError(apiMessage(requestError, "The page could not be loaded."));
       });
     return () => {
@@ -68,6 +72,9 @@ export default function ApexResearchIdea() {
   if (notRegistered) return <Navigate to="/apex-quantum?register=1" replace />;
 
   const idea = data?.idea;
+  // Closed by the organisers or past the closing time: the idea can be read but not changed.
+  const closed = data ? !data.accepting : false;
+  const typeLabel = (value) => data?.types.find((type) => type.value === value)?.label || value;
   const update = (key) => (event) => {
     setSaved("");
     setForm((prev) => ({ ...prev, [key]: event.target.value }));
@@ -141,11 +148,20 @@ export default function ApexResearchIdea() {
           <h1>Share your research idea</h1>
           <p>
             Optional: tell us about a quantum computing research idea you would like to work on. You can come back and
-            change it at any time.
+            change it until submissions close.
           </p>
         </header>
 
-        {!data ? (
+        {unavailable ? (
+          <section className="ax-section ax-research-off">
+            <Lock size={28} aria-hidden="true" />
+            <h2>Rising Researcher is not open right now</h2>
+            <p className="ax-muted">The organisers will let you know when ideas can be shared.</p>
+            <Link to={PORTAL_PATH} className="ax-btn ax-btn-line">
+              Back to my program
+            </Link>
+          </section>
+        ) : !data ? (
           <section className="ax-section">
             {loadError ? (
               <p className="ax-error" role="alert">
@@ -155,8 +171,52 @@ export default function ApexResearchIdea() {
               <p className="ax-muted">Loading...</p>
             )}
           </section>
+        ) : closed ? (
+          <section className="ax-section">
+            <p className="ax-research-banner is-closed" role="status">
+              <Lock size={18} aria-hidden="true" />
+              <span>
+                Submissions are closed
+                {data.closes_at && data.is_active ? ` since ${formatDateTime(data.closes_at)}` : ""}.{" "}
+                {idea ? "Your idea is saved and shown below." : "New ideas can no longer be submitted."}
+              </span>
+            </p>
+            {idea ? (
+              <article className="ax-research-view">
+                <p className="ax-research-view-type">{typeLabel(idea.researcher_type)}</p>
+                <h2>{idea.title}</h2>
+                <p className="ax-research-view-date">Submitted on {formatDateTime(idea.created_at)}</p>
+                <p className="ax-research-view-abstract">{idea.abstract}</p>
+                {idea.file_name ? (
+                  <div className="ax-research-current">
+                    <FileText size={22} aria-hidden="true" />
+                    <span>
+                      {idea.file_name}, {formatBytes(idea.file_size)}
+                    </span>
+                    <a className="ax-btn ax-btn-line" href={idea.file_url}>
+                      <Download size={16} aria-hidden="true" /> Download
+                    </a>
+                  </div>
+                ) : null}
+              </article>
+            ) : null}
+            <div className="ax-actions">
+              <Link to={PORTAL_PATH} className="ax-btn ax-btn-line ax-btn-lg">
+                Back to my program
+              </Link>
+            </div>
+          </section>
         ) : (
           <section className="ax-section">
+            {data.closes_at ? (
+              <p className="ax-research-banner">
+                <Clock size={18} aria-hidden="true" />
+                <span>
+                  Open until <strong>{formatDateTime(data.closes_at)}</strong>. After that, ideas can no longer be
+                  submitted or changed.
+                </span>
+              </p>
+            ) : null}
             {saved ? (
               <p className="ax-capstone-status is-done" role="status">
                 <Check size={18} aria-hidden="true" />

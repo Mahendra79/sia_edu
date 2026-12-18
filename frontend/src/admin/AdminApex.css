@@ -458,88 +458,816 @@
   text-align: center;
 }
 
-/* Capstone */
+/* Capstone and Rising Researcher */
 .apex-admin-form textarea {
   width: 100%;
   font: inherit;
   resize: vertical;
 }
 
-.apex-admin-list li.apex-capstone-team {
+.apex-admin-stack {
   display: grid;
-  justify-content: stretch;
-  gap: 0.5rem;
+  gap: 1.1rem;
 }
 
-.apex-capstone-team-head {
+.apex-admin-stack > .panel-card {
+  margin: 0;
+}
+
+/* Colour of a state: muted, accent, success, warning, danger. */
+.is-muted {
+  --tone: var(--text-secondary);
+}
+
+.is-accent {
+  --tone: var(--accent);
+}
+
+.is-success {
+  --tone: var(--success);
+}
+
+.is-warning {
+  --tone: var(--warning);
+}
+
+.is-danger {
+  --tone: var(--danger);
+}
+
+.apex-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tone) 14%, transparent);
+  color: color-mix(in srgb, var(--tone) 82%, var(--text-primary));
+  font-size: var(--admin-text-xs);
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.apex-badge::before {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--tone);
+}
+
+.apex-badge:has(svg)::before {
+  display: none;
+}
+
+/* The status card at the top of a tab */
+.apex-hero {
+  display: grid;
+  gap: 1.2rem;
+  border-top: 4px solid var(--tone);
+}
+
+.apex-hero-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+}
+
+.apex-hero-title {
+  display: grid;
+  flex: 1 1 26rem;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.apex-hero-title h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  line-height: 1.25;
+}
+
+.apex-eyebrow {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--admin-text-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.apex-hero-state {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  gap: 0.5rem 0.7rem;
+  margin: 0;
+  color: var(--text-primary);
+}
+
+.apex-hero-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.3rem;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--admin-text-sm);
+}
+
+.apex-hero-facts span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+/* On/off switch */
+.apex-switch {
+  display: inline-flex;
+  flex: 0 1 18rem;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.8rem 0.95rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-muted-soft, var(--surface-muted));
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.apex-switch:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.apex-switch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.apex-switch:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.apex-switch-track {
+  position: relative;
+  flex: none;
+  width: 2.6rem;
+  height: 1.5rem;
+  margin-top: 0.05rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-secondary) 35%, transparent);
+  transition: background 0.18s ease;
+}
+
+.apex-switch-thumb {
+  position: absolute;
+  top: 0.19rem;
+  left: 0.19rem;
+  width: 1.12rem;
+  height: 1.12rem;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 25%);
+  transition: transform 0.18s ease;
+}
+
+.apex-switch.is-on .apex-switch-track {
+  background: var(--success);
+}
+
+.apex-switch.is-on .apex-switch-thumb {
+  transform: translateX(1.1rem);
+}
+
+.apex-switch-text {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.apex-switch-text small {
+  color: var(--text-secondary);
+  font-size: var(--admin-text-xs);
+  line-height: 1.4;
+}
+
+/* Number tiles */
+.apex-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
+  gap: 0.75rem;
+}
+
+.apex-stat {
+  display: grid;
+  align-content: start;
+  gap: 0.2rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--soft-border);
+  border-left: 4px solid var(--tone);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+}
+
+button.apex-stat {
+  cursor: pointer;
+}
+
+button.apex-stat:hover {
+  background: color-mix(in srgb, var(--tone) 6%, var(--bg-elevated));
+}
+
+.apex-stat.is-active {
+  background: color-mix(in srgb, var(--tone) 11%, var(--bg-elevated));
+  box-shadow: 0 0 0 1px var(--tone) inset;
+}
+
+.apex-stat-label {
+  color: var(--text-secondary);
+  font-size: var(--admin-text-xs);
+  font-weight: 600;
+}
+
+.apex-stat-value {
+  font-size: 1.75rem;
+  line-height: 1.1;
+}
+
+.apex-stat-note {
+  color: var(--text-secondary);
+  font-size: var(--admin-text-xs);
+}
+
+/* Usage bars */
+.apex-meters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+  gap: 1rem 1.5rem;
+}
+
+.apex-meter {
+  display: grid;
+  gap: 0.35rem;
+  --tone: var(--accent);
+}
+
+.apex-meter.is-warning {
+  --tone: var(--warning);
+}
+
+.apex-meter.is-danger {
+  --tone: var(--danger);
+}
+
+.apex-meter-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.3rem 1rem;
+  font-size: var(--admin-text-sm);
+}
+
+.apex-meter-head span:first-child {
+  color: var(--text-secondary);
+}
+
+.apex-meter-bar {
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--surface-muted);
+}
+
+.apex-meter-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--tone);
+}
+
+.apex-meter-note {
+  color: var(--text-secondary);
+  font-size: var(--admin-text-xs);
+}
+
+/* Folding settings card */
+.apex-fold {
+  padding: 0;
+}
+
+.apex-fold summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.3rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.apex-fold summary::-webkit-details-marker {
+  display: none;
+}
+
+.apex-fold summary > span {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.apex-fold summary small {
+  color: var(--text-secondary);
+  font-size: var(--admin-text-xs);
+}
+
+.apex-fold summary svg {
+  flex: none;
+  color: var(--text-secondary);
+  transition: transform 0.18s ease;
+}
+
+.apex-fold[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.apex-fold summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: var(--radius-lg, 16px);
+}
+
+.apex-fold-body {
+  padding: 0 1.3rem 1.3rem;
+  border-top: 1px solid var(--soft-border);
+}
+
+.apex-form-group {
+  display: grid;
+  gap: 0.9rem;
+  margin: 0;
+  padding: 1rem 0 0;
+  border: 0;
+}
+
+.apex-form-group legend {
+  padding: 1rem 0 0;
+  color: var(--text-secondary);
+  font-size: var(--admin-text-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.apex-optional {
+  color: var(--text-secondary);
+  font-size: var(--admin-text-xs);
+  font-weight: 500;
+}
+
+.apex-help {
+  color: var(--text-secondary);
+  font-size: var(--admin-text-xs);
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+.apex-input-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.apex-input-row input {
+  flex: 1 1 13rem;
+  width: auto;
+  min-width: 0;
+}
+
+.apex-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Closing time on the Rising Researcher card */
+.apex-close-time {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.95rem 1rem;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+}
+
+.apex-close-time label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 0.4rem;
-}
-
-.apex-capstone-team-head .apex-admin-state {
-  margin-left: 0;
-}
-
-.apex-capstone-title {
   margin: 0;
   font-weight: 600;
 }
 
-.apex-capstone-description {
-  margin: 0;
-  white-space: pre-line;
+.apex-close-time .apex-input-row input {
+  flex: 0 1 16rem;
 }
 
-.apex-admin-list .apex-capstone-files {
-  display: grid;
-  gap: 0.4rem;
+/* List header, search and filter chips */
+.apex-list-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.8rem 1rem;
+}
+
+.apex-list-head h2 {
+  margin: 0 0 0.2rem;
+}
+
+.apex-list-head .meta-note {
   margin: 0;
+}
+
+.apex-list-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.apex-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: min(17rem, 100%);
+  margin: 0;
+  padding: 0 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm, 8px);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+}
+
+.apex-search:focus-within {
+  border-color: var(--accent);
+}
+
+.apex-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.55rem 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-primary);
+  font: inherit;
+}
+
+.apex-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 1rem 0 0;
+}
+
+.apex-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.38rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--admin-text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.apex-chip span {
+  min-width: 1.4rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  font-size: var(--admin-text-xs);
+  text-align: center;
+}
+
+.apex-chip:hover {
+  border-color: var(--accent);
+}
+
+.apex-chip.is-active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+.apex-chip.is-active span {
+  background: rgb(255 255 255 / 25%);
+}
+
+.apex-empty {
+  margin: 1.2rem 0 0.2rem;
+  padding: 1.6rem 1rem;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+/* Team cards */
+.apex-team-grid,
+.apex-idea-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(30rem, 100%), 1fr));
+  gap: 1rem;
+  margin: 1rem 0 0;
   padding: 0;
   list-style: none;
 }
 
-.apex-admin-list .apex-capstone-files li {
-  justify-content: flex-start;
-  padding: 0;
-  border-top: 0;
+.apex-team-card,
+.apex-idea-card {
+  display: grid;
+  align-content: start;
+  gap: 0.65rem;
+  min-width: 0;
+  padding: 1.05rem 1.15rem;
+  border: 1px solid var(--soft-border);
+  border-top: 4px solid var(--tone);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  box-shadow: var(--card-shadow, none);
+  overflow-wrap: anywhere;
 }
 
-.apex-capstone-people {
+.apex-idea-card {
+  --tone: var(--accent);
+}
+
+.apex-team-head {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3rem 1.2rem;
-  margin: 0.3rem 0 0;
-  padding: 0.6rem 0.8rem;
-  border: 1px solid var(--soft-border);
-  border-radius: 10px;
+  align-items: center;
+  gap: 0.45rem 0.6rem;
 }
 
-.apex-capstone-people legend {
-  padding: 0 0.3rem;
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-
-.apex-capstone-warn {
-  color: var(--danger, #b3201a);
-  font-weight: 600;
-}
-
-/* Rising Researcher */
-.apex-research-filters {
-  margin-top: 0.8rem;
-}
-
-.apex-admin-list li.apex-research-idea {
-  display: grid;
-  justify-content: stretch;
-  gap: 0.45rem;
-}
-
-.apex-research-abstract {
+.apex-team-head h3,
+.apex-idea-card h3 {
   margin: 0;
-  max-width: 90ch;
+  font-size: 1.08rem;
+  line-height: 1.3;
+}
+
+.apex-team-head h3 {
+  margin-right: auto;
+}
+
+.apex-team-project {
+  margin: 0;
+  font-weight: 650;
+}
+
+.apex-team-project.is-empty {
+  color: var(--text-secondary);
+  font-weight: 500;
+  font-style: italic;
+}
+
+.apex-team-description {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: var(--admin-text-sm);
   white-space: pre-line;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.apex-team-when {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  color: var(--success);
+  font-size: var(--admin-text-sm);
+  font-weight: 600;
+}
+
+.apex-file-chips {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.apex-file-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm, 8px);
+  background: var(--surface-muted-soft, var(--surface-muted));
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+a.apex-file-chip:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+
+.apex-file-chip > svg:first-child {
+  flex: none;
+  color: var(--accent);
+}
+
+.apex-file-chip > span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.apex-file-chip strong {
+  font-size: var(--admin-text-sm);
+}
+
+.apex-file-chip small {
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: var(--admin-text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.apex-file-chip-go {
+  flex: none;
+  color: var(--text-secondary);
+}
+
+.apex-file-chip.is-missing {
+  border-style: dashed;
+  background: transparent;
+  opacity: 0.7;
+}
+
+.apex-file-chip.is-missing > svg:first-child {
+  color: var(--text-secondary);
+}
+
+.apex-team-controls {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.2rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--soft-border);
+}
+
+.apex-team-controls .apex-switch {
+  flex: none;
+}
+
+.apex-team-people {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.apex-team-label {
+  margin: 0;
+  font-size: var(--admin-text-sm);
+  font-weight: 700;
+}
+
+.apex-people-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.apex-person-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.32rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--admin-text-sm);
+  cursor: pointer;
+}
+
+button.apex-person-chip:hover:not(:disabled) {
+  border-color: var(--success);
+}
+
+.apex-person-chip:disabled {
+  cursor: not-allowed;
+}
+
+.apex-person-chip.is-on {
+  border-color: color-mix(in srgb, var(--success) 55%, transparent);
+  background: color-mix(in srgb, var(--success) 13%, transparent);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.apex-person-chip.is-leader {
+  cursor: default;
+}
+
+.apex-person-chip.is-leader svg {
+  color: var(--warning);
+}
+
+/* Idea cards */
+.apex-idea-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.8rem;
+}
+
+.apex-idea-top .meta-note {
+  margin: 0;
+}
+
+.apex-idea-person {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.9rem;
+  margin: 0;
+  font-size: var(--admin-text-sm);
+}
+
+.apex-idea-person span,
+.apex-idea-person a {
+  color: var(--text-secondary);
+}
+
+.apex-idea-abstract {
+  margin: 0;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
+.apex-idea-abstract.is-folded {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  line-clamp: 5;
+}
+
+.apex-link-btn {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: var(--admin-text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.apex-link-btn:hover {
+  text-decoration: underline;
+}
+
+.apex-idea-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-top: 0.2rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--soft-border);
+}
+
+.apex-idea-foot .apex-file-chip {
+  flex: 1 1 15rem;
+}
+
+.apex-delete:hover:not(:disabled) {
+  border-color: var(--danger);
+  color: var(--danger);
 }

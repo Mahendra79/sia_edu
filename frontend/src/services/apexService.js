@@ -144,6 +144,9 @@ export const apexService = {
   getAdminResearchIdeas() {
     return api.get("/apex/admin/research-ideas/", { timeout: WAKE_TIMEOUT_MS });
   },
+  saveResearchSettings(payload) {
+    return api.patch("/apex/admin/research-ideas/", payload);
+  },
   deleteResearchIdea(id) {
     return api.delete(`/apex/admin/research-ideas/${id}/`);
   },

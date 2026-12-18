@@ -5,6 +5,8 @@ import os
 import zipfile
 
 from django.core.signing import BadSignature, TimestampSigner
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
@@ -16,7 +18,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.permissions import IsAdminUserRole
-from apex.models import ApexResearchIdea
+from apex.models import ApexResearchIdea, ApexResearchSettings
 from apex.permissions import IsAdminOrMonitor
 from apex.views import IsApexParticipant
 from courses.views import _log_admin_action
@@ -87,6 +89,22 @@ def _idea_card(idea, request):
     }
 
 
+def _settings_card(settings_row):
+    return {
+        "is_active": settings_row.is_active,
+        "closes_at": settings_row.closes_at,
+        "accepting": settings_row.accepting,
+    }
+
+
+def research_summary(user) -> dict | None:
+    """The part shown on the participant page; None hides Rising Researcher there."""
+    settings_row = ApexResearchSettings.current()
+    if not settings_row.is_active and not user.is_admin:
+        return None
+    return {**_settings_card(settings_row), "submitted": ApexResearchIdea.objects.filter(user=user).exists()}
+
+
 def _ideas():
     # The documents stay in the database until someone downloads one.
     return ApexResearchIdea.objects.defer("file_data").select_related("user__apex_registration")
@@ -99,9 +117,13 @@ class ResearchIdeaView(APIView):
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def get(self, request):
+        settings_row = ApexResearchSettings.current()
+        if not settings_row.is_active and not request.user.is_admin:
+            return Response({"detail": "Rising Researcher is not available right now."}, status=404)
         idea = _ideas().filter(user=request.user).first()
         return Response(
             {
+                **_settings_card(settings_row),
                 "idea": _idea_card(idea, request) if idea else None,
                 "types": [{"value": value, "label": label} for value, label in ApexResearchIdea.TYPE_CHOICES],
                 "abstract_max": ApexResearchIdea.ABSTRACT_MAX,
@@ -110,6 +132,12 @@ class ResearchIdeaView(APIView):
         )
 
     def post(self, request):
+        settings_row = ApexResearchSettings.current()
+        # Admins can still try it while it is closed or hidden.
+        if not settings_row.accepting and not request.user.is_admin:
+            if not settings_row.is_active:
+                return Response({"detail": "Rising Researcher is not available right now."}, status=404)
+            return _bad("Submissions are closed, so ideas can no longer be submitted or changed.")
         title = str(request.data.get("title", "")).strip()
         researcher_type = str(request.data.get("researcher_type", ""))
         # Browsers send line breaks as two characters; count them as one, like the page does.
@@ -173,10 +201,42 @@ class ResearchIdeaFileView(APIView):
 
 
 class AdminResearchIdeasView(APIView):
+    """GET: the settings and every idea (admins and monitors). PATCH: change the settings (admins)."""
+
     permission_classes = [IsAdminOrMonitor]
 
     def get(self, request):
-        return Response([{**_idea_card(idea, request), **_person(idea)} for idea in _ideas()])
+        return Response(
+            {
+                **_settings_card(ApexResearchSettings.current()),
+                "ideas": [{**_idea_card(idea, request), **_person(idea)} for idea in _ideas()],
+            }
+        )
+
+    def patch(self, request):
+        if not request.user.is_admin:
+            return Response({"detail": "Only an admin can change this."}, status=status.HTTP_403_FORBIDDEN)
+        settings_row = ApexResearchSettings.load()
+        changed = []
+        if "is_active" in request.data:
+            settings_row.is_active = bool(request.data["is_active"])
+            changed.append(f"is_active={settings_row.is_active}")
+        if "closes_at" in request.data:
+            value = request.data["closes_at"]
+            if value in (None, ""):
+                settings_row.closes_at = None
+            else:
+                try:
+                    parsed = parse_datetime(str(value))
+                except ValueError:
+                    parsed = None
+                if parsed is None:
+                    return _bad("Give the closing time as a date and time.")
+                settings_row.closes_at = parsed if timezone.is_aware(parsed) else timezone.make_aware(parsed)
+            changed.append(f"closes_at={settings_row.closes_at}")
+        settings_row.save()
+        _log_admin_action(request.user, "update_apex_research_settings", "ApexResearchSettings", "1", ", ".join(changed))
+        return self.get(request)
 
 
 class AdminResearchIdeaDetailView(APIView):

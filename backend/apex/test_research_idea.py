@@ -1,12 +1,14 @@
 import io
 import zipfile
+from datetime import timedelta
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
+from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from accounts.models import User
-from apex.models import ApexRegistration, ApexResearchIdea
+from apex.models import ApexRegistration, ApexResearchIdea, ApexResearchSettings
 
 PDF = b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n"
 
@@ -35,10 +37,10 @@ class ResearchIdeaTests(APITestCase):
     def test_participant_submits_edits_and_sees_it_in_the_portal(self):
         self.client.force_authenticate(self.user)
         self.assertIsNone(self.client.get(self.url).data["idea"])
-        self.assertFalse(self.client.get(reverse("apex-portal")).data["research_idea_submitted"])
+        self.assertFalse(self.client.get(reverse("apex-portal")).data["research_idea"]["submitted"])
         created = self.send(file=SimpleUploadedFile("idea.pdf", PDF)).data["idea"]
         self.assertEqual((created["title"], created["file_name"]), ("Quantum error correction", "idea.pdf"))
-        self.assertTrue(self.client.get(reverse("apex-portal")).data["research_idea_submitted"])
+        self.assertTrue(self.client.get(reverse("apex-portal")).data["research_idea"]["submitted"])
         # Saving again changes the same idea; without a new file the document stays.
         changed = self.send(title="Better title", researcher_type="student").data["idea"]
         self.assertEqual((changed["title"], changed["researcher_type"], changed["file_name"]), ("Better title", "student", "idea.pdf"))
@@ -67,7 +69,7 @@ class ResearchIdeaTests(APITestCase):
         self.client.force_authenticate(self.user)
         self.send(file=docx())
         self.client.force_authenticate(self.admin)
-        rows = self.client.get(reverse("apex-admin-research-ideas")).data
+        rows = self.client.get(reverse("apex-admin-research-ideas")).data["ideas"]
         self.assertEqual((rows[0]["name"], rows[0]["researcher_type_label"]), ("Asha Rao", "Faculty researcher"))
         self.assertTrue(rows[0]["file_url"])
         self.client.delete(reverse("apex-admin-research-idea", args=[rows[0]["id"]]))
@@ -77,3 +79,32 @@ class ResearchIdeaTests(APITestCase):
         stranger = User.objects.create_user("x", "x@example.com", "Pass123!x", name="X", phone="9000000003")
         self.client.force_authenticate(stranger)
         self.assertEqual(self.send().status_code, 403)
+
+    def test_admin_hides_it_or_closes_it_at_a_time(self):
+        admin_url = reverse("apex-admin-research-ideas")
+        self.client.force_authenticate(self.user)
+        self.send()
+        self.client.force_authenticate(self.admin)
+        # Closing time passed: people still see their idea but cannot change it.
+        closed = self.client.patch(admin_url, {"closes_at": (timezone.now() - timedelta(minutes=1)).isoformat()}, format="json")
+        self.assertFalse(closed.data["accepting"])
+        self.client.force_authenticate(self.user)
+        self.assertFalse(self.client.get(reverse("apex-portal")).data["research_idea"]["accepting"])
+        self.assertEqual(self.client.get(self.url).data["idea"]["title"], "Quantum error correction")
+        self.assertIn("Submissions are closed", self.send(title="Late change").data["detail"])
+        # Inactive: it disappears for participants.
+        self.client.force_authenticate(self.admin)
+        self.client.patch(admin_url, {"is_active": False, "closes_at": None}, format="json")
+        self.client.force_authenticate(self.user)
+        self.assertIsNone(self.client.get(reverse("apex-portal")).data["research_idea"])
+        self.assertEqual(self.client.get(self.url).status_code, 404)
+        self.assertEqual(self.send().status_code, 404)
+        # Admins still see every idea, and can switch it back on.
+        self.client.force_authenticate(self.admin)
+        self.assertEqual(len(self.client.get(admin_url).data["ideas"]), 1)
+        self.assertTrue(self.client.patch(admin_url, {"is_active": True}, format="json").data["accepting"])
+        self.assertTrue(ApexResearchSettings.objects.get().is_active)
+
+    def test_only_admins_change_the_settings(self):
+        self.client.force_authenticate(self.user)
+        self.assertEqual(self.client.patch(reverse("apex-admin-research-ideas"), {"is_active": False}, format="json").status_code, 403)
