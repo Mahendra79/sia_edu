@@ -24,6 +24,16 @@ export const apexService = {
   submitQuiz(attemptId, answers, leaveCount) {
     return api.post(`/apex/attempts/${attemptId}/`, { answers, leave_count: leaveCount }, { timeout: WAKE_TIMEOUT_MS });
   },
+  // Admin trial runs: any quiz, published or not, graded but never saved.
+  getQuizTrial(quizId) {
+    return api.get(`/apex/admin/quizzes/${quizId}/try/`, { timeout: WAKE_TIMEOUT_MS });
+  },
+  startQuizTrial(quizId) {
+    return api.post(`/apex/admin/quizzes/${quizId}/try/`, undefined, { timeout: WAKE_TIMEOUT_MS });
+  },
+  submitQuizTrial(quizId, token, answers) {
+    return api.post(`/apex/admin/quizzes/${quizId}/try/`, { token, answers }, { timeout: WAKE_TIMEOUT_MS });
+  },
 
   getChallenge(id) {
     return api.get(`/apex/challenges/${id}/`, { timeout: WAKE_TIMEOUT_MS });

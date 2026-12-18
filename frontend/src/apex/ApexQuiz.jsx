@@ -15,6 +15,7 @@ import ScoreRing from "./ScoreRing";
 import "./apex.css";
 
 const PORTAL_PATH = "/apex-quantum/portal";
+const ADMIN_QUIZZES_PATH = "/admin/apex?tab=quizzes";
 const SAVE_DELAY_MS = 500;
 const LOW_TIME_SECONDS = 60;
 // A short loss of focus, such as a browser prompt, is not leaving. Right after entering full
@@ -102,7 +103,7 @@ function LeaveDialog({ remaining, unanswered, submitting, error, warning, leftTo
   );
 }
 
-function Intro({ quiz, starting, error, onStart }) {
+function Intro({ quiz, trial, starting, error, onStart }) {
   const resuming = Boolean(quiz.attempt);
   const crestRef = useRef(null);
   return (
@@ -116,16 +117,27 @@ function Intro({ quiz, starting, error, onStart }) {
           <i aria-hidden="true" />
           <strong>{quiz.question_count}</strong> {quiz.question_count === 1 ? "question" : "questions"}
         </p>
-        <ul>
-          <li>The quiz opens in full screen. One timer covers all the questions.</li>
-          <li>
-            Do not switch to another app or tab, reload or close this page. The first time you get a warning; the second
-            time your quiz is submitted automatically.
-          </li>
-          <li>Pressing Esc asks whether you want to submit. The timer keeps running.</li>
-          <li>When the time ends, your answers are submitted automatically.</li>
-          <li>You can take this quiz once.</li>
-        </ul>
+        {trial ? (
+          <p className="ax-warning">
+            Testing only: nothing is saved and participants never see this run. There is no full screen and leaving is
+            not counted.{" "}
+            {quiz.jumbled
+              ? "Questions and options are jumbled, as participants will get them."
+              : "Jumbled is off for this quiz, so it runs in the saved order."}{" "}
+            After you submit you see the score and every correct answer.
+          </p>
+        ) : (
+          <ul>
+            <li>The quiz opens in full screen. One timer covers all the questions.</li>
+            <li>
+              Do not switch to another app or tab, reload or close this page. The first time you get a warning; the
+              second time your quiz is submitted automatically.
+            </li>
+            <li>Pressing Esc asks whether you want to submit. The timer keeps running.</li>
+            <li>When the time ends, your answers are submitted automatically.</li>
+            <li>You can take this quiz once.</li>
+          </ul>
+        )}
         {error ? (
           <p className="ax-error" role="alert">
             {error}
@@ -138,12 +150,12 @@ function Intro({ quiz, starting, error, onStart }) {
         ) : null}
         {resuming || quiz.can_start ? (
           <button type="button" className="ax-btn ax-btn-flame ax-btn-lg" onClick={onStart} disabled={starting}>
-            {starting ? "Starting..." : resuming ? "Resume quiz" : "Start quiz"}
+            {starting ? "Starting..." : resuming ? "Resume quiz" : trial ? "Start trial" : "Start quiz"}
           </button>
         ) : (
           <p>This quiz has closed.</p>
         )}
-        <Link to={PORTAL_PATH}>Back to program</Link>
+        <Link to={trial ? ADMIN_QUIZZES_PATH : PORTAL_PATH}>{trial ? "Back to quizzes" : "Back to program"}</Link>
       </section>
     </>
   );
@@ -193,13 +205,14 @@ function Review({ questions }) {
   );
 }
 
-function Result({ quiz, result }) {
+function Result({ quiz, result, trial, onTryAgain }) {
   const ringRef = useRef(null);
   return (
     <section className="ax-result">
       <RayField anchorRef={ringRef} />
-      <h1>Quiz submitted</h1>
+      <h1>{trial ? "Trial submitted" : "Quiz submitted"}</h1>
       <p>{quiz.title}</p>
+      {trial ? <p className="ax-warning">Trial run: this score is not saved anywhere.</p> : null}
       {result.leave_count >= result.max_leaves ? (
         <p className="ax-warning">It was submitted automatically because you left the quiz twice.</p>
       ) : null}
@@ -218,15 +231,26 @@ function Result({ quiz, result }) {
           <dd>{formatClock(result.time_taken_seconds)}</dd>
         </div>
       </dl>
-      <Link className="ax-btn ax-btn-flame ax-btn-lg" to={PORTAL_PATH} replace>
-        Back to program
-      </Link>
+      {trial ? (
+        <div className="ax-actions">
+          <button type="button" className="ax-btn ax-btn-flame ax-btn-lg" onClick={onTryAgain}>
+            Try again
+          </button>
+          <Link className="ax-btn ax-btn-line ax-btn-lg" to={ADMIN_QUIZZES_PATH} replace>
+            Back to quizzes
+          </Link>
+        </div>
+      ) : (
+        <Link className="ax-btn ax-btn-flame ax-btn-lg" to={PORTAL_PATH} replace>
+          Back to program
+        </Link>
+      )}
       {result.review ? <Review questions={result.review} /> : null}
     </section>
   );
 }
 
-function RunningQuiz({ quiz, attempt, onFinished }) {
+function RunningQuiz({ quiz, attempt, trial, onFinished }) {
   const { questions } = attempt;
   const [answers, setAnswers] = useState(attempt.answers);
   const [current, setCurrent] = useState(0);
@@ -253,7 +277,9 @@ function RunningQuiz({ quiz, attempt, onFinished }) {
     setSubmitting(true);
     setError("");
     try {
-      const response = await apexService.submitQuiz(attempt.id, answers, leaves);
+      const response = trial
+        ? await apexService.submitQuizTrial(quiz.id, attempt.token, answers)
+        : await apexService.submitQuiz(attempt.id, answers, leaves);
       onFinished(response.data);
     } catch (requestError) {
       submittingRef.current = false;
@@ -268,7 +294,7 @@ function RunningQuiz({ quiz, attempt, onFinished }) {
     setWarning(false);
     setError("");
     promptUntilRef.current = Date.now() + FULLSCREEN_PROMPT_MS;
-    enterFullscreen();
+    if (!trial) enterFullscreen();
   };
 
   const choose = (option) => setAnswers((prev) => ({ ...prev, [current]: option }));
@@ -289,7 +315,8 @@ function RunningQuiz({ quiz, attempt, onFinished }) {
   }, [attempt]);
 
   useEffect(() => {
-    if (answers === attempt.answers) return undefined;
+    // A trial is never saved, so its answers only go to the server on submit.
+    if (trial || answers === attempt.answers) return undefined;
     const timer = window.setTimeout(() => {
       apexService
         .saveAnswers(attempt.id, answers, leaveCount)
@@ -297,14 +324,14 @@ function RunningQuiz({ quiz, attempt, onFinished }) {
         .catch(() => setSaveFailed(true));
     }, SAVE_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [answers, attempt, leaveCount]);
+  }, [answers, attempt, leaveCount, trial]);
 
   const askToLeave = useEffectEvent(() => {
     if (!submittingRef.current) setLeaving(true);
   });
 
   const onAway = useEffectEvent(() => {
-    if (isAwayRef.current || submittingRef.current) return;
+    if (trial || isAwayRef.current || submittingRef.current) return;
     isAwayRef.current = true;
     const leaves = leaveCount + 1;
     setLeaveCount(leaves);
@@ -489,7 +516,7 @@ function RunningQuiz({ quiz, attempt, onFinished }) {
   );
 }
 
-export default function ApexQuiz() {
+export default function ApexQuiz({ trial = false }) {
   const { quizId } = useParams();
   const { isAuthenticated, loading: authLoading, user } = useAuth();
   const userId = user?.id;
@@ -504,8 +531,7 @@ export default function ApexQuiz() {
   useEffect(() => {
     if (!isAuthenticated) return undefined;
     let active = true;
-    apexService
-      .getQuiz(quizId)
+    (trial ? apexService.getQuizTrial(quizId) : apexService.getQuiz(quizId))
       .then((response) => {
         if (!active) return;
         setQuiz(response.data);
@@ -515,12 +541,12 @@ export default function ApexQuiz() {
     return () => {
       active = false;
     };
-  }, [quizId, isAuthenticated]);
+  }, [quizId, isAuthenticated, trial]);
 
   useEffect(() => leaveFullscreen, []);
 
   useEffect(() => {
-    if (!result) return;
+    if (!result || trial) return;
     const attemptCard = { submitted: true, score: result.score, total: result.total };
     patchCachedPortal(userId, (portal) => ({
       ...portal,
@@ -529,7 +555,7 @@ export default function ApexQuiz() {
         quizzes: day.quizzes.map((item) => (item.id === Number(quizId) ? { ...item, attempt: attemptCard } : item)),
       })),
     }));
-  }, [result, quizId, userId]);
+  }, [result, quizId, userId, trial]);
 
   const handleFinished = (data) => {
     setAttempt(null);
@@ -540,9 +566,9 @@ export default function ApexQuiz() {
   const handleStart = async () => {
     setStarting(true);
     setError("");
-    const fullscreen = enterFullscreen();
+    const fullscreen = trial ? null : enterFullscreen();
     try {
-      const { data } = await apexService.startQuiz(quizId);
+      const { data } = trial ? await apexService.startQuizTrial(quizId) : await apexService.startQuiz(quizId);
       const deadline = Date.now() + data.remaining_seconds * 1000;
       await fullscreen;
       if (data.submitted) handleFinished(data);
@@ -560,16 +586,18 @@ export default function ApexQuiz() {
   }
 
   let content;
-  if (result) content = <Result quiz={quiz} result={result} />;
-  else if (attempt) content = <RunningQuiz quiz={quiz} attempt={attempt} onFinished={handleFinished} />;
-  else if (quiz) content = <Intro quiz={quiz} starting={starting} error={error} onStart={handleStart} />;
+  if (result) content = <Result quiz={quiz} result={result} trial={trial} onTryAgain={() => setResult(null)} />;
+  else if (attempt) content = <RunningQuiz quiz={quiz} attempt={attempt} trial={trial} onFinished={handleFinished} />;
+  else if (quiz) {
+    content = <Intro quiz={quiz} trial={trial} starting={starting} error={error} onStart={handleStart} />;
+  }
   else if (error) {
     content = (
       <section className="ax-intro" role="alert">
         <h1>Quiz unavailable</h1>
         <p>{error}</p>
-        <Link className="ax-btn ax-btn-flame" to={PORTAL_PATH}>
-          Back to program
+        <Link className="ax-btn ax-btn-flame" to={trial ? ADMIN_QUIZZES_PATH : PORTAL_PATH}>
+          {trial ? "Back to quizzes" : "Back to program"}
         </Link>
       </section>
     );

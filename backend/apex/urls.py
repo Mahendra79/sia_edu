@@ -51,6 +51,7 @@ urlpatterns = [
     path("admin/quizzes/", views.AdminQuizzesView.as_view(), name="apex-admin-quizzes"),
     path("admin/quizzes/<int:quiz_id>/", views.AdminQuizDetailView.as_view(), name="apex-admin-quiz"),
     path("admin/quizzes/<int:quiz_id>/results/", views.AdminQuizResultsView.as_view(), name="apex-admin-results"),
+    path("admin/quizzes/<int:quiz_id>/try/", views.AdminQuizTryView.as_view(), name="apex-admin-quiz-try"),
     path("admin/attempts/<int:attempt_id>/", views.AdminAttemptDetailView.as_view(), name="apex-admin-attempt"),
     path("admin/activities/", views.AdminActivitiesView.as_view(), name="apex-admin-activities"),
     path("admin/activities/<int:activity_id>/", views.AdminActivityDetailView.as_view(), name="apex-admin-activity"),

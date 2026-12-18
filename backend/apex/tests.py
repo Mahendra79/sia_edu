@@ -138,6 +138,23 @@ class ApexTests(APITestCase):
         quiz.refresh_from_db()
         self.assertEqual(quiz.questions, questions)
 
+    def test_admin_tries_a_draft_quiz_graded_but_never_saved(self):
+        quiz = self.quiz(is_published=False, jumbled=True)
+        url = reverse("apex-admin-quiz-try", args=[quiz.id])
+        self.client.force_authenticate(self.user)
+        self.assertEqual(self.client.post(url).status_code, 403)
+        self.client.force_authenticate(self.admin)
+        started = self.client.post(url).data
+        self.assertNotIn("correct", str(started["questions"]))
+        right = {q["text"]: q["options"][q["correct"]] for q in QUESTIONS}
+        answers = {str(i): q["options"].index(right[q["text"]]) for i, q in enumerate(started["questions"])}
+        result = self.client.post(url, {"token": started["token"], "answers": answers}, format="json").data
+        self.assertEqual((result["score"], result["total"]), (2, 2))
+        self.assertEqual([row["chosen"] for row in result["review"]], [row["correct"] for row in result["review"]])
+        bad = self.client.post(url, {"token": started["token"] + "x", "answers": answers}, format="json")
+        self.assertEqual(bad.status_code, 400)
+        self.assertFalse(ApexQuizAttempt.objects.exists())
+
     def test_late_answers_are_ignored_and_saved_ones_graded(self):
         self.register()
         quiz = self.quiz()

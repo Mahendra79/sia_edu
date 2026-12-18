@@ -58,6 +58,14 @@ export default function App() {
         <Route path="/apex-quantum" element={<ApexLanding />} />
         <Route path="/apex-quantum/portal" element={<ApexPortal />} />
         <Route path="/apex-quantum/quiz/:quizId" element={<ApexQuiz />} />
+        <Route
+          path="/apex-quantum/quiz/:quizId/try"
+          element={
+            <ProtectedRoute adminOnly>
+              <ApexQuiz trial />
+            </ProtectedRoute>
+          }
+        />
         <Route path="/apex-quantum/challenge/:challengeId" element={<ApexChallenge />} />
         <Route path="/hdqs-visual-lab" element={<HdqsLab />} />
         <Route path="/login" element={<Login />} />

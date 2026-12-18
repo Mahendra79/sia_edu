@@ -145,11 +145,14 @@ class ApexQuizAttempt(models.Model):
     def accepts_answers(self) -> bool:
         return self.submitted_at is None and timezone.now() <= self.deadline + timedelta(seconds=self.GRACE_SECONDS)
 
-    def finish(self) -> None:
-        """Grade the saved answers and close the attempt."""
+    def grade(self) -> None:
         self.score = sum(
             1 for index, question in enumerate(self.questions) if self.answers.get(str(index)) == question["correct"]
         )
+
+    def finish(self) -> None:
+        """Grade the saved answers and close the attempt."""
+        self.grade()
         self.submitted_at = min(timezone.now(), self.deadline)
         self.save(update_fields=["answers", "score", "submitted_at", "leave_count"])
 

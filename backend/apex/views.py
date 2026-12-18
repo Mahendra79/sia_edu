@@ -1,6 +1,7 @@
 import os
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
+from django.core import signing
 from django.core.signing import BadSignature, TimestampSigner
 from django.db import IntegrityError, transaction
 from django.db.models import Count
@@ -89,9 +90,11 @@ def _activity_card(activity, request):
     }
 
 
-def _attempt_payload(attempt):
+def _attempt_payload(attempt, show_answers=None):
     """Attempt as the participant sees it. The correct options are included only
     after submitting, and only when the admin shows the answers of this quiz."""
+    if show_answers is None:
+        show_answers = attempt.quiz.show_answers
     submitted = attempt.submitted_at is not None
     payload = {
         "id": attempt.id,
@@ -107,7 +110,7 @@ def _attempt_payload(attempt):
             answered=len(attempt.answers),
             time_taken_seconds=attempt.time_taken_seconds,
         )
-        if attempt.quiz.show_answers:
+        if show_answers:
             payload["review"] = [
                 {
                     "text": question["text"],
@@ -381,6 +384,59 @@ class AdminQuizDetailView(APIView):
         _log_admin_action(request.user, "delete_apex_quiz", "ApexQuiz", str(quiz_id), quiz.title)
         quiz.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class AdminQuizTryView(APIView):
+    """An admin takes any quiz, published or not, as a participant would, to check it.
+    Nothing is saved: the jumbled copy travels in a signed token and comes back with the answers."""
+
+    permission_classes = [IsAdminUserRole]
+    SALT = "apex-quiz-try"
+    # Longer than the longest quiz, so a slow trial can still be submitted.
+    TOKEN_MAX_AGE_SECONDS = 4 * 60 * 60
+
+    def get(self, request, quiz_id):
+        quiz = get_object_or_404(ApexQuiz, id=quiz_id)
+        card = _quiz_card(quiz, None, _today(), True)
+        return Response({**card, "is_published": quiz.is_published, "jumbled": quiz.jumbled, "result": None})
+
+    def post(self, request, quiz_id):
+        """Start a trial run, or with a token, submit one and get it graded with every answer shown."""
+        quiz = get_object_or_404(ApexQuiz, id=quiz_id)
+        token = request.data.get("token")
+        if token is None:
+            if not quiz.questions:
+                return Response({"detail": "Add questions before trying the quiz."}, status=status.HTTP_400_BAD_REQUEST)
+            attempt = ApexQuizAttempt(
+                quiz=quiz,
+                questions=quiz.questions_for_attempt(),
+                total=len(quiz.questions),
+                deadline=timezone.now() + timedelta(minutes=quiz.duration_minutes),
+            )
+            signed = signing.dumps(
+                {"quiz": quiz.id, "questions": attempt.questions, "started": attempt.started_at.timestamp()},
+                salt=self.SALT,
+                compress=True,
+            )
+            return Response({**_attempt_payload(attempt), "token": signed})
+        try:
+            data = signing.loads(str(token), salt=self.SALT, max_age=self.TOKEN_MAX_AGE_SECONDS)
+        except BadSignature:
+            return Response({"detail": "This trial has expired. Start it again."}, status=status.HTTP_400_BAD_REQUEST)
+        if data.get("quiz") != quiz.id:
+            return Response({"detail": "This trial belongs to another quiz."}, status=status.HTTP_400_BAD_REQUEST)
+        started_at = datetime.fromtimestamp(data["started"], tz=UTC)
+        attempt = ApexQuizAttempt(
+            quiz=quiz,
+            questions=data["questions"],
+            answers=_clean_answers(request.data.get("answers"), data["questions"]) or {},
+            total=len(data["questions"]),
+            started_at=started_at,
+            deadline=started_at + timedelta(minutes=quiz.duration_minutes),
+        )
+        attempt.grade()
+        attempt.submitted_at = min(timezone.now(), attempt.deadline)
+        return Response(_attempt_payload(attempt, show_answers=True))
 
 
 class AdminQuizResultsView(APIView):

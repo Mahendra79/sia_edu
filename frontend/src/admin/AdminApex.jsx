@@ -564,6 +564,11 @@ function QuizzesTab({ askConfirm }) {
                 </button>
                 {isAdmin ? (
                   <>
+                    {quiz.question_count ? (
+                      <Link className="btn btn-muted" to={`/apex-quantum/quiz/${quiz.id}/try`}>
+                        Try it
+                      </Link>
+                    ) : null}
                     <button type="button" className="btn btn-muted" onClick={() => setView({ name: "edit", quiz })}>
                       Edit
                     </button>
