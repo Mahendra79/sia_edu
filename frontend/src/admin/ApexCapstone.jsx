@@ -125,6 +125,7 @@ function Overview({ data, isAdmin, filter, onFilter, onSaved }) {
           label="Capstone files, all teams"
           used={data.storage.capstone_bytes}
           limit={data.storage.capstone_limit_bytes}
+          limitText={formatLimit(data.storage.capstone_limit_bytes)}
           note="Uploads stop when this is full, to protect the database."
         />
         {data.storage.database_bytes ? (
@@ -132,6 +133,7 @@ function Overview({ data, isAdmin, filter, onFilter, onSaved }) {
             label="Whole database (Supabase free plan)"
             used={data.storage.database_bytes}
             limit={data.storage.database_limit_bytes}
+            limitText={formatLimit(data.storage.database_limit_bytes)}
             note="Everything on the site: people, quizzes, activities and these files."
           />
         ) : null}
@@ -319,7 +321,12 @@ function TeamCard({ team, limitBytes, isAdmin, switching, onUnlock, onSubmitter 
 
       <FileChips team={team} />
       {team.files.length ? (
-        <Meter label="Space used by this team" used={team.used_bytes} limit={limitBytes} />
+        <Meter
+          label="Space used by this team"
+          used={team.used_bytes}
+          limit={limitBytes}
+          limitText={formatLimit(limitBytes)}
+        />
       ) : null}
 
       <div className="apex-team-controls">

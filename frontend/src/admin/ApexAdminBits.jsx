@@ -51,7 +51,7 @@ export function StatTile({ label, value, note, tone = "muted", active = false, o
 // Above this share the bar turns amber, and red when full.
 const WARN_SHARE = 0.8;
 
-export function Meter({ label, used, limit, note }) {
+export function Meter({ label, used, limit, limitText, note }) {
   const share = limit ? Math.min(used / limit, 1) : 0;
   const tone = share >= 1 ? "danger" : share >= WARN_SHARE ? "warning" : "accent";
   return (
@@ -59,7 +59,7 @@ export function Meter({ label, used, limit, note }) {
       <div className="apex-meter-head">
         <span>{label}</span>
         <span>
-          <strong>{formatBytes(used)}</strong> of {formatBytes(limit)}
+          <strong>{formatBytes(used)}</strong> of {limitText || formatBytes(limit)}
         </span>
       </div>
       <div
